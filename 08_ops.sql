@@ -98,9 +98,11 @@ begin
      or new.closed_at is not null then
     raise exception 'A new approval must start as pending at step zero' using errcode = '22023';
   end if;
-  if jsonb_typeof(new.steps) is distinct from 'array'
-     or pg_catalog.jsonb_array_length(new.steps) = 0 then
-    raise exception 'Approval steps must be a non-empty JSON array' using errcode = '22023';
+  if jsonb_typeof(new.steps) is distinct from 'array' then
+    raise exception 'Approval steps must be a JSON array' using errcode = '22023';
+  end if;
+  if pg_catalog.jsonb_array_length(new.steps) = 0 then
+    raise exception 'Approval steps must not be empty' using errcode = '22023';
   end if;
 
   -- Rebuild the expected manager chain from profiles instead of trusting
