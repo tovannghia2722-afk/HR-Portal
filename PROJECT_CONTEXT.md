@@ -442,3 +442,6 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 - Tài liệu kiến trúc chuẩn: `PRODUCT_ARCHITECTURE_MULTI_SECTOR.md` (phạm vi Core HR, domain packs, cấu hình, phân quyền, lộ trình và tiêu chí nghiệm thu).
 - Không hard-code nghiệp vụ bệnh viện/cơ quan công lập vào Core HR; chỉ bật khi tổ chức chọn domain pack tương ứng.
 - Chưa thay đổi schema hoặc dữ liệu production. Trước khi thêm organization/tenant scope phải kiểm kê toàn bộ bảng, RPC, RLS, Storage, báo cáo và luồng import/export; cần migration tương thích ngược và kiểm thử phân tách tenant.
+
+- First multi-sector foundation UI change: Company Profiles can now record organization type, jurisdiction and optional domain-pack metadata in the existing JSONB `info` field. This is profile metadata only; it does not yet toggle modules or permissions. No database schema or production data was changed.
+- Current capability and gap inventory: `CURRENT_CAPABILITY_INVENTORY.md`.
