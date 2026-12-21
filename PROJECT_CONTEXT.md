@@ -419,7 +419,7 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 
 ### Trạng thái xác minh
 - Đã xác minh các commit và nội dung file trên nhánh GitHub.
-- Đã thêm `scripts/check-inline-js.cjs` và `.github/workflows/validate.yml` để CI tự parse các script inline trong `index.html` khi push/PR. Script được kiểm tra lại regex và nội dung trên GitHub; chưa có workflow run thực tế được xác nhận.
+- Đã thêm `scripts/check-inline-js.cjs` và `.github/workflows/validate.yml` để CI tự parse các script inline trong `index.html` khi push/PR. GitHub Actions run `50852394649` đã hoàn tất `success`; job `Check inline JavaScript syntax` và bước `Parse inline JavaScript blocks` đều thành công.
 - Đã kiểm tra diff cho đúng vùng code và xác nhận không còn policy UPDATE mới với `WITH CHECK (true)` trong `08_ops.sql`.
 - Đã phân tích cú pháp 15 khối JavaScript inline trong `index.html` bằng `new Function` ở môi trường kiểm tra; không có lỗi parse. Đã thêm script kiểm tra tự động và GitHub Actions workflow để CI kiểm tra các lần push/PR tiếp theo; chưa có workflow run được xác nhận trong phiên này.
 - Chưa chạy được kiểm thử PostgreSQL/RLS, vì Supabase connector hiện chỉ thấy project `HR-FINOVA` ở trạng thái `INACTIVE`, trong khi URL trong `index.html` trỏ đến project ref `mpbderzyyldygoqlgzxk`. Chưa xác nhận hai project này liên quan nhau.
