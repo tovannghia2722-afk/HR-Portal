@@ -78,3 +78,13 @@ These tests must run with real JWT role contexts in an approved non-production p
 - Backup/restore and rollback procedure are rehearsed.
 - Browser E2E passes in both supported languages and mobile/desktop layouts.
 - Owner reviews the exact diff and explicitly approves merge/deployment.
+
+
+## Employee dossier quality center — additive UI slice
+
+- New HR-only route: `dossierQuality`, added to the People menu without changing existing route IDs.
+- Read-only checks: five foundational profile fields (employee code, name, department/unit, position, start date), duplicate employee codes, inconsistent lifecycle dates, and existing employee-document expiry/status signals.
+- The score is a data-completeness indicator only; it is not a legal-compliance score and does not assume the same mandatory dossier checklist for every sector.
+- No automatic correction, backfill, document creation, deletion, or database write is performed.
+- Regression gate: inline JavaScript parse + `scripts/check-dossier-quality.cjs` verifies route registration and the read-only contract.
+- Acceptance: verify HR-only access, empty-state behavior, mixed VI/EN translation, large employee lists, duplicate codes, missing profile fields, expired/upcoming documents, and confirm existing employee routes and exports remain unchanged.
