@@ -410,7 +410,7 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 - `08_ops.sql`:
   - Sửa SELECT policy để tránh gọi `jsonb_array_elements` trên dữ liệu không phải JSON array.
   - Chuyển UPDATE policy thường sang HR-only; thêm restrictive UPDATE policy để ngăn permissive policy cũ vô tình mở quyền cho người duyệt.
-  - Thêm trigger kiểm tra request mới: requester là người đăng nhập, trạng thái bắt đầu `pending`, step index bằng 0, chain là JSON array không rỗng, từng approver có UUID hợp lệ, không trùng và không phải người gửi.
+  - Thêm trigger kiểm tra request mới: requester là người đăng nhập, trạng thái bắt đầu `pending`, step index bằng 0, chain là JSON array không rỗng, từng approver có UUID hợp lệ, không trùng và không phải người gửi; chuỗi duyệt phải khớp `manager_id` trong `profiles`, bước cuối (nếu có) phải là HR.
   - Thêm RPC `public.hx_approval_decide(bigint, boolean, text)`: xác thực phiên đăng nhập, khóa bản ghi `FOR UPDATE`, kiểm tra trạng thái/bước/người duyệt hiện tại, bắt buộc lý do từ chối, ghi người thực hiện và thời gian, cập nhật bước/trạng thái trong cùng giao dịch.
   - Thu hồi EXECUTE khỏi PUBLIC/anon và chỉ cấp cho authenticated.
 - `index.html`:
@@ -420,6 +420,7 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 ### Trạng thái xác minh
 - Đã xác minh các commit và nội dung file trên nhánh GitHub.
 - Đã kiểm tra diff cho đúng vùng code và xác nhận không còn policy UPDATE mới với `WITH CHECK (true)` trong `08_ops.sql`.
+- Đã phân tích cú pháp 15 khối JavaScript inline trong `index.html` bằng `new Function` ở môi trường kiểm tra; không có lỗi parse. Đã thêm script kiểm tra tự động và GitHub Actions workflow để CI kiểm tra các lần push/PR tiếp theo; chưa có workflow run được xác nhận trong phiên này.
 - Chưa chạy được kiểm thử PostgreSQL/RLS, vì Supabase connector hiện chỉ thấy project `HR-FINOVA` ở trạng thái `INACTIVE`, trong khi URL trong `index.html` trỏ đến project ref `mpbderzyyldygoqlgzxk`. Chưa xác nhận hai project này liên quan nhau.
 - Chưa chạy được kiểm thử cú pháp JavaScript bằng Node hoặc kiểm thử trình duyệt thật trong phiên làm việc này.
 - Chưa chạy SQL trên bất kỳ database nào. Đây mới là thay đổi ở GitHub branch, chưa triển khai production.
