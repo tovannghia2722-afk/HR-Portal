@@ -1,7 +1,9 @@
 begin;
 -- 09_approval_hardening.sql
--- Idempotent migration: secure multi-level approval submission and decisions.
--- Apply only after reviewing on a non-production Supabase environment.
+-- SAFETY-STATUS: BLOCKED — DO NOT APPLY.
+-- This draft replaces existing policies/triggers and overwrites function definitions.
+-- It is retained for review only; it violates the strict additive-only requirement.
+-- Do not apply in production or test environments until redesigned or explicitly approved.
 
 -- Replace approval policies with safe JSON handling and HR-only direct UPDATE.
 drop policy if exists appr_flows_read on public.appr_flows;
