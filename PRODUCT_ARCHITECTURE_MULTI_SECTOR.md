@@ -15,7 +15,7 @@ The product principle is **Core HR + configurable policies + optional domain mod
 3. **Optional capability modules:** organizations enable only the modules they use. A hospital can enable shifts and professional credentials; a standard office can leave them disabled.
 4. **Multiple employment models:** support employee, public employee/civil servant, public-service employee, fixed-term/indefinite-term worker, contractor, intern, and other configurable relationship types. Do not collapse legal classifications into one generic label.
 5. **Effective-dated records:** changes to salary, position, department, contract, policy, and employment status retain history and effective dates.
-6. **Tenant isolation by design:** organization/company scope must be enforced server-side in PostgreSQL RLS and privileged functions. A frontend filter is never a security boundary.
+6. **Deployment boundary:** the current portal is designed around one Supabase project per organization/company. Keep that safe model unless shared-database multi-tenancy is explicitly approved and fully designed. If multi-tenancy is later introduced, organization scope must be enforced server-side in PostgreSQL RLS and privileged functions; a frontend filter is never a security boundary.
 7. **Least privilege and separation of duties:** separate HR operations, payroll preparation, payroll approval, organization administration, manager review, employee self-service, and audit access.
 8. **Compatibility before replacement:** preserve existing tables, routes, public JavaScript APIs, RPCs, and data until dependencies and migration paths are verified.
 9. **Legal versioning:** legal/policy content records jurisdiction, scope, effective-from/to dates, source, and review status. Never silently apply one sector's rule to another.
@@ -68,7 +68,7 @@ Configuration changes require version history, effective dates, author, approver
 
 ## 6. Access model
 
-Target scopes: organization → legal entity → unit/department → team → individual record. Roles are capability-based and can be combined only where separation-of-duties policy permits.
+Target scopes within one organization's deployment: organization → legal entity → unit/department → team → individual record. Roles are capability-based and can be combined only where separation-of-duties policy permits.
 
 - Platform/tenant administrator: organization setup and access administration, not automatic access to sensitive HR content.
 - HR administrator / HR officer: assigned HR operations and records within granted scope.
@@ -81,7 +81,7 @@ All sensitive reads, exports, permission changes, approvals and payroll finaliza
 
 ## 7. Mapping to the current portal
 
-The current single-file application already contains shared HR capabilities (including employee records, recruitment, contracts/forms, social insurance/tax, payroll/legal content, work/OKR and storage/document workflows). Those remain the starting point.
+The current single-file application already contains shared HR capabilities (including employee records, recruitment, contracts/forms, social insurance/tax, payroll/legal content, work/OKR and storage/document workflows). Those remain the starting point. The current app's own Company Profiles screen states that each company should use a separate Supabase project for employee data; its `company_profiles` table stores configuration snapshots and is not a tenant registry or proof of multi-tenant isolation.
 
 Implementation must first inventory the actual UI routes, JavaScript data contracts, Supabase tables, RPCs, RLS policies, triggers, and exports. The architecture must be introduced incrementally; do not rename existing fields or move data merely to make the schema look cleaner.
 
@@ -119,12 +119,12 @@ The existing approval hardening work remains a separate security workstream. It 
 - A new organization can select an organization profile and enable only relevant modules.
 - A healthcare organization can use shifts and credential tracking without exposing those features as mandatory to other sectors.
 - A public-service organization can configure applicable appointment/grade/position rules without imposing them on private companies.
-- Different organizations cannot read, mutate, export or infer one another's records, including through RPCs, views, storage, search, reports or background jobs.
+- In the current deployment model, each organization's employee data remains in its own Supabase project. If shared-database multi-tenancy is ever adopted, cross-tenant read/write/export/inference must be blocked through tables, RPCs, views, storage, search, reports and background jobs.
 - Historical finalized payroll and employment records remain reproducible after policy changes.
 - Existing HR Portal workflows continue to work throughout incremental migration.
 - Every permission-sensitive operation is enforced server-side and covered by role/scope tests.
 
-## 10. Explicit non-goals
+## 10. Deployment boundary and explicit non-goals\n\n- Multi-sector support does not automatically mean shared-database multi-tenancy. The current portal's documented operating model is one Supabase project per company/organization. This remains the default until explicitly changed.
 
 - Do not hard-code one hospital's organization chart, role names, forms, allowances or approval chain into the product core.
 - Do not assume every organization uses Vietnamese law, VND, the same calendar, or the same employment categories.
