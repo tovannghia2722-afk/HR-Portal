@@ -39,7 +39,7 @@ assert.match(html, /sb\.rpc\('hx_approval_submit'/);
 assert.match(html, /sb\.rpc\('hx_approval_decide'/);
 assert.doesNotMatch(html, /HXD\.save\('appr_flows'/);
 
-assert.match(migration, /SAFETY-STATUS:\\s*BLOCKED\\s*[—-]\\s*DO NOT APPLY/i, 'non-additive approval migration must remain quarantined');
+assert.match(migration, /SAFETY-STATUS:\s*BLOCKED\s*[—-]\s*DO NOT APPLY/i, 'non-additive approval migration must remain quarantined');
 
 assert.ok(migration.startsWith('begin;'));
 assert.ok(migration.trimEnd().endsWith('commit;'));
