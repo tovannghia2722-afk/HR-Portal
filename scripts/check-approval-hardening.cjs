@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const sql = fs.readFileSync('08_ops.sql', 'utf8');
+const migration = fs.readFileSync('09_approval_hardening.sql', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const count = (s, re) => (s.match(re) || []).length;
 
@@ -27,4 +28,12 @@ assert.match(sql, /grant execute on function public\.hx_approval_decide\(bigint,
 assert.match(html, /sb\.rpc\('hx_approval_submit'/);
 assert.match(html, /sb\.rpc\('hx_approval_decide'/);
 assert.doesNotMatch(html, /HXD\.save\('appr_flows'/, 'frontend must not directly update approval rows');
+assert.match(migration, /^begin;/i);
+assert.match(migration, /commit;\\s*$/i);
+assert.doesNotMatch(migration, /create table/i, 'approval migration must not recreate existing tables');
+for (const fn of ['hx_guard_appr_flow_insert', 'hx_approval_submit', 'hx_approval_decide']) {
+  assert.equal(count(migration, new RegExp('create or replace function public\\\\.' + fn + '\\\\(', 'gi')), 1, fn + ' must be present exactly once in deployable migration');
+}
+assert.match(migration, /create policy appr_flows_update_guard[\\s\\S]*?as restrictive/i);
+
 console.log('Approval hardening static checks passed.');
