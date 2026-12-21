@@ -435,3 +435,10 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 
 - Security Advisor read-only ghi nhận một số cảnh báo tồn tại từ trước: 22 SECURITY DEFINER function có thể gọi bởi anon, 28 có thể gọi bởi authenticated, 9 bảng RLS bật nhưng chưa có policy, cùng các cảnh báo search_path và policy additive. Không sửa hàng loạt vì có thể làm hỏng trigger/RPC hợp lệ; đã xác minh và xử lý riêng hàm `update_user_role(uuid,text)` (không có kiểm tra quyền, không được frontend hiện tại gọi) và hạn chế anon với `maintenance_reset(text[])` (giữ authenticated vì giao diện HR dùng, hàm tự kiểm tra role HR).
 - Migration `10_security_hardening.sql` thu hồi EXECUTE client cho các trigger-only SECURITY DEFINER functions; trigger vẫn được giữ nguyên. Chưa áp dụng migration này lên database.
+
+
+## 10. ĐỊNH HƯỚNG SẢN PHẨM ĐA NGÀNH
+- HR Portal được định hướng thành HRMS đa ngành: Core HR dùng chung + capability packs tùy chọn + policy/workflow cấu hình theo tổ chức.
+- Tài liệu kiến trúc chuẩn: `PRODUCT_ARCHITECTURE_MULTI_SECTOR.md` (phạm vi Core HR, domain packs, cấu hình, phân quyền, lộ trình và tiêu chí nghiệm thu).
+- Không hard-code nghiệp vụ bệnh viện/cơ quan công lập vào Core HR; chỉ bật khi tổ chức chọn domain pack tương ứng.
+- Chưa thay đổi schema hoặc dữ liệu production. Trước khi thêm organization/tenant scope phải kiểm kê toàn bộ bảng, RPC, RLS, Storage, báo cáo và luồng import/export; cần migration tương thích ngược và kiểm thử phân tách tenant.
