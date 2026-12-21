@@ -33,6 +33,14 @@ This file is a setup/operations SQL source, not proof of a safe deployable migra
 - `scripts/legacy-route-contract.json` records the existing 55 route IDs and 42 dynamic view IDs. `scripts/check-legacy-routes.cjs` fails CI if any of those identifiers disappear or are renamed.
 - Both safeguards are wired into `.github/workflows/validate.yml`.
 
+## Additional read-only finding: contracts access
+
+A read-only query of `pg_policies` found `public.contracts` has a permissive `ALL` policy named `Allow all access to contracts`, role `public`, with `USING (true)`. PostgreSQL permissive policies combine with OR; narrower owner/HR policies do not neutralize this policy. Treat this as a serious access-control issue requiring prompt validation.
+
+A draft `11_contracts_additive_guard.sql` now adds a uniquely named `AS RESTRICTIVE` policy, leaving every existing policy untouched. Intended behavior: authenticated employees read their own contracts; HR reads/manages all; anonymous access is denied; writes are HR-only. It has **not** been applied. Validate the policy with anon, employee, HR and admin identities in an approved non-production environment before requesting production approval. The draft is included in the additive-only CI scan and has static assertions.
+
+The same inspection found overlapping contract policies and SECURITY DEFINER HR helper functions using `search_path=public`; function definitions and execute grants need a separate least-privilege review. No broad revoke or function replacement was performed.
+
 ## Safe next steps
 
 1. Keep the current branch and draft PR; do not merge or deploy.
