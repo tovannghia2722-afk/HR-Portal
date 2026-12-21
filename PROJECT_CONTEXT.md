@@ -445,3 +445,16 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 
 - First multi-sector foundation UI change: Company Profiles can now record organization type, jurisdiction and optional domain-pack metadata in the existing JSONB `info` field. This is profile metadata only; it does not yet toggle modules or permissions. No database schema or production data was changed.
 - Current capability and gap inventory: `CURRENT_CAPABILITY_INVENTORY.md`.
+
+
+## 12. TIẾP TỤC CORE HR + RLS REVIEW (2026-12-22)
+
+- Thêm `HR_PORTAL_MASTER_CAPABILITY_BLUEPRINT.md`: danh mục mục tiêu HRMS đa ngành.
+- Thêm `CORE_HR_DOMAIN_MODEL.md`: kiểm kê các bảng Core HR hiện hữu và mô hình logic tương lai cho nhiều quan hệ lao động, assignment, position, sự kiện nhân sự; giữ nguyên profiles/auth ID làm neo tương thích.
+- Thêm `CORE_HR_ACCEPTANCE_TEST_MATRIX.md`: ca kiểm thử lifecycle, hồ sơ, tài liệu, vị trí/điều chuyển, đa ngành và RLS.
+- Read-only Supabase inspection phát hiện `public.contracts` có permissive policy `Allow all access to contracts` với `USING(true)`, role `public`, command `ALL`. Policy permissive kết hợp OR nên policy hẹp hơn không tự vô hiệu hóa quyền rộng này.
+- Thêm draft `11_contracts_additive_guard.sql` với hai policy RESTRICTIVE mới: deny anon và giới hạn authenticated (nhân viên đọc hợp đồng của mình, HR quản lý); giữ nguyên policy hiện hữu. Draft chưa chạy, cần test RLS bằng anon/employee/HR trong môi trường non-production.
+- Cập nhật migration safety audit và capability inventory; mở rộng CI additive-only scanner để kiểm tra SQL 11 và xác nhận nội dung guard.
+- CI push run `50874054604` thành công: inline JavaScript parse, approval contract, additive-only migration scan và legacy route/view guard đều pass.
+- PR #1 vẫn OPEN/DRAFT; chưa merge. Không chạy SQL, không thay đổi schema/dữ liệu production.
+- Cần kiểm thử PostgreSQL/RLS thật, concurrency và browser E2E; không được coi CI tĩnh là xác minh runtime.
