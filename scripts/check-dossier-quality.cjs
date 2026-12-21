@@ -13,10 +13,10 @@ const moduleSource = html.slice(start, close + 3);
 assert.match(html, /\["dossierQuality","Chất lượng hồ sơ","Dossier quality"\]/, 'People menu must expose the new view');
 assert.match(html, /addView\('dossierQuality','Chất lượng hồ sơ','Dossier quality'/, 'New view must be registered');
 assert.match(moduleSource, /employee_code/);
-assert.match(module, /employee_documents/);
-assert.match(module, /duplicate/);
-assert.match(module, /dueSoon/);
-assert.match(module, /Không tự sửa dữ liệu|không tự sửa dữ liệu/i);
+assert.match(moduleSource, /employee_documents/);
+assert.match(moduleSource, /duplicate/);
+assert.match(moduleSource, /dueSoon/);
+assert.match(moduleSource, /Không tự sửa dữ liệu|không tự sửa dữ liệu/i);
 assert.doesNotMatch(moduleSource, /HXD\.save|HXD\.del|\.insert\s*\(|\.update\s*\(|\.delete\s*\(/i,
   'Dossier quality module must remain strictly read-only');
 assert.match(html, /dqSearch:v=>\{DQ\.q=v;[\s\S]*?draw\(\)/);
