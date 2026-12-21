@@ -1,0 +1,20 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const html = fs.readFileSync('index.html', 'utf8');
+const start = html.indexOf('/* ═══════════ CHẤT LƯỢNG HỒ SƠ NHÂN SỰ · READ ONLY ═══════════');
+const end = html.indexOf("addView('dossierQuality'", start);
+assert.ok(start >= 0 && end > start, 'Dossier quality module must be registered');
+const module = html.slice(start, html.indexOf('});', end) + 3);
+assert.match(html, /\["dossierQuality","Chất lượng hồ sơ","Dossier quality"\]/, 'People menu must expose the new view');
+assert.match(html, /addView\('dossierQuality','Chất lượng hồ sơ','Dossier quality'/, 'New view must be registered');
+assert.match(module, /employee_code/);
+assert.match(module, /employee_documents/);
+assert.match(module, /duplicate/);
+assert.match(module, /dueSoon/);
+assert.match(module, /Không tự sửa dữ liệu|không tự sửa dữ liệu/i);
+assert.doesNotMatch(module, /HXD\.save|HXD\.del|\.insert\s*\(|\.update\s*\(|\.delete\s*\(/i,
+  'Dossier quality module must remain strictly read-only');
+assert.match(html, /dqSearch:v=>\{DQ\.q=v;[\s\S]*?draw\(\)/);
+console.log('Dossier quality read-only contract passed.');
