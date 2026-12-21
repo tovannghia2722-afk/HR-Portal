@@ -422,7 +422,7 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 - Đã đọc metadata bảng `public.appr_flows`: các cột `id bigint`, `kind text`, `title text`, `amount numeric`, `requester uuid`, `steps jsonb`, `step_idx integer`, `status text`, `data jsonb`, `created_at timestamptz`, `closed_at timestamptz`.
 - Đã đọc định nghĩa `public.hx_is_hr()`: hàm kiểm tra `profiles.id = auth.uid()` và `role = 'hr'`; logic role dùng trong các RPC/trigger mới khớp hàm hiện có.
 - Đã xác minh cấu trúc frontend hiện dùng server RPC cho submit và decision, không còn `HXD.save('appr_flows', ...)` ở luồng gửi/duyệt.
-- GitHub Actions run `50864891907` (push) và `50864895194` (pull_request) đều `success`; hai bước parse JavaScript inline và kiểm tra hợp đồng SQL/RPC đều hoàn tất.
+- GitHub Actions runs `50868534074` (push) và `50868543968` (pull_request) thành công; cả parse JavaScript inline và contract checks đều pass cho migration phê duyệt. Migration `10_security_hardening.sql` mới được bổ sung sau đó và đang chờ CI.
 - Kiểm tra CI hiện là static contract check. Chưa có PostgreSQL integration test hoặc kiểm thử trình duyệt tương tác thật.
 - Chưa chạy migration/DDL, chưa thay đổi dữ liệu production, chưa merge vào `main`.
 
@@ -432,3 +432,6 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 3. Kiểm tra mọi permissive/restrictive policy hiện hữu; xác nhận restrictive guard không vô tình chặn luồng HR hợp lệ.
 4. Chạy migration trên môi trường thử nghiệm trước. Kiểm thử tối thiểu: người gửi không tự duyệt; người duyệt đúng bước duyệt được; người không liên quan bị từ chối; người duyệt sai bước bị từ chối; hai request duyệt đồng thời chỉ có một request thành công; HR xử lý đúng quyền; request mới sai chain bị từ chối.
 5. Chỉ sau khi test pass mới triển khai production và kiểm tra lại app.
+
+- Security Advisor read-only ghi nhận một số cảnh báo tồn tại từ trước: 22 SECURITY DEFINER function có thể gọi bởi anon, 28 có thể gọi bởi authenticated, 9 bảng RLS bật nhưng chưa có policy, cùng các cảnh báo search_path và policy additive. Không sửa hàng loạt vì có thể làm hỏng trigger/RPC hợp lệ; đã xác minh và xử lý riêng hàm `update_user_role(uuid,text)` (không có kiểm tra quyền, không được frontend hiện tại gọi) và hạn chế anon với `maintenance_reset(text[])` (giữ authenticated vì giao diện HR dùng, hàm tự kiểm tra role HR).
+- Migration `10_security_hardening.sql` thu hồi EXECUTE client cho các trigger-only SECURITY DEFINER functions; trigger vẫn được giữ nguyên. Chưa áp dụng migration này lên database.
