@@ -84,3 +84,12 @@
 - Added an unexecuted draft `11_contracts_additive_guard.sql` containing separate restrictive policies for `anon` (deny) and `authenticated` (owner read / HR manage). It preserves existing policies. This is not approved for production; it requires non-production role tests first.
 - Existing HR helper functions include SECURITY DEFINER definitions with `search_path=public`; a complete function/ACL review remains open.
 - No production schema or data changes were performed.
+
+
+## 8. Security Definer audit update (2026-12-22)
+
+- Read-only catalog inspection returned 27 SECURITY DEFINER functions in `public`.
+- Priority finding: `handle_new_user()` attached to `auth.users` copies `NEW.raw_user_meta_data->>'role'` into `profiles.role`. User metadata is untrusted for authorization. The frontend in this branch does not expose a sign-up form, but Auth API signup configuration must be verified; forged role metadata must be tested in non-production.
+- Priority finding: `team_calendar()` is SECURITY DEFINER and its ACL includes PUBLIC/anon/authenticated in the catalog snapshot. It returns employee names, leave dates and statuses across users. The current frontend calls this RPC, so do not revoke authenticated access blindly; assess anonymous access and sensitive leave categories separately.
+- Other reviewed functions include trigger-only routines, RLS helper functions, maintenance reset, public recruitment intake and the legacy role-changing RPC. Broad revocation or function replacement is unsafe without dependency tests.
+- Added `SECURITY_DEFINER_FUNCTION_AUDIT.md` with function/trigger dependencies, risks and a non-production test plan. No function, trigger, ACL or production data was changed.
