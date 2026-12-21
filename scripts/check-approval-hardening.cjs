@@ -42,4 +42,8 @@ assert.match(migration, /^begin;/i);
 assert.match(migration, /commit;\s*$/i);
 assert.doesNotMatch(migration, /create table/i, 'migration must not recreate existing tables');
 assert.match(migration, /create policy appr_flows_update_guard[\s\S]*?as restrictive/i);
+assert.match(migration, /drop trigger if exists hx_guard_appr_flow_insert on public\\.appr_flows/i);
+assert.match(migration, /create trigger hx_guard_appr_flow_insert[\\s\\S]*?before insert on public\\.appr_flows/i);
+assert.match(migration, /create policy appr_flows_read[\\s\\S]*?case[\\s\\S]*?jsonb_typeof\\(steps\\) = 'array'/i);
+assert.match(migration, /create policy appr_flows_update[\\s\\S]*?using\\s*\\(public\\.hx_is_hr\\(\\)\\)[\\s\\S]*?with check\\s*\\(public\\.hx_is_hr\\(\\)\\)/i);
 console.log('Approval hardening static checks passed.');
