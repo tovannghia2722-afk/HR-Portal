@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const sql = fs.readFileSync('08_ops.sql', 'utf8');
 const migration = fs.readFileSync('09_approval_hardening.sql', 'utf8');
+const securityMigration = fs.readFileSync('10_security_hardening.sql', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const count = (s, re) => (s.match(re) || []).length;
 const functions = ['hx_guard_appr_flow_insert', 'hx_approval_submit', 'hx_approval_decide'];
@@ -46,4 +47,12 @@ assert.ok(migration.includes('drop trigger if exists hx_guard_appr_flow_insert o
 assert.match(migration, /create trigger hx_guard_appr_flow_insert[\s\S]*?before insert on public\.appr_flows/i);
 assert.match(migration, /create policy appr_flows_read[\s\S]*?case[\s\S]*?jsonb_typeof\(steps\) = 'array'/i);
 assert.match(migration, /create policy appr_flows_update[\s\S]*?using\s*\(public\.hx_is_hr\(\)\)[\s\S]*?with check\s*\(public\.hx_is_hr\(\)\)/i);
+assert.match(securityMigration, /^begin;/i);
+assert.match(securityMigration, /commit;\\s*$/i);
+assert.match(securityMigration, /revoke all on function public\\.update_user_role\\(uuid, text\\) from authenticated/i);
+assert.match(securityMigration, /revoke all on function public\\.maintenance_reset\\(text\\[\\]\\) from public, anon/i);
+for (const fn of ['audit_profiles','audit_salaries','log_candidate_change','log_leave_change','notify_hr_leave','notify_hr_new_leave','prevent_self_role_escalation']) {
+  assert.match(securityMigration, new RegExp('revoke all on function public\\\\.' + fn + '\\\\(\\\\) from public, anon, authenticated', 'i'), fn + ' trigger function must not be client-callable');
+}
+
 console.log('Approval hardening static checks passed.');
