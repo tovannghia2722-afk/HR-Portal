@@ -71,13 +71,13 @@ create policy pay_inputs_all on public.pay_inputs for all to authenticated using
 create or replace function public.hx_guard_appr_flow_insert()
 returns trigger
 language plpgsql
+security definer
 set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
   v_step jsonb;
   v_user uuid;
-  v_user_text text;
   v_seen uuid[] := array[]::uuid[];
   v_expected_managers uuid[] := array[]::uuid[];
   v_current uuid;
@@ -98,15 +98,14 @@ begin
      or new.closed_at is not null then
     raise exception 'A new approval must start as pending at step zero' using errcode = '22023';
   end if;
-  if jsonb_typeof(new.steps) is distinct from 'array' then
-    raise exception 'Approval steps must be a JSON array' using errcode = '22023';
-  end if;
-  if pg_catalog.jsonb_array_length(new.steps) = 0 then
-    raise exception 'An approval must have at least one approver' using errcode = '22023';
+  if jsonb_typeof(new.steps) is distinct from 'array'
+     or pg_catalog.jsonb_array_length(new.steps) = 0 then
+    raise exception 'Approval steps must be a non-empty JSON array' using errcode = '22023';
   end if;
 
   -- Rebuild the expected manager chain from profiles instead of trusting
-  -- approver UUIDs supplied by the browser.
+  -- approver UUIDs supplied by the browser. SECURITY DEFINER is needed here
+  -- so profile RLS cannot hide a manager from this validation.
   v_current := v_uid;
   for v_depth in 1..2 loop
     select p.manager_id
@@ -139,15 +138,42 @@ begin
   end if;
 
   for v_step in
-    select value from pg_catalog.jsonb_array_elements(new.steps) as e(value)
+    select e.value from pg_catalog.jsonb_array_elements(new.steps) as e(value)
   loop
     if jsonb_typeof(v_step) is distinct from 'object' then
       raise exception 'Each approval step must be an object' using errcode = '22023';
     end if;
 
-    v_user_text := v_step->>'user';
-    if v_user_text is null
-       or v_user_text !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+    begin
+      v_user := (v_step->>'user')::uuid;
+    exception when invalid_text_representation then
+      raise exception 'Each approval step must contain a valid user UUID' using errcode = '22023';
+    end;
+
+    if v_user is null then
+      raise exception 'Each approval step must contain a valid user UUID' using errcode = '22023';
+    end if;
+    if v_user = v_uid then
+      raise exception 'A requester cannot approve their own request' using errcode = '42501';
+    end if;
+    if v_user = any(v_seen) then
+      raise exception 'An approver may only appear once in the approval chain' using errcode = '22023';
+    end if;
+    v_seen := pg_catalog.array_append(v_seen, v_user);
+
+    if v_step_index < pg_catalog.cardinality(v_expected_managers) then
+      if v_user is distinct from v_expected_managers[v_step_index + 1] then
+        raise exception 'Approval steps must follow the configured manager hierarchy' using errcode = '42501';
+      end if;
+    else
+      if not exists (
+        select 1 from public.profiles as p
+         where p.id = v_user and p.role = 'hr'
+      ) then
+        raise exception 'The final approval step must be an HR profile' using errcode = '42501';
+      end if;
+    end if;
+    v_step_index := v_step_index + 1;
 
     if coalesce(v_step->>'st', 'pending') <> 'pending'
        or v_step ? 'note'
@@ -160,6 +186,10 @@ begin
   return new;
 end;
 $$;
+
+revoke all on function public.hx_guard_appr_flow_insert() from public;
+revoke all on function public.hx_guard_appr_flow_insert() from anon;
+revoke all on function public.hx_guard_appr_flow_insert() from authenticated;
 
 drop trigger if exists hx_guard_appr_flow_insert on public.appr_flows;
 create trigger hx_guard_appr_flow_insert
