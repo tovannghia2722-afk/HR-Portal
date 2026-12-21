@@ -432,3 +432,10 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 3. Kiểm tra mọi permissive/restrictive policy hiện hữu; xác nhận restrictive guard không vô tình chặn luồng HR hợp lệ.
 4. Chạy migration trên môi trường thử nghiệm trước. Kiểm thử tối thiểu: người gửi không tự duyệt; người duyệt đúng bước duyệt được; người không liên quan bị từ chối; người duyệt sai bước bị từ chối; hai request duyệt đồng thời chỉ có một request thành công; HR xử lý đúng quyền; request mới sai chain bị từ chối.
 5. Chỉ sau khi test pass mới triển khai production và kiểm tra lại app.
+
+
+### Tiến độ tiếp tục (2026-12-22)
+- Frontend gửi đề nghị qua RPC `hx_approval_submit`; thao tác duyệt/từ chối qua RPC `hx_approval_decide`, không cập nhật trực tiếp bảng `appr_flows`.
+- Sửa delimiter dollar-quote của function `hx_approval_submit` thành `as $$ ... $$;`.
+- Thêm static contract check cho SQL/RPC vào CI; đây là kiểm tra tĩnh, không thay thế PostgreSQL integration tests.
+- Chưa áp dụng SQL lên production; cần hoàn tất kiểm thử tương thích trước triển khai.
