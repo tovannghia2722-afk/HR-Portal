@@ -1,6 +1,108 @@
 # HR PORTAL — TÓM TẮT DỰ ÁN CHO AI (đọc file này trước, đừng đọc lại toàn bộ index.html)
 
 > Bản build hiện tại: `2026-12-08.1` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
+
+## 9. TIÊU CHUẨN SẢN PHẨM & KỸ THUẬT BẮT BUỘC (AI PHẢI ĐỌC TRƯỚC KHI SỬA)
+
+Mục tiêu tổng thể: HR Portal phải **thông minh, tinh tế, đẹp, gọn, nhanh, chỉn chu, dễ nhìn, dễ hiểu, dễ thao tác, ít lỗi và bảo mật cao**. Không chạy theo số lượng tính năng hoặc hiệu ứng thị giác. Mọi thay đổi phải làm hệ thống dễ dùng hơn và không làm suy giảm chức năng đang hoạt động.
+
+### 9.1. Trải nghiệm và giao diện
+- Giữ phong cách hiện có: Apple-inspired, xanh dương – trắng, nền sáng sạch, chữ rõ, khoảng trắng hợp lý, giao diện chuyên nghiệp; ưu tiên tốc độ và khả năng đọc hơn hiệu ứng trang trí.
+- Thông tin có thứ bậc rõ: tiêu đề → mô tả ngắn → số liệu/trạng thái → thao tác chính → thao tác phụ. Nút quan trọng phải dễ nhận ra; không để các nút cùng nổi bật gây rối.
+- Ưu tiên quy trình ít bước, biểu mẫu ngắn, giá trị mặc định hợp lý, tự điền dữ liệu đã có, tìm kiếm/lọc nhanh và có thể thao tác bằng bàn phím khi phù hợp.
+- Không nhồi quá nhiều KPI, thẻ, biểu đồ, cột hoặc menu vào một màn hình. Nội dung nâng cao nên thu gọn, mở rộng khi cần; không giấu thao tác quan trọng.
+- Mọi trang phải có trạng thái tải, dữ liệu trống, thành công, cảnh báo và lỗi dễ hiểu. Thông báo phải nói rõ chuyện gì xảy ra, người dùng cần làm gì tiếp theo; tránh alert liên tục hoặc thông báo kỹ thuật khó hiểu.
+- Thiết kế responsive cho desktop, tablet và điện thoại. Bảng phải cuộn ngang đúng một khung, tiêu đề/cột cố định nhất quán, không cắt chữ hoặc tạo thanh cuộn lồng nhau.
+- Dùng lại component, biến CSS, mẫu form, mẫu bảng, icon và quy ước hiện tại. Không tạo một kiểu giao diện mới cho mỗi module.
+- Chữ mới phải có bản dịch VI/EN theo cơ chế hiện có. Không hard-code chuỗi giao diện mới rải rác nếu có thể đưa vào từ điển dịch.
+
+### 9.2. Độ ổn định, ít bug và hạn chế ảnh hưởng chéo
+- Nguyên tắc **minimal-diff**: chỉ sửa đúng module/khối liên quan; không viết lại toàn bộ ứng dụng, không đổi tên biến/API/route/bảng/field đang được dùng nếu chưa phân tích mọi nơi phụ thuộc.
+- Giữ tương thích ngược với dữ liệu cũ và các hàm public như `window.hx.*`, `window.HXI`, `HXG`, `HXD`, `PAYX`, `window.calc`, route và event handler hiện hữu.
+- Trước khi sửa phải tìm tất cả nơi định nghĩa, gọi và phụ thuộc vào hàm/field bị tác động. Không suy luận chỉ từ tên biến hoặc tài liệu cũ.
+- Không nuốt lỗi bằng `catch{}` hoặc biến lỗi thành dữ liệu rỗng một cách im lặng. Có thể cho module không thiết yếu hoạt động tiếp khi module phụ bị lỗi, nhưng phải ghi nhận lỗi và hiển thị cảnh báo đúng chỗ.
+- Phân biệt rõ: lỗi chặn nghiệp vụ (fail), dữ liệu/thiết lập cần chú ý (warn), thao tác thành công (success). Không hiển thị cảnh báo giả hoặc để cảnh báo cũ tiếp tục tồn tại sau khi đã khắc phục.
+- Các thao tác ghi dữ liệu phải có trạng thái đang lưu, khóa nút tránh gửi lặp, kiểm tra đầu vào, phản hồi thành công/thất bại và xử lý cache sau khi ghi. Chỉ retry tự động với thao tác an toàn/idempotent.
+- Thao tác nguy hiểm như xóa hàng loạt, nhập đè, chốt/mở chốt lương, khôi phục sao lưu hoặc thay đổi quyền phải có xác nhận, mô tả phạm vi ảnh hưởng và phương án khôi phục.
+- Không tuyên bố “đã kiểm thử” nếu chỉ mới đọc code. Ghi rõ kiểm thử nào đã chạy, kiểm thử nào chưa thể chạy (đặc biệt trình duyệt thật, Supabase thật và dữ liệu production).
+
+### 9.3. Đồng bộ dữ liệu và tính nhất quán
+- Supabase/PostgreSQL là nguồn dữ liệu chuẩn. Cache phía trình duyệt chỉ là bản phục vụ giao diện, không được coi là nguồn dữ liệu chính.
+- Sau insert/update/delete/import/approve, phải cập nhật hoặc vô hiệu hóa cache liên quan; các màn hình dùng chung dữ liệu phải đọc cùng một quy tắc và không hiển thị số liệu cũ.
+- Tránh tải lại toàn bộ hệ thống cho thao tác nhỏ. Ưu tiên tải theo module, theo trang, theo kỳ và chỉ lấy những cột cần thiết.
+- Các danh sách lớn phải có phân trang/giới hạn có kiểm soát; không giả định `limit(5000)` là toàn bộ dữ liệu. Phải thể hiện rõ khi dữ liệu bị giới hạn.
+- Import và đồng bộ phải có khóa định danh ổn định, kiểm tra trùng, báo số dòng hợp lệ/bị bỏ qua/lỗi, hỗ trợ chạy lại an toàn và không tạo bản ghi trùng.
+- Không dùng cập nhật lạc quan nếu không có rollback khi server từ chối. Với dữ liệu nhiều người cùng sửa, cần xử lý xung đột/phiên bản hoặc cập nhật có điều kiện.
+- Công thức, tham số luật, bảng lương, phiếu lương, báo cáo và file chuyển khoản phải thống nhất nguồn dữ liệu/kỳ áp dụng. Không tự tạo một công thức riêng ở mỗi màn hình.
+
+### 9.4. Bảo mật và quyền truy cập
+- Mọi quyền truy cập dữ liệu phải được bảo vệ tại PostgreSQL bằng RLS/policy và/hoặc RPC/Edge Function có kiểm tra quyền phía server. Ẩn nút ở frontend **không phải** là biện pháp bảo mật.
+- Mặc định từ chối (deny by default), cấp quyền tối thiểu theo vai trò, người dùng, công ty/phòng ban và phạm vi hồ sơ. Chỉ mở `USING (true)` cho dữ liệu thực sự công khai với toàn bộ người dùng đã xác thực sau khi đánh giá phân loại dữ liệu.
+- Phân loại tối thiểu: dữ liệu công khai nội bộ; dữ liệu cá nhân; dữ liệu nhạy cảm (lương, ngân hàng, MST/CCCD, bảo hiểm, hồ sơ kỷ luật); dữ liệu cấu hình/quản trị. Mỗi loại phải có quy tắc đọc/ghi/xuất riêng.
+- Kiểm tra cả `USING` và `WITH CHECK` cho SELECT/INSERT/UPDATE/DELETE. Policy UPDATE phải kiểm soát cả bản ghi trước cập nhật lẫn dữ liệu sau cập nhật; không dùng `WITH CHECK (true)` cho luồng nghiệp vụ nhạy cảm.
+- Luồng phê duyệt, chốt lương, cấp mã, thay đổi quyền và các chuyển trạng thái quan trọng phải được xác thực ở server/RPC trong một giao dịch; không tin `status`, `step_idx`, `steps`, `requester` hoặc `role` do trình duyệt gửi lên.
+- Với phê duyệt: server xác định người đang có quyền duyệt, kiểm tra đúng bước hiện tại, trạng thái còn pending, không cho tự ý bỏ qua bước hoặc sửa người duyệt; xử lý đồng thời bằng khóa/cập nhật có điều kiện; lưu người duyệt, thời điểm, quyết định và lý do vào lịch sử không thể sửa tùy tiện.
+- Hàm `SECURITY DEFINER` phải đặt `search_path` an toàn, schema-qualify object, kiểm tra `auth.uid()`/quyền rõ ràng và chỉ cấp EXECUTE cho role cần thiết. Không dùng hàm definer để vô tình vượt RLS.
+- Không đưa Supabase `service_role`, private API key, token quản trị hoặc bí mật tích hợp vào `index.html`, GitHub, mã chạy phía trình duyệt hay localStorage. Publishable/anon key chỉ được coi là an toàn khi RLS và quyền cấp bảng đã đúng.
+- Token Google Drive/Gemini và bí mật bên thứ ba cần được đánh giá; ưu tiên secret phía server/Edge Function. Nếu còn lưu localStorage thì phải ghi rõ rủi ro XSS và không dùng cho bí mật có quyền cao.
+- Không ghi mật khẩu, token, CCCD, số tài khoản, dữ liệu lương chi tiết hoặc bí mật khác vào console/log/audit. Audit chỉ lưu thông tin tối thiểu cần thiết, có phân quyền đọc.
+- Sao lưu/khôi phục phải được kiểm soát quyền, kiểm tra cấu trúc và phạm vi dữ liệu, không cho phép người dùng thường xuất toàn bộ dữ liệu ngoài quyền RLS của họ.
+
+### 9.5. Quy tắc SQL và thay đổi cơ sở dữ liệu
+- Chỉ viết SQL khi cần. Trước đó phải kiểm tra schema, kiểu dữ liệu, khóa, index, foreign key, policy, grant, trigger, RPC và nơi ứng dụng đang sử dụng.
+- Không đoán tên bảng/cột/role hoặc dữ liệu thật. Nếu chưa truy cập được Supabase, phải ghi rõ SQL là bản dự thảo chưa xác minh và không được khẳng định đã triển khai.
+- Mọi thay đổi DB phải có file migration riêng, tên/số thứ tự rõ ràng, mô tả mục đích, điều kiện tiên quyết, tác động, bước kiểm tra sau chạy và rollback. SQL nên idempotent khi phù hợp; không dùng `DROP`, xóa dữ liệu hoặc đổi kiểu có nguy cơ mất dữ liệu nếu chưa có kế hoạch bảo toàn.
+- Với thay đổi policy, phải rà soát policy hiện có trước khi tạo/sửa; tránh vô tình xóa chính sách do module khác sử dụng. Kiểm thử bằng các phiên user/role khác nhau, không chỉ tài khoản HR.
+- Không tự chạy SQL trên production, thay đổi RLS, xóa dữ liệu hoặc migration phá hủy nếu chưa được chủ dự án cho phép rõ ràng. Có thể soạn file SQL để chủ dự án xem và chạy.
+- Thay đổi lương, thuế, BHXH/BHYT/BHTN, OT hoặc quy tắc pháp lý phải có ngày hiệu lực, nguồn tham chiếu, test case tính tay và so sánh trước/sau. Không tự áp dụng tham số mặc định để chốt lương khi thiếu dữ liệu luật bắt buộc.
+
+### 9.6. Hiệu năng và khả năng bảo trì
+- Không gọi `load()` toàn hệ thống trong thao tác cục bộ. Tải lười theo module; dùng select projection, filter phía DB, pagination, index phù hợp và debounce cho tìm kiếm.
+- Tránh N+1 query, gọi cùng một bảng nhiều lần trong một lần render, render lại toàn ứng dụng khi chỉ một component cần cập nhật, và setTimeout để che lỗi thứ tự nạp.
+- Không thêm thư viện nặng nếu tính năng có thể làm gọn bằng nền tảng hiện có. Ưu tiên công cụ miễn phí, ít phụ thuộc và dễ bảo trì.
+- Không tách kiến trúc khỏi single-file source hiện tại khi chưa có kế hoạch chuyển đổi được kiểm thử. Nếu đề xuất tách module, phải chứng minh lợi ích, thứ tự chuyển và cơ chế rollback trước.
+- SQL index chỉ thêm khi có truy vấn thực tế hỗ trợ; tránh index trùng hoặc quá nhiều index làm chậm ghi.
+
+### 9.7. Quy trình làm việc bắt buộc cho AI tiếp theo
+1. Đọc file này trước, sau đó chỉ đọc đúng đoạn mã/SQL liên quan. Kiểm tra lại trạng thái repo/branch/commit mới nhất trước khi sửa.
+2. Tóm tắt ngắn: mục tiêu, module bị ảnh hưởng, phụ thuộc, rủi ro và cách kiểm thử. Không hỏi lại điều đã ghi rõ ở đây.
+3. Ưu tiên sửa nhỏ, độc lập, dễ rollback. Không thay đổi đồng thời nhiều module nếu không cần thiết.
+4. Với code: kiểm tra số lần xuất hiện của đoạn thay thế; assert đúng số lượng trước khi ghi; giữ nguyên phần không liên quan.
+5. Sau sửa: kiểm tra cú pháp từng script block bằng `node --check`; chạy test hàm thuần; kiểm tra VI/EN; kiểm tra diff để chắc không xóa nhầm hoặc thay đổi ngoài phạm vi.
+6. Nếu có SQL: rà soát schema/policy và tạo migration/rollback; không chạy trên DB production khi chưa được cho phép.
+7. Kiểm tra lại commit/branch và file đã cập nhật. Báo rõ file nào thay đổi, nội dung thay đổi, test đã chạy, test chưa chạy và rủi ro còn lại.
+8. Không tuyên bố hoàn tất nếu chưa xác minh ghi file/commit thành công. Không tự tạo file rác, file backup trùng hoặc tài liệu không được yêu cầu.
+
+## 10. CÁC ĐIỂM KIỂM TOÁN ĐÃ PHÁT HIỆN — PHẢI XÁC MINH VÀ XỬ LÝ THEO ƯU TIÊN
+
+Các ghi chú dưới đây được đọc từ mã nguồn/SQL trên nhánh `main` tại thời điểm cập nhật tài liệu. Đây là phát hiện ở cấp code, **không thay thế việc kiểm tra schema/RLS đang chạy thực tế trên Supabase**.
+
+### Ưu tiên P0 — Bảo mật luồng phê duyệt
+- Trong `08_ops.sql`, policy `appr_flows_update` dùng `WITH CHECK (true)`; điều kiện `USING` chỉ kiểm tra người dùng là HR hoặc có tên trong mảng `steps`. Cần đánh giá nguy cơ người duyệt sửa được các trường nhạy cảm như `requester`, `steps`, `step_idx`, `status`, `data`, `closed_at`.
+- Frontend `hx-ops` đang đọc dữ liệu, kiểm tra `canAct(f)`, sau đó gửi `steps/step_idx/status` qua `HXD.save`. Kiểm tra ở frontend không đủ để bảo vệ chuyển trạng thái; cần RPC server-side và kiểm tra đồng thời.
+- Rà soát policy INSERT/SELECT của `appr_flows`, tính hợp lệ của JSON `steps`, và trường hợp `steps` rỗng/sai định dạng. Kiểm thử người gửi, người duyệt đúng bước, người duyệt sai bước, HR và tài khoản không liên quan.
+
+### Ưu tiên P1 — Dữ liệu, tải trang và cache
+- `load()` trong lõi hiện truy vấn nhiều bảng song song bằng `select('*')`; cần đo thời gian và tách tải theo module, chỉ lấy cột cần thiết, phân trang khi dữ liệu lớn.
+- `HXD.load()` đang dùng `order('id').limit(5000)`; giới hạn này có thể làm thiếu dữ liệu khi bảng lớn. Phải thêm pagination hoặc cursor và trạng thái báo còn dữ liệu.
+- `HXD` cache có thể giữ dữ liệu cũ nếu nhiều màn hình cùng dùng bảng hoặc nhiều người sửa đồng thời. Mỗi luồng ghi phải đồng bộ/invalidate cache liên quan sau khi server xác nhận.
+- Các nghiệp vụ import, đồng bộ hợp đồng, tạo OT, nhập dữ liệu biến lương và backup/restore cần kiểm tra chạy lặp, chống trùng, xử lý lỗi giữa chừng và báo cáo dòng thành công/thất bại.
+
+### Ưu tiên P1 — Kiểm soát dữ liệu luật và bảng lương
+- `PAYX.compute()` có các giá trị mặc định khi thiếu tham số luật. Cần phân loại tham số bắt buộc/không bắt buộc; không cho chốt lương hoặc xuất file chi trả chính thức khi tham số bắt buộc thiếu, hết hiệu lực hoặc chưa được xác minh.
+- Bộ tự kiểm tra hiện có 3 ca lương; cần mở rộng test theo loại hợp đồng, thuế, người phụ thuộc, ngừng đóng bảo hiểm, OT ngày thường/ngày nghỉ/ngày lễ, khoản miễn thuế, kỳ hiệu lực và làm tròn. Test phải đối chiếu nguồn luật/kết quả tính tay.
+- Kiểm tra tính nhất quán giữa bảng lương, phiếu lương, quyết toán thuế, báo cáo BHXH và file chuyển khoản; cùng một kỳ phải dùng chung một snapshot/kết quả đã chốt.
+
+### Ưu tiên P1 — Bí mật và dữ liệu cá nhân
+- Tài liệu/mã nguồn cho thấy token Gemini và thông tin token Google Drive được lưu ở localStorage. Rà soát quyền, thời hạn và phạm vi token; ưu tiên chuyển secret có quyền cao sang Edge Function/server-side.
+- Rà soát các màn export/backup để chắc rằng quyền RLS lọc đúng dữ liệu, đặc biệt lương, tài khoản ngân hàng, MST, CCCD và hồ sơ nhân sự.
+- Kiểm tra chính sách đọc công khai nội bộ `USING (true)` trong các bảng mở rộng; chỉ giữ nếu dữ liệu đó thực sự được phép cho mọi tài khoản authenticated.
+
+### Ưu tiên P2 — Nhất quán phiên bản và kiểm thử
+- `index.html` có meta `hr-build=2026-11-19.1`, trong khi đoạn cuối đặt `window.HR_BUILD='2026-12-08.1'`. Cần chuẩn hóa thành một nguồn phiên bản duy nhất và đồng bộ tài liệu.
+- Chỉ có nhánh `main` được nhìn thấy trong lần kiểm tra này; trước khi phát triển cần cân nhắc nhánh làm việc riêng, PR/diff và rollback thay vì sửa trực tiếp main.
+- Chưa có kết quả kiểm thử trình duyệt thật hoặc xác minh DB production trong lần rà soát này. Không được coi những phần đó là đã đạt.
+
 > Chủ dự án: Tô Văn Nghĩa. Dùng gói miễn phí (Supabase, Vercel, GitHub).
 
 ## 0. QUY TẮC LÀM VIỆC VỚI CHỦ DỰ ÁN (bắt buộc)
