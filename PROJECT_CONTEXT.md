@@ -458,3 +458,13 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 - CI push run `50874054604` thành công: inline JavaScript parse, approval contract, additive-only migration scan và legacy route/view guard đều pass.
 - PR #1 vẫn OPEN/DRAFT; chưa merge. Không chạy SQL, không thay đổi schema/dữ liệu production.
 - Cần kiểm thử PostgreSQL/RLS thật, concurrency và browser E2E; không được coi CI tĩnh là xác minh runtime.
+
+
+## 13. KIỂM TOÁN SECURITY DEFINER (2026-12-22)
+
+- Read-only catalog query: 27 SECURITY DEFINER functions trong schema public.
+- Phát hiện ưu tiên: `handle_new_user()` trên trigger `auth.users` lấy `raw_user_meta_data.role` (metadata do người dùng kiểm soát) để gán `profiles.role`. Cần xác minh cấu hình Auth signup và thử tạo tài khoản với role giả mạo trong môi trường non-production. Không tự ý thay thế function hiện hữu.
+- Phát hiện ưu tiên: `team_calendar()` có quyền EXECUTE PUBLIC/anon/authenticated trong catalog snapshot và trả tên nhân viên, ngày nghỉ, trạng thái của nhiều người. Frontend hiện gọi RPC này khi tải app; không thu hồi authenticated một cách mù quáng. Cần đánh giá quyền anon và dữ liệu nghỉ nhạy cảm.
+- Các trigger-only functions, RLS helper, maintenance reset, recruitment intake và legacy role RPC được phân loại trong `SECURITY_DEFINER_FUNCTION_AUDIT.md`.
+- Thêm CI check `scripts/check-security-audit.cjs` để giữ các phát hiện trọng yếu và ngăn việc thu hồi quyền handle_new_user thiếu kiểm thử.
+- Không thay đổi function, trigger, ACL, schema hoặc dữ liệu production.
