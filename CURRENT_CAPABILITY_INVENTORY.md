@@ -1,0 +1,69 @@
+# HR Portal — Current Capability Inventory (read-only baseline)
+
+> Snapshot from the feature branch and read-only Supabase catalog inspection. This is an inventory, not a declaration that every module is production-ready. The database catalog reported 115 public tables with RLS enabled; Supabase migration history returned no recorded migrations in the inspected project. Existing tables and policies must be reconciled before schema changes.
+
+## 1. Existing shared HR capabilities
+
+| Domain | Existing routes / screens or data areas | Observed tables (examples) | Initial assessment |
+|---|---|---|---|
+| People & Core HR | Employee list/profile, employee history, documents, departments, organization chart, employee code | `profiles`, `emp_master`, `emp_fields`, `employee_history`, `employee_documents`, `departments`, `hr_code_assignments` | Strong starting point; employment and position history need normalized lifecycle review |
+| Recruitment | Recruitment requests, candidates, interviews, offers, scorecards, sources, workforce plans, job descriptions | `candidates`, `recruitment_requests`, `interviews`, `candidate_offers`, `rec_workforce_plans`, `rec_job_descriptions`, `rec_scorecards`, `rec_sources` | Broad workflow coverage; verify approvals, duplicate detection and hiring-to-employee handoff |
+| Employment relations | Contracts, addenda, contract files, onboarding/offboarding, HR documents | `contracts`, `contract_flow`, `contract_addenda`, `contract_files`, `onboarding_tasks`, `offboarding_tasks`, `hr_documents` | Broad coverage; public-sector appointment/decision lifecycle is not yet established as a distinct domain |
+| Time & leave | Attendance, leave, work shifts, shift assignments, overtime, shift swaps, attendance adjustments, timesheet closing, leave types/balances | `attendance`, `leaves`, `work_shifts`, `shift_assignments`, `overtime_records`, `shift_swap_requests`, `attendance_adjustments`, `timesheet_periods`, `leave_types`, `leave_balances` | Strong base; schedule rules and shift premiums need policy versioning |
+| Compensation & payroll | Payroll, salary components, payroll items, advances, bonuses, salary grades, variable pay, payroll rules/formulas | `salaries`, `payroll_runs`, `payroll_adj`, `salary_components`, `payroll_items`, `salary_advances`, `kpi_bonuses`, `salary_grades`, `variable_pay_rules`, `pay_formulas`, `payroll_rules` | Broad coverage; protect finalized payroll and make all calculations reproducible by policy version |
+| Insurance & tax | Social insurance cases, sickness/maternity claims, tax dependents, PIT profiles/filings/finalizations/certificates | `insurance_cases`, `si_sickness_claims`, `si_maternity_claims`, `tax_dependents`, `pit_profiles`, `pit_filings`, `pit_finalizations`, `pit_certificates` | Vietnam-specific legal domain; must be jurisdiction-scoped and legally reviewed |
+| Performance & development | Performance cycles, 360 feedback, competency, training, learning needs/plans/IDPs/evaluations | `performance_cycles`, `reviews`, `feedback_360`, `competency_scores`, `ld_competencies`, `ld_assessments`, `training_courses`, `training_enrollments`, `ld_plans`, `ld_idp` | Good foundation; add role/sector competency templates without hard-coding |
+| Workflow & employee services | Approval queue, requests, surveys, feedback, notifications, tasks, work and OKR | `appr_flows`, `approval_requests`, `notifications`, `employee_surveys`, `survey_responses`, `tasks`, `work_items`, `okr_items` | Multiple workflow models exist; consolidate only after mapping all consumers |
+| Documents, legal & compliance | Document studio, signatures, legal library, law checklist, archive, compliance log, audit | `doc_records`, `doc_signatures`, `law_docs`, `law_checklist`, `hr_legal_documents`, `archive_records`, `compliance_log`, `hr_audit_log`, `audit_log` | Extensive; distinguish official law, internal policy, evidence and operational records |
+| Assets & operations | Assets, handovers, asset history, projects and workspaces | `assets`, `assets_handover`, `asset_history`, `ws_projects`, `ws_docs`, `ws_messages` | Useful adjacent admin capabilities; avoid mixing asset ownership with employment records |
+
+## 2. Existing configuration capabilities
+
+- `company_profiles` stores named configuration snapshots in `info` and `config`.
+- The current Company Profiles screen documents that each organization/company should use its own Supabase project for employee data; profiles are portable configuration templates, not tenant records.
+- The profile metadata currently includes company name, tax code, industry, minimum-wage region, workforce size, address and notes.
+- Configuration snapshots include legal/payroll parameters, formulas, salary grades, variable pay rules, document templates and UI column preferences.
+- `emp_fields` / `emp_master` provide configurable employee fields/data; review privacy, validation and schema evolution before expanding this mechanism.
+
+## 3. Gaps to assess for multi-sector coverage
+
+### Public administration / public service
+- Distinct appointment and assignment decisions, civil-servant/public-service employee classifications, grade/step progression, position-based staffing and official personnel dossier requirements.
+- Effective-dated appointment, transfer, secondment, disciplinary and retirement workflows.
+- These should be a domain pack, not mandatory fields for private employers.
+
+### Healthcare
+- Clinical/non-clinical workforce categories, professional licenses/certificates and expiry alerts, credential verification, specialty training, on-call rosters and policy-driven shift allowances.
+- Existing generic shifts/training modules are not proof that healthcare credentialing is complete.
+
+### Education
+- Academic/non-academic staff, teaching load, academic title/rank, school-year calendar and qualification management.
+
+### Private enterprise
+- Configurable salary models (including 3P), variable pay, probation and labor-contract lifecycle; some related features already exist but need consistent policy versioning and regression tests.
+
+### Cross-sector foundation
+- Organization profile vs active configuration distinction.
+- Effective-dated policy versions and jurisdiction/scope metadata.
+- Position catalog and employment relationship model.
+- Configurable approval templates and delegation.
+- Role/scope matrix and export controls.
+- Reliable audit and historical reproducibility.
+
+## 4. Security and architecture observations
+
+- Current `profiles` schema has `dept`, `pos`, `branch`, `manager_id`, `employee_type` and status fields, but no organization/tenant key was observed.
+- The inspected `company_profiles` policies allow HR-only read/write; the table is not a public configuration registry.
+- Department read policy includes authenticated access; other data domains require table-by-table policy review.
+- The existing portal is a large single-file application with route registry and generic CRUD modules. Any new configuration must preserve route keys, translation keys, public JS functions and existing table contracts.
+- The approval workflow hardening branch is a separate security workstream; it does not close all table/RPC authorization gaps.
+- The database catalog inspection is read-only. No migration, production DDL, employee data update or deployment was performed.
+
+## 5. Recommended implementation order
+
+1. Complete a route-to-table-to-policy dependency map for all current modules.
+2. Define the canonical organization profile and capability-pack metadata, keeping it separate from employee data.
+3. Define a typed employment relationship and position model with compatibility adapters for current `profiles`.
+4. Version jurisdictional and sector policies (effective dates, legal source, scope, review state).
+5. Build public-service, healthcare, education and enterprise packs incrementally.
+6. Add synthetic-data integration tests, RLS role tests, payroll regression tests and browser E2E before rollout.
