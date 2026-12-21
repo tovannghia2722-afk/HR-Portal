@@ -75,3 +75,12 @@
 - These values are stored inside the existing `company_profiles.info` JSONB field; no database schema migration is required.
 - The UI explicitly labels capability selections as profile metadata only. They do **not yet** enable/disable routes, change authorization, or alter payroll/legal calculations. That requires the next controlled implementation stage.
 - Existing profiles remain compatible: missing jurisdiction defaults to Vietnam in the form, and absent capability arrays render as no selected packs.
+
+
+## 7. Core HR model and security review update (2026-12-22)
+
+- Added `CORE_HR_DOMAIN_MODEL.md` mapping the current profile, employee master/custom fields, employee history/documents, department, contract, onboarding/offboarding and employee-code objects to a backward-compatible target model for multiple employment relationships, position assignments and typed employment events.
+- Read-only RLS inspection identified a broad permissive `ALL` policy on `contracts` for role `public` with `USING (true)`. This can override narrower permissive owner/HR policies through PostgreSQL OR semantics.
+- Added an unexecuted draft `11_contracts_additive_guard.sql` containing separate restrictive policies for `anon` (deny) and `authenticated` (owner read / HR manage). It preserves existing policies. This is not approved for production; it requires non-production role tests first.
+- Existing HR helper functions include SECURITY DEFINER definitions with `search_path=public`; a complete function/ACL review remains open.
+- No production schema or data changes were performed.
