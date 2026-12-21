@@ -418,13 +418,13 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
   - Chặn nhấn lặp trong khi yêu cầu đang chạy; cập nhật cache từ dữ liệu server trả về.
 
 ### Trạng thái xác minh
-- Đã xác minh các commit và nội dung file trên nhánh GitHub.
-- Đã thêm `scripts/check-inline-js.cjs` và `.github/workflows/validate.yml` để CI tự parse các script inline trong `index.html` khi push/PR. GitHub Actions run `50852394649` đã hoàn tất `success`; job `Check inline JavaScript syntax` và bước `Parse inline JavaScript blocks` đều thành công.
-- Đã kiểm tra diff cho đúng vùng code và xác nhận không còn policy UPDATE mới với `WITH CHECK (true)` trong `08_ops.sql`.
-- Đã phân tích cú pháp 15 khối JavaScript inline trong `index.html` bằng `new Function` ở môi trường kiểm tra; không có lỗi parse. Đã thêm script kiểm tra tự động và GitHub Actions workflow để CI kiểm tra các lần push/PR tiếp theo; chưa có workflow run được xác nhận trong phiên này.
-- Chưa chạy được kiểm thử PostgreSQL/RLS, vì Supabase connector hiện chỉ thấy project `HR-FINOVA` ở trạng thái `INACTIVE`, trong khi URL trong `index.html` trỏ đến project ref `mpbderzyyldygoqlgzxk`. Chưa xác nhận hai project này liên quan nhau.
-- Chưa chạy được kiểm thử cú pháp JavaScript bằng Node hoặc kiểm thử trình duyệt thật trong phiên làm việc này.
-- Chưa chạy SQL trên bất kỳ database nào. Đây mới là thay đổi ở GitHub branch, chưa triển khai production.
+- Đã xác minh Supabase project ref `mpbderzyyldygoqlgzxk` ở trạng thái `ACTIVE_HEALTHY`; database PostgreSQL 17.12.
+- Đã đọc metadata bảng `public.appr_flows`: các cột `id bigint`, `kind text`, `title text`, `amount numeric`, `requester uuid`, `steps jsonb`, `step_idx integer`, `status text`, `data jsonb`, `created_at timestamptz`, `closed_at timestamptz`.
+- Đã đọc định nghĩa `public.hx_is_hr()`: hàm kiểm tra `profiles.id = auth.uid()` và `role = 'hr'`; logic role dùng trong các RPC/trigger mới khớp hàm hiện có.
+- Đã xác minh cấu trúc frontend hiện dùng server RPC cho submit và decision, không còn `HXD.save('appr_flows', ...)` ở luồng gửi/duyệt.
+- GitHub Actions run `50864891907` (push) và `50864895194` (pull_request) đều `success`; hai bước parse JavaScript inline và kiểm tra hợp đồng SQL/RPC đều hoàn tất.
+- Kiểm tra CI hiện là static contract check. Chưa có PostgreSQL integration test hoặc kiểm thử trình duyệt tương tác thật.
+- Chưa chạy migration/DDL, chưa thay đổi dữ liệu production, chưa merge vào `main`.
 
 ### Điều kiện trước khi merge/triển khai
 1. Kết nối đúng Supabase project ref `mpbderzyyldygoqlgzxk` và xác minh trạng thái ACTIVE_HEALTHY.
@@ -432,10 +432,3 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 3. Kiểm tra mọi permissive/restrictive policy hiện hữu; xác nhận restrictive guard không vô tình chặn luồng HR hợp lệ.
 4. Chạy migration trên môi trường thử nghiệm trước. Kiểm thử tối thiểu: người gửi không tự duyệt; người duyệt đúng bước duyệt được; người không liên quan bị từ chối; người duyệt sai bước bị từ chối; hai request duyệt đồng thời chỉ có một request thành công; HR xử lý đúng quyền; request mới sai chain bị từ chối.
 5. Chỉ sau khi test pass mới triển khai production và kiểm tra lại app.
-
-
-### Tiến độ tiếp tục (2026-12-22)
-- Frontend gửi đề nghị qua RPC `hx_approval_submit`; thao tác duyệt/từ chối qua RPC `hx_approval_decide`, không cập nhật trực tiếp bảng `appr_flows`.
-- Sửa delimiter dollar-quote của function `hx_approval_submit` thành `as $$ ... $$;`.
-- Thêm static contract check cho SQL/RPC vào CI; đây là kiểm tra tĩnh, không thay thế PostgreSQL integration tests.
-- Chưa áp dụng SQL lên production; cần hoàn tất kiểm thử tương thích trước triển khai.
