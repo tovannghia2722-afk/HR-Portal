@@ -12,6 +12,13 @@ assert.doesNotMatch(sql, /^\s*then\s*$/m);
 assert.doesNotMatch(sql, /with check\s*\(\s*true\s*\)/i);
 assert.doesNotMatch(sql, /as \$(?:\r?\n)\s*declare/i);
 assert.doesNotMatch(sql, /^\$;$/m);
+assert.equal(count(sql, /\\$\\$/g) % 2, 0, 'SQL dollar-quote delimiters must be balanced');
+for (const fn of ['hx_guard_appr_flow_insert', 'hx_approval_submit', 'hx_approval_decide']) {
+  const start = sql.indexOf('create or replace function public.' + fn + '(');
+  const end = sql.indexOf('$$;', start);
+  assert.ok(start >= 0 && end > start, fn + ' must have a closed function body');
+  assert.match(sql.slice(start, end), /security definer[\\s\\S]*?set search_path = ''/i, fn + ' must pin an empty search_path');
+}
 assert.match(sql, /create policy appr_flows_update_guard[\s\S]*?as restrictive[\s\S]*?using\s*\(public\.hx_is_hr\(\)\)/i);
 assert.match(sql, /from public\.appr_flows[\s\S]*?for update/i);
 assert.match(sql, /revoke all on function public\.hx_approval_submit\(text, text, numeric, text\) from public/i);
