@@ -93,3 +93,15 @@
 - Priority finding: `team_calendar()` is SECURITY DEFINER and its ACL includes PUBLIC/anon/authenticated in the catalog snapshot. It returns employee names, leave dates and statuses across users. The current frontend calls this RPC, so do not revoke authenticated access blindly; assess anonymous access and sensitive leave categories separately.
 - Other reviewed functions include trigger-only routines, RLS helper functions, maintenance reset, public recruitment intake and the legacy role-changing RPC. Broad revocation or function replacement is unsafe without dependency tests.
 - Added `SECURITY_DEFINER_FUNCTION_AUDIT.md` with function/trigger dependencies, risks and a non-production test plan. No function, trigger, ACL or production data was changed.
+
+
+## Additive implementation completed in this branch — 2026-12-22
+
+- Added HR-only `dossierQuality` view under the People menu.
+- The screen reads existing `profiles` and `employee_documents` data only.
+- Current checks: missing employee code/name/unit/position/start date, duplicate employee codes, lifecycle date ordering anomalies, expired documents and documents approaching due date.
+- Data completeness score is explicitly limited to five baseline profile fields; it is not a statutory or sector-compliance score.
+- No writes, corrections, imports, backfills, deletions, new database objects or policy changes are performed by this screen.
+- Existing routes are preserved; one new route ID and one new menu item are additive.
+- Regression check: `scripts/check-dossier-quality.cjs`; workflow parses all inline JavaScript and checks the read-only contract.
+- Remaining before production use: browser test under HR and non-HR accounts, validate data volume/performance, verify bilingual presentation, and design configurable dossier requirements by organization/capability pack.
