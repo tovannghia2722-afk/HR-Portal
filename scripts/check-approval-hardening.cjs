@@ -6,15 +6,24 @@ const sql = fs.readFileSync('08_ops.sql', 'utf8');
 const migration = fs.readFileSync('09_approval_hardening.sql', 'utf8');
 const html = fs.readFileSync('index.html', 'utf8');
 const count = (s, re) => (s.match(re) || []).length;
+const functions = ['hx_guard_appr_flow_insert', 'hx_approval_submit', 'hx_approval_decide'];
 
-for (const fn of ['hx_guard_appr_flow_insert', 'hx_approval_submit', 'hx_approval_decide']) {
-  assert.equal(count(sql, new RegExp('create or replace function public\\.' + fn + '\\(', 'gi')), 1, fn + ' must be defined exactly once');
+for (const fn of functions) {
+  const definition = new RegExp('create or replace function public\\.' + fn + '\\(', 'gi');
+  assert.equal(count(sql, definition), 1, fn + ' must be defined exactly once in 08_ops.sql');
   const start = sql.indexOf('create or replace function public.' + fn + '(');
   const end = sql.indexOf('$$;', start);
   assert.ok(start >= 0 && end > start, fn + ' must have a closed function body');
   assert.match(sql.slice(start, end), /security definer[\s\S]*?set search_path = ''/i, fn + ' must pin an empty search_path');
+
+  assert.equal(count(migration, definition), 1, fn + ' must be present exactly once in the deployable migration');
+  const migrationStart = migration.indexOf('create or replace function public.' + fn + '(');
+  const migrationEnd = migration.indexOf('$$;', migrationStart);
+  assert.ok(migrationStart >= 0 && migrationEnd > migrationStart, fn + ' migration body must close');
+  assert.match(migration.slice(migrationStart, migrationEnd), /security definer[\s\S]*?set search_path = ''/i);
 }
-assert.equal(count(sql, /\$\$/g) % 2, 0, 'SQL dollar-quote delimiters must be balanced');
+assert.equal(count(sql, /\$\$/g) % 2, 0, '08_ops.sql dollar-quote delimiters must be balanced');
+assert.equal(count(migration, /\$\$/g) % 2, 0, 'migration dollar-quote delimiters must be balanced');
 assert.doesNotMatch(sql, /^\s*then\s*$/m, 'SQL must not contain a dangling THEN line');
 assert.doesNotMatch(sql, /with check\s*\(\s*true\s*\)/i, 'approval UPDATE must not have an unconditional WITH CHECK');
 assert.doesNotMatch(sql, /as \$(?:\r?\n)\s*declare/i, 'PL/pgSQL body must use a valid dollar quote');
@@ -28,12 +37,9 @@ assert.match(sql, /grant execute on function public\.hx_approval_decide\(bigint,
 assert.match(html, /sb\.rpc\('hx_approval_submit'/);
 assert.match(html, /sb\.rpc\('hx_approval_decide'/);
 assert.doesNotMatch(html, /HXD\.save\('appr_flows'/, 'frontend must not directly update approval rows');
-assert.match(migration, /^begin;/i);
-assert.match(migration, /commit;\\s*$/i);
-assert.doesNotMatch(migration, /create table/i, 'approval migration must not recreate existing tables');
-for (const fn of ['hx_guard_appr_flow_insert', 'hx_approval_submit', 'hx_approval_decide']) {
-  assert.equal(count(migration, new RegExp('create or replace function public\\\\.' + fn + '\\\\(', 'gi')), 1, fn + ' must be present exactly once in deployable migration');
-}
-assert.match(migration, /create policy appr_flows_update_guard[\\s\\S]*?as restrictive/i);
 
+assert.match(migration, /^begin;/i);
+assert.match(migration, /commit;\s*$/i);
+assert.doesNotMatch(migration, /create table/i, 'migration must not recreate existing tables');
+assert.match(migration, /create policy appr_flows_update_guard[\s\S]*?as restrictive/i);
 console.log('Approval hardening static checks passed.');
