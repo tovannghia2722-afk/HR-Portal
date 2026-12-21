@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+'use strict';
+
+// Enforce the HR Portal's strict additive-only rule for deployable hardening SQL.
+// One historical draft is deliberately quarantined and may remain in the repo,
+// but it must never be treated as deployable without an explicit owner decision.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+const files = fs.readdirSync(process.cwd())
+  .filter(name => /^\d+_.*_hardening\.sql$/i.test(name))
+  .sort();
+
+const quarantined = new Set(['09_approval_hardening.sql']);
+const forbidden = [
+  /^\s*drop\s+(?:policy|trigger|table|view|function|procedure|type|index|sequence|schema|extension)\b/im,
+  /^\s*delete\s+from\b/im,
+  /^\s*truncate\b/im,
+  /^\s*alter\s+\w+[\s\S]{0,300}?\bdrop\s+(?:column|constraint|policy|trigger|default)\b/im,
+  /^\s*create\s+or\s+replace\b/im,
+  /^\s*rename\s+to\b/im
+];
+
+for (const file of files) {
+  const sql = fs.readFileSync(path.join(process.cwd(), file), 'utf8');
+  const violations = forbidden.filter(pattern => pattern.test(sql));
+  if (quarantined.has(file)) {
+    assert.match(sql, /SAFETY-STATUS:\s*BLOCKED\s*[—-]\s*DO NOT APPLY/i,
+      file + ' contains non-additive SQL and must remain explicitly quarantined');
+    console.log('BLOCKED (quarantined; not deployable): ' + file +
+      (violations.length ? ' — ' + violations.length + ' non-additive pattern(s)' : ''));
+    continue;
+  }
+  assert.equal(violations.length, 0,
+    file + ' violates additive-only policy: ' + violations.map(x => x.toString()).join(', '));
+  console.log('PASS (additive-only static scan): ' + file);
+}
+
+console.log('Additive-only migration safety gate passed. Quarantined drafts are not approved for execution.');
