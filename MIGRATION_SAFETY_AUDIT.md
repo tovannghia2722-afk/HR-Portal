@@ -10,7 +10,10 @@ Scope: read-only review of the pending approval/security SQL changes. No SQL was
 
 ## Findings
 
-### 09_approval_hardening.sql
+### 08_ops.sql
+The historical setup script contains DROP POLICY statements and CREATE OR REPLACE function definitions. Its original header suggested running it in the Supabase SQL Editor; that instruction is now superseded by an explicit **SAFETY-STATUS: BLOCKED — DO NOT APPLY AS WRITTEN** marker. Do not run this script until its object replacements are redesigned or explicitly approved.
+
+## 09_approval_hardening.sql
 The migration currently contains:
 - DROP POLICY for appr_flows_read, appr_flows_insert, appr_flows_update and appr_flows_update_guard.
 - DROP TRIGGER for hx_guard_appr_flow_insert.
@@ -26,7 +29,7 @@ This file is a setup/operations SQL source, not proof of a safe deployable migra
 
 ## New automated safeguards added
 
-- `scripts/check-additive-migrations.cjs` rejects destructive or replacement SQL in deployable hardening migrations. The known non-additive approval draft is explicitly quarantined and cannot be mistaken for an approved migration.
+- `scripts/check-additive-migrations.cjs` rejects destructive or replacement SQL in deployable hardening migrations. The known non-additive setup script (08) and approval draft (09) are explicitly quarantined and cannot be mistaken for approved migrations. The gate also scans 10_security_hardening.sql for destructive/replacement SQL.
 - `scripts/legacy-route-contract.json` records the existing 55 route IDs and 42 dynamic view IDs. `scripts/check-legacy-routes.cjs` fails CI if any of those identifiers disappear or are renamed.
 - Both safeguards are wired into `.github/workflows/validate.yml`.
 
