@@ -130,3 +130,27 @@ The existing approval hardening work remains a separate security workstream. It 
 - Do not assume every organization uses Vietnamese law, VND, the same calendar, or the same employment categories.
 - Do not create a giant generic custom-field system as a substitute for typed domain models.
 - Do not perform production DDL, data migration, tenant backfill, deployment or merge as part of architecture documentation.
+
+## 11. Non-destructive evolution policy (mandatory)
+
+The product owner requires additive-only development. This policy takes precedence over refactoring convenience.
+
+1. Never delete an existing feature, route, menu item, table, column, view, function/RPC, trigger, policy, storage object, translation key, export format, or user workflow as part of an enhancement.
+2. Never drop, truncate, rename, repurpose, or overwrite existing database objects or stored data. Never perform destructive data cleanup.
+3. Prefer additive schema evolution: new nullable columns, new tables, new indexes, new versioned configuration records, new RPCs, and compatibility views/adapters. A new required field must have a safe default/backfill plan and must not break older clients.
+4. Preserve existing public JavaScript function names, route identifiers, data contracts, RPC signatures, storage paths, import/export formats and existing profile snapshots. If a replacement is needed, add the new implementation alongside the old one and retain a compatibility adapter.
+5. When improving an existing screen, keep its current actions and workflows available. Add the new capability in a clearly separated section or optional mode; do not silently remove or change existing behavior.
+6. Do not overwrite an existing configuration snapshot when adding new organization metadata. Merge only the explicitly edited keys and preserve unknown keys and historical configuration.
+7. Every database change requires a forward migration, precondition checks, post-migration verification, backup/restore or rollback strategy, and tests against a representative copy. Never test migrations against production data.
+8. If a desired change cannot be implemented without a destructive operation, stop and present the impact and a non-destructive alternative for explicit product-owner approval. Do not proceed by assuming consent.
+9. Removal/deprecation is out of scope unless the product owner separately requests it with an explicit object-by-object scope and approved recovery plan.
+10. Before each release, compare the previous and new route/menu/API/schema inventories and demonstrate that existing capabilities remain available.
+
+### Additive-only acceptance gate
+
+A change is acceptable only if:
+- Existing routes, menu actions, screens, records, schema objects, RPC signatures and integrations remain present and compatible.
+- Existing configuration snapshots retain all unknown and historical keys.
+- Existing records are not deleted, truncated or silently rewritten.
+- New modules can be disabled without breaking the existing portal.
+- CI includes a regression/inventory check for protected legacy routes and contracts, plus database migration tests where applicable.
