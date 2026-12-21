@@ -28,3 +28,5 @@ jobs:
         run: node scripts/check-additive-migrations.cjs
       - name: Protect existing route and view IDs
         run: node scripts/check-legacy-routes.cjs
+      - name: Check Security Definer audit contract
+        run: node scripts/check-security-audit.cjs
