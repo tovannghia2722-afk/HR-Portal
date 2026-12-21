@@ -38,11 +38,11 @@ for (const file of files) {
 }
 
 const contractsGuard = fs.readFileSync('11_contracts_additive_guard.sql', 'utf8');
-assert.match(contractsGuard, /create\\s+policy\\s+contracts_additive_access_guard_20261222[\\s\\S]*?as\\s+restrictive/i,
-  'Contracts hardening must add a RESTRICTIVE policy without replacing existing policies');
-assert.match(contractsGuard, /auth\\.uid\\(\\)\\s+is\\s+not\\s+null/i,
-  'Anonymous access must be explicitly denied');
-assert.match(contractsGuard, /with\\s+check[\\s\\S]*?role[\\s\\S]*?hr/i,
+assert.match(contractsGuard, /create\s+policy\s+contracts_deny_anon_20261222[\s\S]*?as\s+restrictive[\s\S]*?to\s+anon[\s\S]*?using\s*\(false\)/i,
+  'Anonymous contract access must be denied by a restrictive policy');
+assert.match(contractsGuard, /create\s+policy\s+contracts_auth_guard_20261222[\s\S]*?as\s+restrictive[\s\S]*?to\s+authenticated/i,
+  'Authenticated contract access must be constrained by a restrictive policy');
+assert.match(contractsGuard, /with\s+check[\s\S]*?role[\s\S]*?hr/i,
   'Contract writes must be limited to HR');
 
 console.log('Additive-only migration safety gate passed. Quarantined drafts are not approved for execution.');
