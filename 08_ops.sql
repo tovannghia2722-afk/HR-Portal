@@ -79,6 +79,12 @@ declare
   v_user uuid;
   v_user_text text;
   v_seen uuid[] := array[]::uuid[];
+  v_expected_managers uuid[] := array[]::uuid[];
+  v_current uuid;
+  v_next uuid;
+  v_depth integer;
+  v_step_index integer := 0;
+  v_hr_needed boolean := false;
 begin
   if coalesce(public.hx_is_hr(), false) then
     return new;
@@ -97,6 +103,39 @@ begin
   end if;
   if pg_catalog.jsonb_array_length(new.steps) = 0 then
     raise exception 'An approval must have at least one approver' using errcode = '22023';
+  end if;
+
+  -- Rebuild the expected manager chain from profiles instead of trusting
+  -- approver UUIDs supplied by the browser.
+  v_current := v_uid;
+  for v_depth in 1..2 loop
+    select p.manager_id
+      into v_next
+      from public.profiles as p
+     where p.id = v_current;
+
+    if v_next is null
+       or v_next = v_uid
+       or v_next = any(v_expected_managers)
+       or not exists (select 1 from public.profiles as p where p.id = v_next) then
+      exit;
+    end if;
+
+    v_expected_managers := pg_catalog.array_append(v_expected_managers, v_next);
+    v_current := v_next;
+  end loop;
+
+  select exists (
+    select 1
+      from public.profiles as p
+     where p.role = 'hr'
+       and p.id <> v_uid
+       and not (p.id = any(v_expected_managers))
+  ) into v_hr_needed;
+
+  if pg_catalog.jsonb_array_length(new.steps)
+       <> pg_catalog.cardinality(v_expected_managers) + case when v_hr_needed then 1 else 0 end then
+    raise exception 'Approval chain does not match the configured manager hierarchy' using errcode = '42501';
   end if;
 
   for v_step in
@@ -242,6 +281,20 @@ grant execute on function public.hx_approval_decide(bigint, boolean, text) to au
       raise exception 'An approver may only appear once in the approval chain' using errcode = '22023';
     end if;
     v_seen := pg_catalog.array_append(v_seen, v_user);
+
+    if v_step_index < pg_catalog.cardinality(v_expected_managers) then
+      if v_user is distinct from v_expected_managers[v_step_index + 1] then
+        raise exception 'Approval steps must follow the configured manager hierarchy' using errcode = '42501';
+      end if;
+    else
+      if not exists (
+        select 1 from public.profiles as p
+         where p.id = v_user and p.role = 'hr'
+      ) then
+        raise exception 'The final approval step must be an HR profile' using errcode = '42501';
+      end if;
+    end if;
+    v_step_index := v_step_index + 1;
 
     if coalesce(v_step->>'st', 'pending') <> 'pending'
        or v_step ? 'note'
