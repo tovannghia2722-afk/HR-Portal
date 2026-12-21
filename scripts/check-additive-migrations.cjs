@@ -37,4 +37,12 @@ for (const file of files) {
   console.log('PASS (additive-only static scan): ' + file);
 }
 
+const contractsGuard = fs.readFileSync('11_contracts_additive_guard.sql', 'utf8');
+assert.match(contractsGuard, /create\\s+policy\\s+contracts_additive_access_guard_20261222[\\s\\S]*?as\\s+restrictive/i,
+  'Contracts hardening must add a RESTRICTIVE policy without replacing existing policies');
+assert.match(contractsGuard, /auth\\.uid\\(\\)\\s+is\\s+not\\s+null/i,
+  'Anonymous access must be explicitly denied');
+assert.match(contractsGuard, /with\\s+check[\\s\\S]*?role[\\s\\S]*?hr/i,
+  'Contract writes must be limited to HR');
+
 console.log('Additive-only migration safety gate passed. Quarantined drafts are not approved for execution.');
