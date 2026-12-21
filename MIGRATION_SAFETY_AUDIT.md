@@ -16,13 +16,19 @@ The migration currently contains:
 - DROP TRIGGER for hx_guard_appr_flow_insert.
 - CREATE OR REPLACE FUNCTION for hx_guard_appr_flow_insert, hx_approval_submit and hx_approval_decide.
 
-These statements replace or overwrite existing database objects. They do not directly delete employee rows or tables, but they conflict with the owner's stricter instruction not to delete or replace existing objects. Therefore this migration is not additive-only and must not be applied as written.
+These statements replace or overwrite existing database objects. They do not directly delete employee rows or tables, but they conflict with the owner's stricter instruction not to delete or replace existing objects. Therefore this migration is not additive-only and must not be applied as written. Its header now marks it **SAFETY-STATUS: BLOCKED — DO NOT APPLY**; it is retained only for review.
 
 ### 10_security_hardening.sql
 The inspected file contains REVOKE statements and no DROP, DELETE, TRUNCATE or ALTER ... DROP statements. Privilege changes still affect application behavior and require exact signature/ACL verification and role tests before deployment. It is not approved for production merely because it contains no object-drop statement.
 
 ### 08_ops.sql
 This file is a setup/operations SQL source, not proof of a safe deployable migration. Its complete DDL and dependency impact must be reviewed before any execution. Do not run it as a substitute for a reviewed migration.
+
+## New automated safeguards added
+
+- `scripts/check-additive-migrations.cjs` rejects destructive or replacement SQL in deployable hardening migrations. The known non-additive approval draft is explicitly quarantined and cannot be mistaken for an approved migration.
+- `scripts/legacy-route-contract.json` records the existing 55 route IDs and 42 dynamic view IDs. `scripts/check-legacy-routes.cjs` fails CI if any of those identifiers disappear or are renamed.
+- Both safeguards are wired into `.github/workflows/validate.yml`.
 
 ## Safe next steps
 
