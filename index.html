@@ -8963,7 +8963,7 @@ function viewDossierQuality(){
   </div>
   ${note('blue','Điểm dữ liệu chỉ đo 5 trường nền tảng: mã nhân viên, họ tên, đơn vị, chức danh và ngày bắt đầu. Danh mục hồ sơ bắt buộc phải được cấu hình theo loại tổ chức/chính sách riêng; màn hình này không tự giả định một bộ giấy tờ áp dụng cho mọi ngành.')}
   <div class="hxg-bar">
-    <input type="search" value="${E(DQ.q)}" placeholder="Tìm mã, họ tên, đơn vị..." oninput="hx.dqSearch(this.value)" style="min-width:220px">
+    <input type="search" value="${E(DQ.q)}" placeholder="Tìm mã, họ tên, đơn vị..." onchange="hx.dqSearch(this.value)" style="min-width:220px">
     <select onchange="hx.dqFilter(this.value)">
       <option value="all" ${DQ.filter==='all'?'selected':''}>Tất cả</option>
       <option value="incomplete" ${DQ.filter==='incomplete'?'selected':''}>Thiếu/sai dữ liệu nền</option>
