@@ -67,3 +67,11 @@
 4. Version jurisdictional and sector policies (effective dates, legal source, scope, review state).
 5. Build public-service, healthcare, education and enterprise packs incrementally.
 6. Add synthetic-data integration tests, RLS role tests, payroll regression tests and browser E2E before rollout.
+
+
+## 6. First multi-sector foundation change
+
+- The Company Profiles form now captures organization type (public agency, public-service unit, private company, non-profit or other), jurisdiction, and optional capability-pack selections (public service, healthcare, education, enterprise, field operations and non-profit).
+- These values are stored inside the existing `company_profiles.info` JSONB field; no database schema migration is required.
+- The UI explicitly labels capability selections as profile metadata only. They do **not yet** enable/disable routes, change authorization, or alter payroll/legal calculations. That requires the next controlled implementation stage.
+- Existing profiles remain compatible: missing jurisdiction defaults to Vietnam in the form, and absent capability arrays render as no selected packs.
