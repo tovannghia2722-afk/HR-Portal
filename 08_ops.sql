@@ -50,6 +50,15 @@ create policy appr_flows_update on public.appr_flows
   for update to authenticated
   using (public.hx_is_hr())
   with check (public.hx_is_hr());
+
+-- Restrictive guard also blocks any older permissive UPDATE policy that might
+-- exist from a previous setup script. Policies are OR-combined unless restrictive.
+drop policy if exists appr_flows_update_guard on public.appr_flows;
+create policy appr_flows_update_guard on public.appr_flows
+  as restrictive
+  for update to authenticated
+  using (public.hx_is_hr())
+  with check (public.hx_is_hr());
 create policy pay_inputs_all on public.pay_inputs for all to authenticated using (public.hx_is_hr()) with check (public.hx_is_hr());
 
 
@@ -67,8 +76,9 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_step jsonb;
-  v_user text;
-  v_seen text[] := array[]::text[];
+  v_user uuid;
+  v_user_text text;
+  v_seen uuid[] := array[]::uuid[];
 begin
   if coalesce(public.hx_is_hr(), false) then
     return new;
@@ -96,12 +106,136 @@ begin
       raise exception 'Each approval step must be an object' using errcode = '22023';
     end if;
 
-    v_user := v_step->>'user';
-    if v_user is null
-       or v_user !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    v_user_text := v_step->>'user';
+    if v_user_text is null
+       or v_user_text !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+
+    if coalesce(v_step->>'st', 'pending') <> 'pending'
+       or v_step ? 'note'
+       or v_step ? 'at'
+       or v_step ? 'actor' then
+      raise exception 'New approval steps must be pending and have no decision metadata' using errcode = '22023';
+    end if;
+  end loop;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists hx_guard_appr_flow_insert on public.appr_flows;
+create trigger hx_guard_appr_flow_insert
+  before insert on public.appr_flows
+  for each row execute function public.hx_guard_appr_flow_insert();
+
+create or replace function public.hx_approval_decide(
+  p_id bigint,
+  p_approve boolean,
+  p_note text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_is_hr boolean := false;
+  v_row public.appr_flows%rowtype;
+  v_step jsonb;
+  v_steps jsonb;
+  v_idx integer;
+  v_next_idx integer;
+  v_status text;
+  v_now timestamptz := pg_catalog.clock_timestamp();
+  v_note text := nullif(pg_catalog.btrim(coalesce(p_note, '')), '');
+begin
+  if v_uid is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if p_id is null or p_approve is null then
+    raise exception 'Approval id and decision are required' using errcode = '22023';
+  end if;
+  if p_approve = false and v_note is null then
+    raise exception 'A rejection reason is required' using errcode = '22023';
+  end if;
+
+  v_is_hr := coalesce(public.hx_is_hr(), false);
+
+  select *
+    into v_row
+    from public.appr_flows
+   where id = p_id
+   for update;
+
+  if not found then
+    raise exception 'Approval request not found or unavailable' using errcode = 'P0002';
+  end if;
+  if v_row.status is distinct from 'pending' then
+    raise exception 'This approval request is no longer pending' using errcode = '22023';
+  end if;
+  if v_row.requester = v_uid then
+    raise exception 'A requester cannot approve their own request' using errcode = '42501';
+  end if;
+  if jsonb_typeof(v_row.steps) is distinct from 'array' then
+    raise exception 'Approval chain is invalid; ask HR to review it' using errcode = '22023';
+  end if;
+
+  v_idx := coalesce(v_row.step_idx, 0);
+  if v_idx < 0 or v_idx >= pg_catalog.jsonb_array_length(v_row.steps) then
+    raise exception 'Current approval step is invalid; ask HR to review it' using errcode = '22023';
+  end if;
+
+  v_step := v_row.steps -> v_idx;
+  if jsonb_typeof(v_step) is distinct from 'object'
+     or coalesce(v_step->>'st', 'pending') <> 'pending' then
+    raise exception 'The current approval step has already been processed' using errcode = '22023';
+  end if;
+  if not v_is_hr and v_step->>'user' is distinct from v_uid::text then
+    raise exception 'You are not the approver for the current step' using errcode = '42501';
+  end if;
+
+  v_steps := pg_catalog.jsonb_set(
+    v_row.steps,
+    array[v_idx::text],
+    v_step || pg_catalog.jsonb_build_object(
+      'st', case when p_approve then 'approved' else 'rejected' end,
+      'note', v_note,
+      'at', v_now,
+      'actor', v_uid::text
+    ),
+    false
+  );
+
+  v_next_idx := v_idx;
+  if not p_approve then
+    v_status := 'rejected';
+  elsif v_idx + 1 < pg_catalog.jsonb_array_length(v_steps) then
+    v_next_idx := v_idx + 1;
+    v_status := 'pending';
+  else
+    v_status := 'approved';
+  end if;
+
+  update public.appr_flows
+     set steps = v_steps,
+         step_idx = v_next_idx,
+         status = v_status,
+         closed_at = case when v_status = 'pending' then null else v_now end
+   where id = p_id
+   returning * into v_row;
+
+  return pg_catalog.to_jsonb(v_row);
+end;
+$$;
+
+revoke all on function public.hx_approval_decide(bigint, boolean, text) from public;
+revoke all on function public.hx_approval_decide(bigint, boolean, text) from anon;
+grant execute on function public.hx_approval_decide(bigint, boolean, text) to authenticated;
+ then
       raise exception 'Each approval step must contain a valid user UUID' using errcode = '22023';
     end if;
-    if v_user = v_uid::text then
+    v_user := v_user_text::uuid;
+    if v_user = v_uid then
       raise exception 'A requester cannot approve their own request' using errcode = '42501';
     end if;
     if v_user = any(v_seen) then
