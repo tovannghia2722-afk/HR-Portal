@@ -401,3 +401,32 @@ create index if not exists archive_user_idx on public.archive_records(user_id);
 - Lưu ý cho AI sau: tránh tạo thêm lớp bọc cuộn; mọi sửa bảng làm trong khối `hx-wire`/CSS cuối thẻ `<style>` đầu file, không đọc lại cả file.
 - 11-29 (`2026-11-29.1`): thêm hx-pro (phiếu lương, quyết toán TNCN, đối chiếu BHXH kỳ, sao lưu & khôi phục, kiểm tra hệ thống). Việc còn lại xem `PROMPT_PHASE_TIEP_THEO.md`.
 - 12-08 (`2026-12-08.1`): thêm hx-ops (công/OT tự động, vòng đời hợp đồng, phê duyệt đa cấp, dữ liệu biến lương, chuyển khoản & hạch toán, báo cáo điều hành, cổng của tôi, kết nối Drive) + SQL 08. Chưa làm: ký điện tử, tích hợp API ngân hàng/BHXH/thuế, tách module/kiểm thử tự động (xem ROADMAP). Cách đẩy lên GitHub: xem README_GITHUB.md.
+
+## 11. NHẬT KÝ TRIỂN KHAI — NHÁNH HARDENING PHÊ DUYỆT (2026-12-21)
+
+Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `main`.
+
+### Thay đổi trong nhánh
+- `08_ops.sql`:
+  - Sửa SELECT policy để tránh gọi `jsonb_array_elements` trên dữ liệu không phải JSON array.
+  - Chuyển UPDATE policy thường sang HR-only; thêm restrictive UPDATE policy để ngăn permissive policy cũ vô tình mở quyền cho người duyệt.
+  - Thêm trigger kiểm tra request mới: requester là người đăng nhập, trạng thái bắt đầu `pending`, step index bằng 0, chain là JSON array không rỗng, từng approver có UUID hợp lệ, không trùng và không phải người gửi.
+  - Thêm RPC `public.hx_approval_decide(bigint, boolean, text)`: xác thực phiên đăng nhập, khóa bản ghi `FOR UPDATE`, kiểm tra trạng thái/bước/người duyệt hiện tại, bắt buộc lý do từ chối, ghi người thực hiện và thời gian, cập nhật bước/trạng thái trong cùng giao dịch.
+  - Thu hồi EXECUTE khỏi PUBLIC/anon và chỉ cấp cho authenticated.
+- `index.html`:
+  - Chuyển nút duyệt/từ chối từ `HXD.save('appr_flows', ...)` sang `sb.rpc('hx_approval_decide', ...)`.
+  - Chặn nhấn lặp trong khi yêu cầu đang chạy; cập nhật cache từ dữ liệu server trả về.
+
+### Trạng thái xác minh
+- Đã xác minh các commit và nội dung file trên nhánh GitHub.
+- Đã kiểm tra diff cho đúng vùng code và xác nhận không còn policy UPDATE mới với `WITH CHECK (true)` trong `08_ops.sql`.
+- Chưa chạy được kiểm thử PostgreSQL/RLS, vì Supabase connector hiện chỉ thấy project `HR-FINOVA` ở trạng thái `INACTIVE`, trong khi URL trong `index.html` trỏ đến project ref `mpbderzyyldygoqlgzxk`. Chưa xác nhận hai project này liên quan nhau.
+- Chưa chạy được kiểm thử cú pháp JavaScript bằng Node hoặc kiểm thử trình duyệt thật trong phiên làm việc này.
+- Chưa chạy SQL trên bất kỳ database nào. Đây mới là thay đổi ở GitHub branch, chưa triển khai production.
+
+### Điều kiện trước khi merge/triển khai
+1. Kết nối đúng Supabase project ref `mpbderzyyldygoqlgzxk` và xác minh trạng thái ACTIVE_HEALTHY.
+2. Đọc schema thật, tất cả policy hiện có, quyền bảng, hàm `hx_is_hr()`, trigger và kiểu dữ liệu của `appr_flows`.
+3. Kiểm tra mọi permissive/restrictive policy hiện hữu; xác nhận restrictive guard không vô tình chặn luồng HR hợp lệ.
+4. Chạy migration trên môi trường thử nghiệm trước. Kiểm thử tối thiểu: người gửi không tự duyệt; người duyệt đúng bước duyệt được; người không liên quan bị từ chối; người duyệt sai bước bị từ chối; hai request duyệt đồng thời chỉ có một request thành công; HR xử lý đúng quyền; request mới sai chain bị từ chối.
+5. Chỉ sau khi test pass mới triển khai production và kiểm tra lại app.
