@@ -1,0 +1,107 @@
+# HR Portal — Current Capability Inventory (read-only baseline)
+
+> Snapshot from the feature branch and read-only Supabase catalog inspection. This is an inventory, not a declaration that every module is production-ready. The database catalog reported 115 public tables with RLS enabled; Supabase migration history returned no recorded migrations in the inspected project. Existing tables and policies must be reconciled before schema changes.
+
+## 1. Existing shared HR capabilities
+
+| Domain | Existing routes / screens or data areas | Observed tables (examples) | Initial assessment |
+|---|---|---|---|
+| People & Core HR | Employee list/profile, employee history, documents, departments, organization chart, employee code | `profiles`, `emp_master`, `emp_fields`, `employee_history`, `employee_documents`, `departments`, `hr_code_assignments` | Strong starting point; employment and position history need normalized lifecycle review |
+| Recruitment | Recruitment requests, candidates, interviews, offers, scorecards, sources, workforce plans, job descriptions | `candidates`, `recruitment_requests`, `interviews`, `candidate_offers`, `rec_workforce_plans`, `rec_job_descriptions`, `rec_scorecards`, `rec_sources` | Broad workflow coverage; verify approvals, duplicate detection and hiring-to-employee handoff |
+| Employment relations | Contracts, addenda, contract files, onboarding/offboarding, HR documents | `contracts`, `contract_flow`, `contract_addenda`, `contract_files`, `onboarding_tasks`, `offboarding_tasks`, `hr_documents` | Broad coverage; public-sector appointment/decision lifecycle is not yet established as a distinct domain |
+| Time & leave | Attendance, leave, work shifts, shift assignments, overtime, shift swaps, attendance adjustments, timesheet closing, leave types/balances | `attendance`, `leaves`, `work_shifts`, `shift_assignments`, `overtime_records`, `shift_swap_requests`, `attendance_adjustments`, `timesheet_periods`, `leave_types`, `leave_balances` | Strong base; schedule rules and shift premiums need policy versioning |
+| Compensation & payroll | Payroll, salary components, payroll items, advances, bonuses, salary grades, variable pay, payroll rules/formulas | `salaries`, `payroll_runs`, `payroll_adj`, `salary_components`, `payroll_items`, `salary_advances`, `kpi_bonuses`, `salary_grades`, `variable_pay_rules`, `pay_formulas`, `payroll_rules` | Broad coverage; protect finalized payroll and make all calculations reproducible by policy version |
+| Insurance & tax | Social insurance cases, sickness/maternity claims, tax dependents, PIT profiles/filings/finalizations/certificates | `insurance_cases`, `si_sickness_claims`, `si_maternity_claims`, `tax_dependents`, `pit_profiles`, `pit_filings`, `pit_finalizations`, `pit_certificates` | Vietnam-specific legal domain; must be jurisdiction-scoped and legally reviewed |
+| Performance & development | Performance cycles, 360 feedback, competency, training, learning needs/plans/IDPs/evaluations | `performance_cycles`, `reviews`, `feedback_360`, `competency_scores`, `ld_competencies`, `ld_assessments`, `training_courses`, `training_enrollments`, `ld_plans`, `ld_idp` | Good foundation; add role/sector competency templates without hard-coding |
+| Workflow & employee services | Approval queue, requests, surveys, feedback, notifications, tasks, work and OKR | `appr_flows`, `approval_requests`, `notifications`, `employee_surveys`, `survey_responses`, `tasks`, `work_items`, `okr_items` | Multiple workflow models exist; consolidate only after mapping all consumers |
+| Documents, legal & compliance | Document studio, signatures, legal library, law checklist, archive, compliance log, audit | `doc_records`, `doc_signatures`, `law_docs`, `law_checklist`, `hr_legal_documents`, `archive_records`, `compliance_log`, `hr_audit_log`, `audit_log` | Extensive; distinguish official law, internal policy, evidence and operational records |
+| Assets & operations | Assets, handovers, asset history, projects and workspaces | `assets`, `assets_handover`, `asset_history`, `ws_projects`, `ws_docs`, `ws_messages` | Useful adjacent admin capabilities; avoid mixing asset ownership with employment records |
+
+## 2. Existing configuration capabilities
+
+- `company_profiles` stores named configuration snapshots in `info` and `config`.
+- The current Company Profiles screen documents that each organization/company should use its own Supabase project for employee data; profiles are portable configuration templates, not tenant records.
+- The profile metadata currently includes company name, tax code, industry, minimum-wage region, workforce size, address and notes.
+- Configuration snapshots include legal/payroll parameters, formulas, salary grades, variable pay rules, document templates and UI column preferences.
+- `emp_fields` / `emp_master` provide configurable employee fields/data; review privacy, validation and schema evolution before expanding this mechanism.
+
+## 3. Gaps to assess for multi-sector coverage
+
+### Public administration / public service
+- Distinct appointment and assignment decisions, civil-servant/public-service employee classifications, grade/step progression, position-based staffing and official personnel dossier requirements.
+- Effective-dated appointment, transfer, secondment, disciplinary and retirement workflows.
+- These should be a domain pack, not mandatory fields for private employers.
+
+### Healthcare
+- Clinical/non-clinical workforce categories, professional licenses/certificates and expiry alerts, credential verification, specialty training, on-call rosters and policy-driven shift allowances.
+- Existing generic shifts/training modules are not proof that healthcare credentialing is complete.
+
+### Education
+- Academic/non-academic staff, teaching load, academic title/rank, school-year calendar and qualification management.
+
+### Private enterprise
+- Configurable salary models (including 3P), variable pay, probation and labor-contract lifecycle; some related features already exist but need consistent policy versioning and regression tests.
+
+### Cross-sector foundation
+- Organization profile vs active configuration distinction.
+- Effective-dated policy versions and jurisdiction/scope metadata.
+- Position catalog and employment relationship model.
+- Configurable approval templates and delegation.
+- Role/scope matrix and export controls.
+- Reliable audit and historical reproducibility.
+
+## 4. Security and architecture observations
+
+- Current `profiles` schema has `dept`, `pos`, `branch`, `manager_id`, `employee_type` and status fields, but no organization/tenant key was observed.
+- The inspected `company_profiles` policies allow HR-only read/write; the table is not a public configuration registry.
+- Department read policy includes authenticated access; other data domains require table-by-table policy review.
+- The existing portal is a large single-file application with route registry and generic CRUD modules. Any new configuration must preserve route keys, translation keys, public JS functions and existing table contracts.
+- The approval workflow hardening branch is a separate security workstream; it does not close all table/RPC authorization gaps.
+- The database catalog inspection is read-only. No migration, production DDL, employee data update or deployment was performed.
+
+## 5. Recommended implementation order
+
+1. Complete a route-to-table-to-policy dependency map for all current modules.
+2. Define the canonical organization profile and capability-pack metadata, keeping it separate from employee data.
+3. Define a typed employment relationship and position model with compatibility adapters for current `profiles`.
+4. Version jurisdictional and sector policies (effective dates, legal source, scope, review state).
+5. Build public-service, healthcare, education and enterprise packs incrementally.
+6. Add synthetic-data integration tests, RLS role tests, payroll regression tests and browser E2E before rollout.
+
+
+## 6. First multi-sector foundation change
+
+- The Company Profiles form now captures organization type (public agency, public-service unit, private company, non-profit or other), jurisdiction, and optional capability-pack selections (public service, healthcare, education, enterprise, field operations and non-profit).
+- These values are stored inside the existing `company_profiles.info` JSONB field; no database schema migration is required.
+- The UI explicitly labels capability selections as profile metadata only. They do **not yet** enable/disable routes, change authorization, or alter payroll/legal calculations. That requires the next controlled implementation stage.
+- Existing profiles remain compatible: missing jurisdiction defaults to Vietnam in the form, and absent capability arrays render as no selected packs.
+
+
+## 7. Core HR model and security review update (2026-12-22)
+
+- Added `CORE_HR_DOMAIN_MODEL.md` mapping the current profile, employee master/custom fields, employee history/documents, department, contract, onboarding/offboarding and employee-code objects to a backward-compatible target model for multiple employment relationships, position assignments and typed employment events.
+- Read-only RLS inspection identified a broad permissive `ALL` policy on `contracts` for role `public` with `USING (true)`. This can override narrower permissive owner/HR policies through PostgreSQL OR semantics.
+- Added an unexecuted draft `11_contracts_additive_guard.sql` containing separate restrictive policies for `anon` (deny) and `authenticated` (owner read / HR manage). It preserves existing policies. This is not approved for production; it requires non-production role tests first.
+- Existing HR helper functions include SECURITY DEFINER definitions with `search_path=public`; a complete function/ACL review remains open.
+- No production schema or data changes were performed.
+
+
+## 8. Security Definer audit update (2026-12-22)
+
+- Read-only catalog inspection returned 27 SECURITY DEFINER functions in `public`.
+- Priority finding: `handle_new_user()` attached to `auth.users` copies `NEW.raw_user_meta_data->>'role'` into `profiles.role`. User metadata is untrusted for authorization. The frontend in this branch does not expose a sign-up form, but Auth API signup configuration must be verified; forged role metadata must be tested in non-production.
+- Priority finding: `team_calendar()` is SECURITY DEFINER and its ACL includes PUBLIC/anon/authenticated in the catalog snapshot. It returns employee names, leave dates and statuses across users. The current frontend calls this RPC, so do not revoke authenticated access blindly; assess anonymous access and sensitive leave categories separately.
+- Other reviewed functions include trigger-only routines, RLS helper functions, maintenance reset, public recruitment intake and the legacy role-changing RPC. Broad revocation or function replacement is unsafe without dependency tests.
+- Added `SECURITY_DEFINER_FUNCTION_AUDIT.md` with function/trigger dependencies, risks and a non-production test plan. No function, trigger, ACL or production data was changed.
+
+
+## Additive implementation completed in this branch — 2026-12-22
+
+- Added HR-only `dossierQuality` view under the People menu.
+- The screen reads existing `profiles` and `employee_documents` data only.
+- Current checks: missing employee code/name/unit/position/start date, duplicate employee codes, lifecycle date ordering anomalies, expired documents and documents approaching due date.
+- Data completeness score is explicitly limited to five baseline profile fields; it is not a statutory or sector-compliance score.
+- No writes, corrections, imports, backfills, deletions, new database objects or policy changes are performed by this screen.
+- Existing routes are preserved; one new route ID and one new menu item are additive.
+- Regression check: `scripts/check-dossier-quality.cjs`; workflow parses all inline JavaScript and checks the read-only contract.
+- Remaining before production use: browser test under HR and non-HR accounts, validate data volume/performance, verify bilingual presentation, and design configurable dossier requirements by organization/capability pack.

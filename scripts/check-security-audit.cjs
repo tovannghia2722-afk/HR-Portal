@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const audit = fs.readFileSync('SECURITY_DEFINER_FUNCTION_AUDIT.md', 'utf8');
+const inventory = fs.readFileSync('CURRENT_CAPABILITY_INVENTORY.md', 'utf8');
+const sql10 = fs.readFileSync('10_security_hardening.sql', 'utf8');
+assert.match(audit, /raw_user_meta_data->>'role'/i, 'Audit must record the untrusted signup role metadata finding');
+assert.match(audit, /team_calendar\(\)/i, 'Audit must record the cross-employee leave calendar RPC');
+assert.match(audit, /non-production/i, 'Audit must require non-production validation');
+assert.match(inventory, /27 SECURITY DEFINER functions/i, 'Capability inventory must retain the latest catalog audit');
+assert.doesNotMatch(sql10, /revoke\s+all\s+on\s+function\s+public\.handle_new_user/i,
+  'Do not blindly revoke auth trigger function before dependency and signup tests');
+console.log('Security Definer audit contract passed; high-risk findings remain documented and unmodified pending tests.');

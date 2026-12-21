@@ -401,3 +401,70 @@ create index if not exists archive_user_idx on public.archive_records(user_id);
 - Lưu ý cho AI sau: tránh tạo thêm lớp bọc cuộn; mọi sửa bảng làm trong khối `hx-wire`/CSS cuối thẻ `<style>` đầu file, không đọc lại cả file.
 - 11-29 (`2026-11-29.1`): thêm hx-pro (phiếu lương, quyết toán TNCN, đối chiếu BHXH kỳ, sao lưu & khôi phục, kiểm tra hệ thống). Việc còn lại xem `PROMPT_PHASE_TIEP_THEO.md`.
 - 12-08 (`2026-12-08.1`): thêm hx-ops (công/OT tự động, vòng đời hợp đồng, phê duyệt đa cấp, dữ liệu biến lương, chuyển khoản & hạch toán, báo cáo điều hành, cổng của tôi, kết nối Drive) + SQL 08. Chưa làm: ký điện tử, tích hợp API ngân hàng/BHXH/thuế, tách module/kiểm thử tự động (xem ROADMAP). Cách đẩy lên GitHub: xem README_GITHUB.md.
+
+## 11. NHẬT KÝ TRIỂN KHAI — NHÁNH HARDENING PHÊ DUYỆT (2026-12-21)
+
+Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `main`.
+
+### Thay đổi trong nhánh
+- `08_ops.sql`:
+  - Sửa SELECT policy để tránh gọi `jsonb_array_elements` trên dữ liệu không phải JSON array.
+  - Chuyển UPDATE policy thường sang HR-only; thêm restrictive UPDATE policy để ngăn permissive policy cũ vô tình mở quyền cho người duyệt.
+  - Thêm trigger kiểm tra request mới: requester là người đăng nhập, trạng thái bắt đầu `pending`, step index bằng 0, chain là JSON array không rỗng, từng approver có UUID hợp lệ, không trùng và không phải người gửi; chuỗi duyệt phải khớp `manager_id` trong `profiles`, bước cuối (nếu có) phải là HR.
+  - Thêm RPC `public.hx_approval_decide(bigint, boolean, text)`: xác thực phiên đăng nhập, khóa bản ghi `FOR UPDATE`, kiểm tra trạng thái/bước/người duyệt hiện tại, bắt buộc lý do từ chối, ghi người thực hiện và thời gian, cập nhật bước/trạng thái trong cùng giao dịch.
+  - Thu hồi EXECUTE khỏi PUBLIC/anon và chỉ cấp cho authenticated.
+- `index.html`:
+  - Chuyển nút duyệt/từ chối từ `HXD.save('appr_flows', ...)` sang `sb.rpc('hx_approval_decide', ...)`.
+  - Chặn nhấn lặp trong khi yêu cầu đang chạy; cập nhật cache từ dữ liệu server trả về.
+
+### Trạng thái xác minh
+- Đã xác minh Supabase project ref `mpbderzyyldygoqlgzxk` ở trạng thái `ACTIVE_HEALTHY`; database PostgreSQL 17.12.
+- Đã đọc metadata bảng `public.appr_flows`: các cột `id bigint`, `kind text`, `title text`, `amount numeric`, `requester uuid`, `steps jsonb`, `step_idx integer`, `status text`, `data jsonb`, `created_at timestamptz`, `closed_at timestamptz`.
+- Đã đọc định nghĩa `public.hx_is_hr()`: hàm kiểm tra `profiles.id = auth.uid()` và `role = 'hr'`; logic role dùng trong các RPC/trigger mới khớp hàm hiện có.
+- Đã xác minh cấu trúc frontend hiện dùng server RPC cho submit và decision, không còn `HXD.save('appr_flows', ...)` ở luồng gửi/duyệt.
+- GitHub Actions runs `50868534074` (push) và `50868543968` (pull_request) thành công; cả parse JavaScript inline và contract checks đều pass cho migration phê duyệt. Migration `10_security_hardening.sql` mới được bổ sung sau đó và đang chờ CI.
+- Kiểm tra CI hiện là static contract check. Chưa có PostgreSQL integration test hoặc kiểm thử trình duyệt tương tác thật.
+- Chưa chạy migration/DDL, chưa thay đổi dữ liệu production, chưa merge vào `main`.
+
+### Điều kiện trước khi merge/triển khai
+1. Kết nối đúng Supabase project ref `mpbderzyyldygoqlgzxk` và xác minh trạng thái ACTIVE_HEALTHY.
+2. Đọc schema thật, tất cả policy hiện có, quyền bảng, hàm `hx_is_hr()`, trigger và kiểu dữ liệu của `appr_flows`.
+3. Kiểm tra mọi permissive/restrictive policy hiện hữu; xác nhận restrictive guard không vô tình chặn luồng HR hợp lệ.
+4. Chạy migration trên môi trường thử nghiệm trước. Kiểm thử tối thiểu: người gửi không tự duyệt; người duyệt đúng bước duyệt được; người không liên quan bị từ chối; người duyệt sai bước bị từ chối; hai request duyệt đồng thời chỉ có một request thành công; HR xử lý đúng quyền; request mới sai chain bị từ chối.
+5. Chỉ sau khi test pass mới triển khai production và kiểm tra lại app.
+
+- Security Advisor read-only ghi nhận một số cảnh báo tồn tại từ trước: 22 SECURITY DEFINER function có thể gọi bởi anon, 28 có thể gọi bởi authenticated, 9 bảng RLS bật nhưng chưa có policy, cùng các cảnh báo search_path và policy additive. Không sửa hàng loạt vì có thể làm hỏng trigger/RPC hợp lệ; đã xác minh và xử lý riêng hàm `update_user_role(uuid,text)` (không có kiểm tra quyền, không được frontend hiện tại gọi) và hạn chế anon với `maintenance_reset(text[])` (giữ authenticated vì giao diện HR dùng, hàm tự kiểm tra role HR).
+- Migration `10_security_hardening.sql` thu hồi EXECUTE client cho các trigger-only SECURITY DEFINER functions; trigger vẫn được giữ nguyên. Chưa áp dụng migration này lên database.
+
+
+## 10. ĐỊNH HƯỚNG SẢN PHẨM ĐA NGÀNH
+- HR Portal được định hướng thành HRMS đa ngành: Core HR dùng chung + capability packs tùy chọn + policy/workflow cấu hình theo tổ chức.
+- Tài liệu kiến trúc chuẩn: `PRODUCT_ARCHITECTURE_MULTI_SECTOR.md` (phạm vi Core HR, domain packs, cấu hình, phân quyền, lộ trình và tiêu chí nghiệm thu).
+- Không hard-code nghiệp vụ bệnh viện/cơ quan công lập vào Core HR; chỉ bật khi tổ chức chọn domain pack tương ứng.
+- Chưa thay đổi schema hoặc dữ liệu production. Trước khi thêm organization/tenant scope phải kiểm kê toàn bộ bảng, RPC, RLS, Storage, báo cáo và luồng import/export; cần migration tương thích ngược và kiểm thử phân tách tenant.
+
+- First multi-sector foundation UI change: Company Profiles can now record organization type, jurisdiction and optional domain-pack metadata in the existing JSONB `info` field. This is profile metadata only; it does not yet toggle modules or permissions. No database schema or production data was changed.
+- Current capability and gap inventory: `CURRENT_CAPABILITY_INVENTORY.md`.
+
+
+## 12. TIẾP TỤC CORE HR + RLS REVIEW (2026-12-22)
+
+- Thêm `HR_PORTAL_MASTER_CAPABILITY_BLUEPRINT.md`: danh mục mục tiêu HRMS đa ngành.
+- Thêm `CORE_HR_DOMAIN_MODEL.md`: kiểm kê các bảng Core HR hiện hữu và mô hình logic tương lai cho nhiều quan hệ lao động, assignment, position, sự kiện nhân sự; giữ nguyên profiles/auth ID làm neo tương thích.
+- Thêm `CORE_HR_ACCEPTANCE_TEST_MATRIX.md`: ca kiểm thử lifecycle, hồ sơ, tài liệu, vị trí/điều chuyển, đa ngành và RLS.
+- Read-only Supabase inspection phát hiện `public.contracts` có permissive policy `Allow all access to contracts` với `USING(true)`, role `public`, command `ALL`. Policy permissive kết hợp OR nên policy hẹp hơn không tự vô hiệu hóa quyền rộng này.
+- Thêm draft `11_contracts_additive_guard.sql` với hai policy RESTRICTIVE mới: deny anon và giới hạn authenticated (nhân viên đọc hợp đồng của mình, HR quản lý); giữ nguyên policy hiện hữu. Draft chưa chạy, cần test RLS bằng anon/employee/HR trong môi trường non-production.
+- Cập nhật migration safety audit và capability inventory; mở rộng CI additive-only scanner để kiểm tra SQL 11 và xác nhận nội dung guard.
+- CI push run `50874054604` thành công: inline JavaScript parse, approval contract, additive-only migration scan và legacy route/view guard đều pass.
+- PR #1 vẫn OPEN/DRAFT; chưa merge. Không chạy SQL, không thay đổi schema/dữ liệu production.
+- Cần kiểm thử PostgreSQL/RLS thật, concurrency và browser E2E; không được coi CI tĩnh là xác minh runtime.
+
+
+## 13. KIỂM TOÁN SECURITY DEFINER (2026-12-22)
+
+- Read-only catalog query: 27 SECURITY DEFINER functions trong schema public.
+- Phát hiện ưu tiên: `handle_new_user()` trên trigger `auth.users` lấy `raw_user_meta_data.role` (metadata do người dùng kiểm soát) để gán `profiles.role`. Cần xác minh cấu hình Auth signup và thử tạo tài khoản với role giả mạo trong môi trường non-production. Không tự ý thay thế function hiện hữu.
+- Phát hiện ưu tiên: `team_calendar()` có quyền EXECUTE PUBLIC/anon/authenticated trong catalog snapshot và trả tên nhân viên, ngày nghỉ, trạng thái của nhiều người. Frontend hiện gọi RPC này khi tải app; không thu hồi authenticated một cách mù quáng. Cần đánh giá quyền anon và dữ liệu nghỉ nhạy cảm.
+- Các trigger-only functions, RLS helper, maintenance reset, recruitment intake và legacy role RPC được phân loại trong `SECURITY_DEFINER_FUNCTION_AUDIT.md`.
+- Thêm CI check `scripts/check-security-audit.cjs` để giữ các phát hiện trọng yếu và ngăn việc thu hồi quyền handle_new_user thiếu kiểm thử.
+- Không thay đổi function, trigger, ACL, schema hoặc dữ liệu production.

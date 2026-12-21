@@ -1,0 +1,48 @@
+#!/usr/bin/env node
+'use strict';
+
+// Enforce the HR Portal's strict additive-only rule for deployable hardening SQL.
+// One historical draft is deliberately quarantined and may remain in the repo,
+// but it must never be treated as deployable without an explicit owner decision.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+const files = fs.readdirSync(process.cwd())
+  .filter(name => ['08_ops.sql', '09_approval_hardening.sql', '10_security_hardening.sql', '11_contracts_additive_guard.sql'].includes(name))
+  .sort();
+
+const quarantined = new Set(['08_ops.sql', '09_approval_hardening.sql']);
+const forbidden = [
+  /^\s*drop\s+(?:policy|trigger|table|view|function|procedure|type|index|sequence|schema|extension)\b/im,
+  /^\s*delete\s+from\b/im,
+  /^\s*truncate\b/im,
+  /^\s*alter\s+\w+[\s\S]{0,300}?\bdrop\s+(?:column|constraint|policy|trigger|default)\b/im,
+  /^\s*create\s+or\s+replace\b/im,
+  /^\s*rename\s+to\b/im
+];
+
+for (const file of files) {
+  const sql = fs.readFileSync(path.join(process.cwd(), file), 'utf8');
+  const violations = forbidden.filter(pattern => pattern.test(sql));
+  if (quarantined.has(file)) {
+    assert.match(sql, /SAFETY-STATUS:\s*BLOCKED\s*[—-]\s*DO NOT APPLY/i,
+      file + ' contains non-additive SQL and must remain explicitly quarantined');
+    console.log('BLOCKED (quarantined; not deployable): ' + file +
+      (violations.length ? ' — ' + violations.length + ' non-additive pattern(s)' : ''));
+    continue;
+  }
+  assert.equal(violations.length, 0,
+    file + ' violates additive-only policy: ' + violations.map(x => x.toString()).join(', '));
+  console.log('PASS (additive-only static scan): ' + file);
+}
+
+const contractsGuard = fs.readFileSync('11_contracts_additive_guard.sql', 'utf8');
+assert.match(contractsGuard, /create\s+policy\s+contracts_deny_anon_20261222[\s\S]*?as\s+restrictive[\s\S]*?to\s+anon[\s\S]*?using\s*\(false\)/i,
+  'Anonymous contract access must be denied by a restrictive policy');
+assert.match(contractsGuard, /create\s+policy\s+contracts_auth_guard_20261222[\s\S]*?as\s+restrictive[\s\S]*?to\s+authenticated/i,
+  'Authenticated contract access must be constrained by a restrictive policy');
+assert.match(contractsGuard, /with\s+check[\s\S]*?role[\s\S]*?hr/i,
+  'Contract writes must be limited to HR');
+
+console.log('Additive-only migration safety gate passed. Quarantined drafts are not approved for execution.');
