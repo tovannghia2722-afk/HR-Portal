@@ -9158,7 +9158,8 @@ function buildChain(uid){const steps=[],seen=new Set([String(uid)]);let cur=pByI
   const hrU=emps().find(p=>String(p.role||'').toLowerCase()==='hr'&&!seen.has(String(p.id)));if(hrU)steps.push({user:hrU.id,name:hrU.name,role:'Nhân sự',st:'pending'});return steps}
 window.hxBuildChain=buildChain;
 const cur1=f=>(f.steps||[])[f.step_idx||0];
-const canAct=f=>f.status==='pending'&&cur1(f)&&(isHR()||(typeof ME!=='undefined'&&ME&&String(cur1(f).user)===String(ME.id)));
+const AP_BUSY=new Set();
+const canAct=f=>!AP_BUSY.has(String(f.id))&&f.status==='pending'&&cur1(f)&&(isHR()||(typeof ME!=='undefined'&&ME&&String(cur1(f).user)===String(ME.id)));
 function apCard(f){const st={pending:['warn','Đang duyệt'],approved:['ok','Đã duyệt'],rejected:['no','Từ chối']}[f.status]||['mu',f.status];
   return `<div class="cd" style="margin:0 0 10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1;min-width:200px">${E(f.title)}</b><span class="hxg-badge info">${E((AK.find(k=>k[0]===f.kind)||[0,f.kind])[1])}</span><span class="hxg-badge ${st[0]}">${st[1]}</span></div><div class="mu" style="font-size:12.5px">Người đề nghị: ${E(pById(f.requester).name||'—')}${f.amount?' · Số tiền: '+money(f.amount)+' ₫':''} · ${E(String(f.created_at||'').slice(0,10))}</div>${f.data&&f.data.note?`<div style="font-size:13px;margin:4px 0">${E(f.data.note)}</div>`:''}
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${(f.steps||[]).map((s,i)=>`<span class="hxg-badge ${s.st==='approved'?'ok':s.st==='rejected'?'no':(i===(f.step_idx||0)&&f.status==='pending'?'warn':'mu')}">${i+1}. ${E(s.name||'')} · ${E(s.role||'')}${s.st==='approved'?' ✓':s.st==='rejected'?' ✕':''}</span>`).join('')}</div>${(f.steps||[]).filter(s=>s.note).map(s=>`<div class="mu" style="font-size:12px">💬 ${E(s.name)}: ${E(s.note)}</div>`).join('')}
@@ -9171,9 +9172,18 @@ addView('approvals','Phê duyệt nhiều cấp','Multi-level approvals','ti-che
 Object.assign(window.hx,{apTab:t=>{AF.tab=t;refresh()},
  apNew:()=>window.hxForm({title:'Gửi đề nghị phê duyệt',fields:[{k:'kind',label:'Loại đề nghị',type:'select',opts:AK},{k:'title',label:'Nội dung đề nghị',full:1},{k:'amount',label:'Số tiền (nếu có)',type:'number'},{k:'note',label:'Chi tiết / lý do',type:'textarea',full:1,rows:3}],values:{kind:'other'},validate:v=>!v.title?'Nhập nội dung':'',
    onSave:async v=>{const uid=typeof ME!=='undefined'&&ME?ME.id:null;const steps=buildChain(uid);if(!steps.length)throw new Error('Chưa xác định được người duyệt: khai báo quản lý trực tiếp cho bạn hoặc có tài khoản vai trò HR.');await HXD.save('appr_flows',{kind:v.kind,title:v.title,amount:v.amount||null,requester:uid,steps,step_idx:0,status:'pending',data:{note:v.note||''}});AF.tab='mine';refresh()}}),
- apAct:async(id,ok)=>{const f=apAll().find(x=>String(x.id)===String(id));if(!f||!canAct(f))return;const nt=prompt(ok?'Ghi chú khi duyệt (có thể bỏ trống):':'Lý do từ chối:','');if(nt===null)return;if(!ok&&!nt.trim())return alert('Cần nhập lý do từ chối.');
-   const steps=JSON.parse(JSON.stringify(f.steps)),i=f.step_idx||0;steps[i].st=ok?'approved':'rejected';steps[i].note=nt;steps[i].at=new Date().toISOString();let status='pending',idx=i;if(!ok)status='rejected';else if(i+1>=steps.length)status='approved';else idx=i+1;
-   try{await HXD.save('appr_flows',{id:f.id,steps,step_idx:idx,status,closed_at:status==='pending'?null:new Date().toISOString()});refresh()}catch(e){alert(e.message)}}});
+ apAct:async(id,ok)=>{const key=String(id),f=apAll().find(x=>String(x.id)===key);if(!f||!canAct(f))return;
+   const nt=prompt(ok?'Ghi chú khi duyệt (có thể bỏ trống):':'Lý do từ chối:','');if(nt===null)return;if(!ok&&!nt.trim())return alert('Cần nhập lý do từ chối.');
+   AP_BUSY.add(key);refresh();
+   try{
+     const {data,error}=await sb.rpc('hx_approval_decide',{p_id:f.id,p_approve:!!ok,p_note:nt||null});
+     if(error)throw new Error(error.message);
+     if(!data||String(data.id)!==key)throw new Error('Máy chủ không trả về trạng thái phê duyệt mới. Hãy tải lại trang để kiểm tra.');
+     const c=HXD.c.appr_flows=HXD.c.appr_flows||[],i=c.findIndex(x=>String(x.id)===key);
+     if(i>=0)c[i]=data;else c.push(data);
+     delete HXD.err.appr_flows;
+   }catch(e){alert('Không thể xử lý phê duyệt: '+(e.message||e))}
+   finally{AP_BUSY.delete(key);refresh()}}});
 
 /* ═══════════ E. DỮ LIỆU ĐẦU VÀO BIẾN LƯƠNG (KPI, DOANH SỐ…) ═══════════ */
 window.hxPayInputs=(uid,ym)=>{const o={};HXD.rows('pay_inputs').filter(r=>String(r.user_id)===String(uid)&&r.month===ym).forEach(r=>{const n=parseFloat(String(r.value).replace(',','.'));o[r.key]=isFinite(n)&&/^-?[\d.,]+$/.test(String(r.value).trim())?n:r.value});return o};
