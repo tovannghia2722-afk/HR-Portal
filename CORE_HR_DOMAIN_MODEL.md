@@ -82,10 +82,10 @@ The target is a logical design. It must be reconciled with every existing table,
 
 Read-only `pg_policies` inspection found a permissive policy on `public.contracts` named `Allow all access to contracts`, command `ALL`, role `public`, with `USING (true)`. PostgreSQL permissive policies combine with OR, so narrower HR/owner policies do not neutralize this broad policy. This is a serious access-control concern because contracts contain employment data.
 
-A separate draft `11_contracts_additive_guard.sql` adds a uniquely named RESTRICTIVE policy intended to narrow access without dropping or replacing existing policies:
+A separate draft `11_contracts_additive_guard.sql` adds two uniquely named RESTRICTIVE policies intended to narrow access without dropping or replacing existing policies. One denies `anon` explicitly without a profile lookup; the other constrains `authenticated` users:
 - authenticated employee: read own contract only;
 - HR: read/manage all contracts;
-- anonymous sessions: denied;
+- anonymous sessions: denied by a separate false policy;
 - inserts/updates/deletes: HR only.
 
 **This is a proposed fix only. It has not been executed.** Before any application, verify behavior with anon, employee, HR and admin test identities in an approved non-production environment; confirm the application only expects HR writes; test PostgREST behavior and ensure no policy recursion or permission errors. Do not deploy to production without explicit owner approval.
