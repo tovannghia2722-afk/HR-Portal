@@ -220,7 +220,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_uid uuid := auth.uid();
   v_current uuid;
@@ -323,7 +323,7 @@ begin
 
   return pg_catalog.to_jsonb(v_row);
 end;
-$;
+$$;
 
 revoke all on function public.hx_approval_submit(text, text, numeric, text) from public;
 revoke all on function public.hx_approval_submit(text, text, numeric, text) from anon;
