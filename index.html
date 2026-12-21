@@ -4609,7 +4609,7 @@ let ntfOpen=false;
 /* ---- nhóm menu (gộp các mục trùng lặp thành 1 mục + các tab) ---- */
 const GR=[
  {k:"ov",sec:0,ic:"ti-layout-dashboard",n:["Tổng quan","Overview"],r:[["todo","Việc cần xử lý","Action center"],["analytics","Dashboard","Dashboard"],["approvals","Phê duyệt nhiều cấp","Multi-level approvals"],["portal","Cổng của tôi","My portal"]]},
- {k:"people",sec:1,ic:"ti-users",n:["Nhân sự","People"],r:[["empMaster","Danh sách tổng hợp","Master staff list"],["org","Sơ đồ tổ chức","Org chart"],["emp","Danh sách","Directory"],["empHistory","Lịch sử","History"],["empDocs","Hồ sơ đính kèm","Documents"],["departments","Phòng ban","Departments"],["employeeCodeSettings","Mã nhân viên","Employee codes"]]},
+ {k:"people",sec:1,ic:"ti-users",n:["Nhân sự","People"],r:[["empMaster","Danh sách tổng hợp","Master staff list"],["org","Sơ đồ tổ chức","Org chart"],["emp","Danh sách","Directory"],["empHistory","Lịch sử","History"],["empDocs","Hồ sơ đính kèm","Documents"],["dossierQuality","Chất lượng hồ sơ","Dossier quality"],["departments","Phòng ban","Departments"],["employeeCodeSettings","Mã nhân viên","Employee codes"]]},
  {k:"ct",sec:1,ic:"ti-file-text",n:["Hợp đồng & văn bản","Contracts & docs"],r:[["docHub","Tạo hợp đồng & biểu mẫu","Create documents"],["docLib","Thư viện biểu mẫu","Form library"],["docStudio","Xưởng văn bản mẫu","Template studio"],["docReg","Sổ hợp đồng & biểu mẫu","Register"],["docHist","Lịch sử cấp phát","Issue history"],["docSign","Chữ ký & con dấu","Signatures & seal"],["ct","Hợp đồng","Contracts"],["addenda","Phụ lục","Addenda"],["contractFiles","Tệp hợp đồng","Files"],["contractTemplates","Mẫu hợp đồng (tự thiết lập)","Custom templates"],["hrDocuments","Quyết định & văn bản","Decisions"],["docGov","Biểu mẫu thuế & BHXH","Tax & SI forms"],["docPol","Quy chế nội bộ","Policies"],["archive","Lưu trữ & bảo mật hồ sơ","Records archive"],["ctFlow","Vòng đời hợp đồng","Contract lifecycle"]]},
  {k:"hire",sec:1,ic:"ti-user-search",n:["Tuyển dụng","Recruitment"],r:[["recDash","Dashboard tuyển dụng","Dashboard"],["recPlan","Hoạch định nhân lực","Workforce plan"],["recJD","Mô tả công việc (JD)","Job descriptions"],["reqs","Yêu cầu tuyển dụng","Requisitions"],["recSources","Nguồn & chiến dịch","Sourcing"],["rc","Ứng viên","Candidates"],["recCriteria","Tiêu chí phỏng vấn","Criteria"],["interviews","Lịch phỏng vấn","Interviews"],["recScore","Thẻ điểm phỏng vấn","Scorecards"],["offers","Thư mời nhận việc","Offers"]],badge:()=>(DB.candidates||[]).filter(c=>stageIs(c,"rc_new")||(extraOf(c).form_at&&!stageIs(c,"rc_onboard")&&!stageIs(c,"rc_reject"))).length},
  {k:"onoff",sec:1,ic:"ti-list-check",n:["Nhận / nghỉ việc","On/offboarding"],r:[["tk","Nhiệm vụ","Tasks"],["onboarding","Checklist nhận việc","Onboarding"],["offboarding","Quy trình nghỉ việc","Offboarding"]]},
@@ -8908,6 +8908,87 @@ function viewMaster(){HXC.load();lazy('emp_master');lazy('emp_fields');setTimeou
   ${note('blue','Ô trong nhóm <b>Thông tin cá nhân / Ngân hàng / Cột tự tạo</b> sửa trực tiếp (HR). Khi tạo hợp đồng hoặc văn bản cho nhân viên, các trường giới tính, ngày sinh, SĐT, email, địa chỉ, CCCD (ngày/nơi cấp), tài khoản ngân hàng… được điền tự động từ đây; cột tự tạo dùng dạng <code>{{F_TÊN_CỘT}}</code>.')}</div>`}
 Object.assign(window.hx,{mfAdd:openFieldForm,mfManage:manageFields});
 addView('empMaster','Danh sách tổng hợp','Master staff list','ti-users',viewMaster);
+
+/* ═══════════ CHẤT LƯỢNG HỒ SƠ NHÂN SỰ · READ ONLY ═══════════
+   Additive quality checks over existing profile/document records.
+   This screen does not write, normalize, delete or infer legal compliance.
+*/
+const DQ={q:'',filter:'all'};
+function dossierQualityRows(){
+  const people=Array.isArray(P)?P:[];
+  const docs=Array.isArray(DB&&DB.employee_documents)?DB.employee_documents:[];
+  const today=String(td||new Date().toISOString().slice(0,10)).slice(0,10);
+  const docByUser=new Map();
+  docs.forEach(d=>{const k=String(d.user_id||'');if(!docByUser.has(k))docByUser.set(k,[]);docByUser.get(k).push(d)});
+  const codeCounts=new Map();
+  people.forEach(p=>{const c=String(p.employee_code||'').trim().toLowerCase();if(c)codeCounts.set(c,(codeCounts.get(c)||0)+1)});
+  return people.map(p=>{
+    const missing=[];
+    [['employee_code','Mã nhân viên'],['name','Họ tên'],['dept','Đơn vị/phòng ban'],['pos','Chức danh/vị trí'],['start_date','Ngày bắt đầu']].forEach(([k,label])=>{if(!String(p[k]||'').trim())missing.push(label)});
+    const dates=[];
+    const start=String(p.start_date||'').slice(0,10);
+    [['probation_end','Kết thúc thử việc'],['official_date','Ngày chính thức'],['exit_date','Ngày nghỉ việc']].forEach(([k,label])=>{
+      const value=String(p[k]||'').slice(0,10);
+      if(value&&start&&value<start)dates.push(label+' trước ngày bắt đầu');
+    });
+    const own=docByUser.get(String(p.id))||[];
+    const expired=own.filter(d=>String(d.status||'').toLowerCase()==='expired'||(d.due_date&&String(d.due_date).slice(0,10)<today&&String(d.status||'').toLowerCase()!=='verified'));
+    const dueSoon=own.filter(d=>{const due=String(d.due_date||'').slice(0,10);return due>=today&&due<=new Date(Date.now()+30*86400000).toISOString().slice(0,10)&&String(d.status||'').toLowerCase()!=='verified'});
+    const code=String(p.employee_code||'').trim().toLowerCase();
+    const duplicate=!!code&&codeCounts.get(code)>1;
+    const checks=5,completed=checks-missing.length;
+    return {id:p.id,code:p.employee_code||'—',name:p.name||'Chưa có họ tên',dept:p.dept||'—',pos:p.pos||'—',missing,dates,expired,dueSoon,duplicate,docCount:own.length,score:Math.round(completed/checks*100)};
+  });
+}
+function viewDossierQuality(){
+  lazy('employee_documents');
+  const all=dossierQualityRows();
+  const q=String(DQ.q||'').trim().toLocaleLowerCase();
+  const filtered=all.filter(r=>{
+    const hay=[r.code,r.name,r.dept,r.pos].join(' ').toLocaleLowerCase();
+    if(q&&!hay.includes(q))return false;
+    if(DQ.filter==='incomplete'&&!r.missing.length&&!r.dates.length&&!r.duplicate)return false;
+    if(DQ.filter==='expired'&&!r.expired.length&&!r.dueSoon.length)return false;
+    if(DQ.filter==='clean'&&(r.missing.length||r.dates.length||r.duplicate||r.expired.length||r.dueSoon.length))return false;
+    return true;
+  }).sort((a,b)=>a.score-b.score||a.name.localeCompare(b.name,'vi'));
+  const flagged=all.filter(r=>r.missing.length||r.dates.length||r.duplicate||r.expired.length||r.dueSoon.length).length;
+  const rows=filtered.slice(0,250);
+  return `<div class="hx-wrap">${hero('ti-folder-check','Chất lượng hồ sơ nhân sự','Trung tâm rà soát dữ liệu nền tảng và tình trạng hồ sơ hiện có. Chỉ đọc; không tự sửa dữ liệu, không xóa hồ sơ và không kết luận tuân thủ pháp luật.','')}
+  <div class="ac4">
+    <div class="cd"><div class="mu">Tổng hồ sơ nhân sự</div><h2>${all.length}</h2></div>
+    <div class="cd"><div class="mu">Có điểm cần rà soát</div><h2>${flagged}</h2></div>
+    <div class="cd"><div class="mu">Trùng mã nhân viên</div><h2>${all.filter(r=>r.duplicate).length}</h2></div>
+    <div class="cd"><div class="mu">Hồ sơ/tài liệu quá hạn</div><h2>${all.filter(r=>r.expired.length).length}</h2></div>
+  </div>
+  ${note('blue','Điểm dữ liệu chỉ đo 5 trường nền tảng: mã nhân viên, họ tên, đơn vị, chức danh và ngày bắt đầu. Danh mục hồ sơ bắt buộc phải được cấu hình theo loại tổ chức/chính sách riêng; màn hình này không tự giả định một bộ giấy tờ áp dụng cho mọi ngành.')}
+  <div class="hxg-bar">
+    <input type="search" value="${E(DQ.q)}" placeholder="Tìm mã, họ tên, đơn vị..." oninput="hx.dqSearch(this.value)" style="min-width:220px">
+    <select onchange="hx.dqFilter(this.value)">
+      <option value="all" ${DQ.filter==='all'?'selected':''}>Tất cả</option>
+      <option value="incomplete" ${DQ.filter==='incomplete'?'selected':''}>Thiếu/sai dữ liệu nền</option>
+      <option value="expired" ${DQ.filter==='expired'?'selected':''}>Tài liệu đến hạn/quá hạn</option>
+      <option value="clean" ${DQ.filter==='clean'?'selected':''}>Không có cảnh báo theo bộ kiểm tra</option>
+    </select>
+    <span class="sp"></span><span class="hxg-badge info">${filtered.length} kết quả</span>
+  </div>
+  <div class="cd" style="overflow:auto">
+    <table class="tbl" style="min-width:900px;width:100%">
+      <thead><tr><th>Nhân sự</th><th>Đơn vị / chức danh</th><th>Điểm dữ liệu</th><th>Thiếu thông tin</th><th>Ngày cần kiểm tra</th><th>Tài liệu</th><th>Trùng mã</th><th></th></tr></thead>
+      <tbody>${rows.map(r=>{
+        const alerts=[...r.missing,...r.dates,...r.expired.map(d=>'Quá hạn: '+(d.document_name||d.document_type||'Tài liệu')),...r.dueSoon.map(d=>'Sắp đến hạn: '+(d.document_name||d.document_type||'Tài liệu'))];
+        return `<tr><td><b>${E(r.name)}</b><div class="mu">${E(r.code)}</div></td><td>${E(r.dept)}<div class="mu">${E(r.pos)}</div></td><td><span class="hxg-badge ${r.score===100?'ok':r.score>=60?'warn':'no'}">${r.score}%</span></td><td>${r.missing.length?E(r.missing.join(', ')):'—'}</td><td>${r.dates.length?E(r.dates.join('; ')):'—'}</td><td>${r.docCount} mục · ${r.expired.length} quá hạn · ${r.dueSoon.length} sắp hạn</td><td>${r.duplicate?'<span class="hxg-badge no">Trùng</span>':'—'}</td><td><button onclick="go('empDocs')">Mở hồ sơ</button></td></tr>`;
+      }).join('')||'<tr><td colspan="8" class="mu" style="text-align:center;padding:20px">Không có dữ liệu phù hợp.</td></tr>'}</tbody>
+    </table>
+    ${filtered.length>250?'<p class="mu">Đang hiển thị 250 dòng đầu; hãy dùng bộ lọc để thu hẹp danh sách.</p>':''}
+  </div></div>`;
+}
+addView('dossierQuality','Chất lượng hồ sơ','Dossier quality','ti-folder-check',viewDossierQuality);
+Object.assign(window.hx,{
+  dqSearch:v=>{DQ.q=v;const el=document.querySelector('.hx-wrap');if(el){const y=window.scrollY;draw();window.scrollTo(0,y)}},
+  dqFilter:v=>{DQ.filter=v;draw()}
+});
+
 setTimeout(()=>{try{HXD.load('emp_master');HXD.load('emp_fields')}catch(e){}},2500);
 
 /* ═══════════ LƯU TRỮ HỒ SƠ – 5S · NGHỊ ĐỊNH 30/2020 · BẢO MẬT ═══════════ */
