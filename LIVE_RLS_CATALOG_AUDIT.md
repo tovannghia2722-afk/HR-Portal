@@ -16,7 +16,7 @@ The nine zero-policy tables are:
 | `app_settings` | Treat as server/configuration-sensitive; inspect Edge/RPC access before adding client policy. |
 | `hr_code_counters` | Keep server/RPC-only unless an authenticated UI dependency is proven. |
 | `password_otps` | Keep server/auth-flow-only; never add broad client access. |
-| `work_shifts` | Frontend directly selects this table for shift definitions; add authenticated read and HR/Admin management policies in the separate unexecuted draft `12_work_shifts_rls.sql`. |
+| `work_shifts` | Frontend directly selects this table for shift definitions; it currently has no RLS policies; add authenticated read and HR/Admin management policies in the separate unexecuted draft `12_work_shifts_rls.sql`. |
 | `ws_cleanup_log` | Operational log; no client policy proposed. |
 | `ws_comments` | HR-Social/workspace area; inspect connector and application dependencies before policy design. |
 | `ws_events` | HR-Social/workspace area; inspect connector and application dependencies before policy design. |
