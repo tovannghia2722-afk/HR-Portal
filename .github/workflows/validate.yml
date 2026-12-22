@@ -40,5 +40,7 @@ jobs:
         run: node scripts/check-work-shifts-rls.cjs
       - name: Check approval RPC additive contract
         run: node scripts/check-approval-rpcs-additive.cjs
+      - name: Check manager reporting-line RLS contract
+        run: node scripts/check-manager-reporting-line.cjs
       - name: Check trigger-only function ACL draft
         run: node scripts/check-trigger-acl-hardening.cjs
