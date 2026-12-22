@@ -9,7 +9,7 @@ Audit date: 2026-12-22. Source: read-only catalog queries and Supabase Security 
 - RLS disabled: 0.
 - RLS-enabled tables with zero policies: 8.
 
-The nine zero-policy tables are:
+The eight zero-policy tables are:
 
 | Table | Initial handling |
 |---|---|
