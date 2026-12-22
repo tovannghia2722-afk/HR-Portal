@@ -17,6 +17,7 @@ assert.match(normalized, /s\.value ->> 'user' = auth\.uid\(\)::text/);
 assert.match(normalized, /commit;$/);
 assert.doesNotMatch(normalized, /drop policy|drop table|truncate|delete from|update public\./);
 assert.doesNotMatch(normalized, /create or replace/);
+assert.match(sql, /SAFETY-STATUS: BLOCKED.*DO NOT APPLY/i);
 assert.match(sql, /Draft only: validate in a non-production project/i);
 assert.match(sql, /No synthetic rows are inserted/i);
 
