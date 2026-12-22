@@ -1,6 +1,6 @@
 # HR PORTAL — TÓM TẮT DỰ ÁN CHO AI (đọc file này trước, đừng đọc lại toàn bộ index.html)
 
-> Bản build hiện tại: `2026-12-08.1` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
+> Bản build hiện tại: `2026-12-22.11` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
 
 ## 9. TIÊU CHUẨN SẢN PHẨM & KỸ THUẬT BẮT BUỘC (AI PHẢI ĐỌC TRƯỚC KHI SỬA)
 
@@ -424,7 +424,7 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 - Đã xác minh cấu trúc frontend hiện dùng server RPC cho submit và decision, không còn `HXD.save('appr_flows', ...)` ở luồng gửi/duyệt.
 - GitHub Actions runs `50868534074` (push) và `50868543968` (pull_request) thành công; cả parse JavaScript inline và contract checks đều pass cho migration phê duyệt. Migration `10_security_hardening.sql` mới được bổ sung sau đó và đang chờ CI.
 - Kiểm tra CI hiện là static contract check. Chưa có PostgreSQL integration test hoặc kiểm thử trình duyệt tương tác thật.
-- Chưa chạy migration/DDL, chưa thay đổi dữ liệu production, chưa merge vào `main`.
+- Tại thời điểm ghi chú ban đầu, chưa chạy migration/DDL và PR chưa merge. Trạng thái mới nhất được đối chiếu tại mục 14: PR #1 đã merge; live catalog hiện có một số RPC/RESTRICTIVE policies và ACL guards tương ứng. Không có migration history ghi nhận; không suy đoán người triển khai.
 
 ### Điều kiện trước khi merge/triển khai
 1. Kết nối đúng Supabase project ref `mpbderzyyldygoqlgzxk` và xác minh trạng thái ACTIVE_HEALTHY.
@@ -433,8 +433,8 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 4. Chạy migration trên môi trường thử nghiệm trước. Kiểm thử tối thiểu: người gửi không tự duyệt; người duyệt đúng bước duyệt được; người không liên quan bị từ chối; người duyệt sai bước bị từ chối; hai request duyệt đồng thời chỉ có một request thành công; HR xử lý đúng quyền; request mới sai chain bị từ chối.
 5. Chỉ sau khi test pass mới triển khai production và kiểm tra lại app.
 
-- Security Advisor read-only ghi nhận một số cảnh báo tồn tại từ trước: 22 SECURITY DEFINER function có thể gọi bởi anon, 28 có thể gọi bởi authenticated, 9 bảng RLS bật nhưng chưa có policy, cùng các cảnh báo search_path và policy additive. Không sửa hàng loạt vì có thể làm hỏng trigger/RPC hợp lệ; đã xác minh và xử lý riêng hàm `update_user_role(uuid,text)` (không có kiểm tra quyền, không được frontend hiện tại gọi) và hạn chế anon với `maintenance_reset(text[])` (giữ authenticated vì giao diện HR dùng, hàm tự kiểm tra role HR).
-- Migration `10_security_hardening.sql` thu hồi EXECUTE client cho các trigger-only SECURITY DEFINER functions; trigger vẫn được giữ nguyên. Chưa áp dụng migration này lên database.
+- Security Advisor latest snapshot ghi nhận 9 SECURITY DEFINER function có thể gọi bởi anon, 18 có thể gọi bởi authenticated, 8 bảng RLS bật nhưng chưa có policy, 8 hàm mutable search_path và 146 cảnh báo multiple permissive policies. Các cảnh báo cần phân loại theo từng hàm/bảng; không bulk revoke vì có thể làm hỏng trigger/RPC hợp lệ. Live ACL hiện đã hạn chế `update_user_role(uuid,text)` về postgres/service_role; `maintenance_reset(text[])` chỉ còn authenticated/service_role và hàm tự kiểm tra role HR.
+- Live catalog hiện cho thấy các trigger-only SECURITY DEFINER functions đã bị thu hồi EXECUTE từ PUBLIC/anon/authenticated; trigger vẫn hiện diện và ACL còn postgres/service_role. Đây là trạng thái đọc trực tiếp từ catalog, không khẳng định ai đã áp dụng hoặc qua đường nào.
 
 
 ## 10. ĐỊNH HƯỚNG SẢN PHẨM ĐA NGÀNH
@@ -455,16 +455,80 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 - Read-only Supabase inspection phát hiện `public.contracts` có permissive policy `Allow all access to contracts` với `USING(true)`, role `public`, command `ALL`. Policy permissive kết hợp OR nên policy hẹp hơn không tự vô hiệu hóa quyền rộng này.
 - Thêm draft `11_contracts_additive_guard.sql` với hai policy RESTRICTIVE mới: deny anon và giới hạn authenticated (nhân viên đọc hợp đồng của mình, HR quản lý); giữ nguyên policy hiện hữu. Draft chưa chạy, cần test RLS bằng anon/employee/HR trong môi trường non-production.
 - Cập nhật migration safety audit và capability inventory; mở rộng CI additive-only scanner để kiểm tra SQL 11 và xác nhận nội dung guard.
-- CI push run `50874054604` thành công: inline JavaScript parse, approval contract, additive-only migration scan và legacy route/view guard đều pass.
-- PR #1 vẫn OPEN/DRAFT; chưa merge. Không chạy SQL, không thay đổi schema/dữ liệu production.
-- Cần kiểm thử PostgreSQL/RLS thật, concurrency và browser E2E; không được coi CI tĩnh là xác minh runtime.
+- PR #1 đã được merge vào `main` (merge commit `dc6ad7d6205343353fbde46ebd04fb9019215d3c`).
+- Read-only live catalog hiện cho thấy restrictive guards của `contracts`, RPCs/phân quyền approval và RLS policies của `work_shifts` đã hiện diện. Migration history không có bản ghi; không suy đoán ai triển khai hoặc bằng cách nào.
+- Cần kiểm thử PostgreSQL/RLS thật theo JWT roles, concurrency và browser E2E; không được coi CI tĩnh hoặc catalog presence là xác minh runtime.
 
 
 ## 13. KIỂM TOÁN SECURITY DEFINER (2026-12-22)
 
 - Read-only catalog query: 27 SECURITY DEFINER functions trong schema public.
-- Phát hiện ưu tiên: `handle_new_user()` trên trigger `auth.users` lấy `raw_user_meta_data.role` (metadata do người dùng kiểm soát) để gán `profiles.role`. Cần xác minh cấu hình Auth signup và thử tạo tài khoản với role giả mạo trong môi trường non-production. Không tự ý thay thế function hiện hữu.
-- Phát hiện ưu tiên: `team_calendar()` có quyền EXECUTE PUBLIC/anon/authenticated trong catalog snapshot và trả tên nhân viên, ngày nghỉ, trạng thái của nhiều người. Frontend hiện gọi RPC này khi tải app; không thu hồi authenticated một cách mù quáng. Cần đánh giá quyền anon và dữ liệu nghỉ nhạy cảm.
+- `handle_new_user()` lấy `raw_user_meta_data.role`, nhưng live catalog có trigger `trg_force_signup_role` BEFORE INSERT trên `profiles`; `force_signup_role()` đặt role thành `nv` nếu `auth.uid()` null hoặc caller không phải HR/Admin. Đây là guard hiện hữu có vẻ chặn tự gán HR khi signup. Cần test non-production bằng Auth signup giả mạo role và luồng HR tạo tài khoản; không tự ý thay thế function.
+- Phát hiện ưu tiên: `team_calendar()` trả tên nhân viên, ngày nghỉ, trạng thái của nhiều người. Live ACL mới nhất chỉ cho authenticated/service_role, không cho PUBLIC/anon; frontend hiện gọi RPC này khi tải app. Tiếp tục đánh giá phạm vi dữ liệu nghỉ được hiển thị cho toàn bộ người dùng authenticated.
 - Các trigger-only functions, RLS helper, maintenance reset, recruitment intake và legacy role RPC được phân loại trong `SECURITY_DEFINER_FUNCTION_AUDIT.md`.
 - Thêm CI check `scripts/check-security-audit.cjs` để giữ các phát hiện trọng yếu và ngăn việc thu hồi quyền handle_new_user thiếu kiểm thử.
 - Không thay đổi function, trigger, ACL, schema hoặc dữ liệu production.
+
+
+## 14. ĐỐI CHIẾU CATALOG LIVE SAU CÁC BẢN DRAFT (2026-12-22)
+
+- Project Supabase `mpbderzyyldygoqlgzxk` đang ACTIVE_HEALTHY, PostgreSQL 17.12.
+- Live catalog hiện khớp các object quan trọng trong draft SQL 10/11/12/13:
+  - Trigger-only SECURITY DEFINER functions và `update_user_role(uuid,text)` không còn EXECUTE cho client roles.
+  - `maintenance_reset(text[])` chỉ cho authenticated/service_role; `team_calendar()` chỉ cho authenticated/service_role.
+  - `contracts` có restrictive policies: anon deny; authenticated owner-read/HR-write.
+  - `work_shifts` có authenticated read và HR/Admin management policies.
+  - `hx_approval_submit` và `hx_approval_decide` tồn tại, search_path rỗng, EXECUTE authenticated/service_role; restrictive HR-only INSERT/UPDATE guards hiện diện.
+- Live `appr_flows` vẫn còn permissive UPDATE policy cũ với `WITH CHECK true`, nhưng restrictive HR-only guard giới hạn UPDATE trực tiếp cho HR. SELECT policy vẫn gọi `jsonb_array_elements(steps)` mà chưa kiểm tra JSON type.
+- `appr_flows` hiện có 0 dòng; chưa thực hiện kiểm thử quyết định, concurrency hoặc browser E2E bằng dữ liệu tổng hợp.
+- `handle_new_user()` vẫn đọc `NEW.raw_user_meta_data->>'role'` và không có pinned search_path, nhưng trigger `trg_force_signup_role` đang enabled và gọi `force_signup_role()`, ép role `nv` khi `auth.uid()` null hoặc caller không phải HR/Admin. Guard này có vẻ giảm thiểu role escalation; vẫn cần kiểm thử signup thực tế bằng tài khoản tổng hợp trong non-production.
+- `team_calendar()` không có quyền anon/PUBLIC, nhưng vẫn trả thông tin nghỉ của nhiều nhân viên cho authenticated users; cần đánh giá nguyên tắc tối thiểu hóa dữ liệu.
+- Supabase migration history trả về rỗng. Catalog chứng minh trạng thái hiện tại nhưng không xác định người thực hiện hoặc phương thức triển khai.
+- Lần đối chiếu này chỉ chạy truy vấn SELECT trên catalog/metadata và đếm số dòng bảng approval; không đọc hồ sơ nhân viên, không ghi dữ liệu, không thay đổi schema/ACL.
+
+
+- `submit_application(...)` is a public SECURITY DEFINER recruitment RPC with anon EXECUTE. It checks a 16-character form_key in RLS-protected `app_settings`; the secret value was not read. No rate limit/CAPTCHA is visible in its function body and no callsite exists in `index.html`. Confirm the external form before changing anon access; add abuse protection if it remains public.
+
+
+## 14. NHẬT KÝ 2026-12-22 (Claude), build `2026-12-22.3`
+
+**Đã chạy trên Supabase `mpbderzyyldygoqlgzxk`:** ép vai trò `nv` khi người không phải HR tạo hồ sơ; chặn quyền mở trên `contracts`; cài `hx_approval_submit/decide` và guard `appr_flows`; phần quyền hàm (SQL 10, trừ việc authenticated vẫn gọi được `maintenance_reset`) và policy `work_shifts` (SQL 12). Các ghi chú "chưa chạy" ở mục 12–13 về SQL 10–13 đã cũ. `team_calendar()` kiểm tra lại: anon không gọi được.
+
+**Đã chạy tiếp (migration `hx_records_and_utilities`):** nội dung của `15_hospital_tools.sql` + `16_utilities.sql` gộp một lần. KHÔNG chạy lại hai file này. Đã thử quyền bằng giao dịch hủy: nhân viên không tự đặt/đổi trạng thái, không tự tạo khen thưởng, không xóa, không thấy bản ghi người khác, ký được văn bản của mình.
+Hoàn tác (mất dữ liệu bảng): `drop function public.hx_sign(bigint,text), public.hx_set_status(bigint,text); drop table public.hx_records; drop function public.hx_records_stamp(), public.hx_records_status_guard();`
+
+**Giao diện (khối `[hx-records]` cuối `index.html`):** chấm công GPS, lịch trực, ký điện tử, quét lưu hồ sơ, chứng chỉ, tạm ứng/công tác, cấp phát tài sản, yêu cầu hỗ trợ, đặt phòng/xe, bàn giao, sự cố, khen thưởng/kỷ luật, tổng quan tiện ích; tìm nhanh, xuất CSV, xem thêm, trạng thái xử lý. Mục menu thêm trong `GR` và `SHARED`.
+
+**Chưa kiểm thử:** trình duyệt thật, đăng ký tài khoản thật. **Còn thiếu:** chấm công QR, đối chiếu khoảng cách GPS, chống trùng lịch phòng/xe, bật/tắt theo ngành, bản tiếng Anh cho nội dung bên trong trang mới.
+
+**Việc tay:** tắt "Allow new users to sign up"; tải `index.html` và file này lên repo.
+
+**PR đang mở (7–10):** đã chạy SQL của PR 8 (`appr_flows_read`) và PR 9 (`profiles` chỉ HR được UPDATE trực tiếp; nhân viên tự sửa qua `update_my_profile`), thử bằng giao dịch hủy. SQL PR 10 (quản lý xem cả tuyến dưới, gồm tạm ứng lương) CHƯA chạy, chờ chủ dự án quyết định. Việc bấm Merge trên GitHub do chủ dự án làm.
+
+**Build `2026-12-22.4`:** thêm Xin giấy xác nhận, Văn phòng phẩm & vật tư, Đăng ký suất ăn (migration `hx_more_request_kinds`: mở rộng `hx_records_kind_check`, policy `hxr_add_requests2`, cập nhật `hx_set_status`); lọc theo tháng và trạng thái; in phiếu. Chưa thử trên trình duyệt.
+
+**Build `2026-12-22.5`:** thêm trang Ghép câu nhanh (`hxText`): bấm chọn câu mẫu, sao chép; mẫu lưu trong trình duyệt (`localStorage` khóa `hx_tpl`), không ghi vào database, không chứa thông tin người bệnh. Không cần SQL. Chưa thử trên trình duyệt.
+
+**SQL PR 10 đã chạy (migration `pr10_manager_reporting_line_read_without_advances`):** quản lý xem được hồ sơ, chấm công, nghỉ phép, tăng ca, ca làm, đào tạo của toàn tuyến dưới; KHÔNG gồm `salary_advances` (khác với file 16 trong PR, đừng chạy lại file đó). Đã thử nhân viên không có cấp dưới không thấy hồ sơ/đơn phép người khác; chiều quản lý chưa thử vì chưa có quản lý vai trò `nv`.
+Hoàn tác: `drop policy` 6 policy `*_manager_reporting_line_read_20261222` rồi `drop function public.hr_is_manager_of_v2(uuid);`
+
+**Build `2026-12-22.6`:** Việc hôm nay (lưu trên trình duyệt), tìm và mở trang (Ctrl+K / nút ở Tổng quan tiện ích), HR giao một lần cho nhiều người, Hoàn tất hàng loạt, Điền như lần trước. Không cần SQL. Đã chạy thử khối mới bằng Chromium với dữ liệu giả, không lỗi JS; chưa thử trên web và database thật.
+
+**Build `2026-12-22.7`:** đặt phòng/xe có ô tên phòng/biển số; database chặn duyệt hai lịch trùng giờ (migration `hx_booking_no_overlap`, đã thử bằng giao dịch hủy). Hoàn tác: `drop trigger hx_book_no_overlap on public.hx_records; drop function public.hx_book_no_overlap();`. Tạm dừng thêm tính năng để chủ dự án dùng thử. Chưa làm: chấm công QR, đối chiếu khoảng cách GPS (cần tọa độ cơ quan), bật/tắt theo ngành.
+
+**Build `2026-12-22.8`:** trang Trợ lý nhân sự (`hxSmart`), chỉ đọc: hợp đồng sắp hết hạn, hết thử việc, sinh nhật, kỷ niệm vào làm, đơn/phiếu/yêu cầu chờ xử lý, hồ sơ thiếu thông tin, nhân sự theo phòng ban. Không cần SQL. Đã chạy bằng Chromium với dữ liệu giả; chưa thử với dữ liệu thật.
+
+**Build `2026-12-22.9`:** trang Sao lưu dữ liệu (`hxBackup`, chỉ HR chế độ quản lý): tải 113 bảng về một file JSON. Không gồm `password_otps`, `hr_code_counters`, `app_settings`, tài khoản đăng nhập, Storage, cấu trúc database. Chưa có công cụ khôi phục. Bảng mới sau này phải thêm vào `TABLES`. Đã thử bằng dữ liệu giả. Chưa có môi trường thử riêng; tách nhiều công ty, chữ ký số, ngân hàng/BHXH/thuế chưa làm.
+
+**Kiểm thử 2026-12-22 (không đổi mã, build vẫn 22.9):** Chromium với Supabase giả, mở 139 route ở cả hai chế độ, không có lỗi JS chưa bắt. 20 trang mới hiển thị được, không tràn ngang ở 375px. Quan sát: ở 375px menu chiếm trọn màn hình đầu (ảnh chụp giả lập), cần kiểm tra trên điện thoại thật. Chưa kiểm tra lưu dữ liệu, quyền và dữ liệu thật qua giao diện. Môi trường thử: chờ `schema.sql`.
+
+**Build `2026-12-22.10`:** thêm module `hxDesk` — Bàn làm việc thông minh (không cần SQL, không ghi Supabase): việc cá nhân theo tài khoản/trình duyệt; lọc hôm nay/quá hạn/7 ngày/hoàn tất; thêm/sửa/xóa/đánh dấu hoàn tất; thống kê hạn và nhắc trong ứng dụng khi mở trang; 8 checklist quy trình mẫu (tuyển dụng, tiếp nhận, thử việc, gia hạn HĐ, chốt công-lương, biến động BHXH, nghỉ việc, rà soát tháng); xuất/nhập JSON riêng cho danh sách này. Đã cập nhật VI/EN cho module, menu, `meta hr-build` và `window.HR_BUILD` thành `2026-12-22.10`. Dữ liệu chỉ lưu localStorage theo user ID; không đồng bộ giữa thiết bị và không được dùng để lưu dữ liệu nhân sự nhạy cảm. Chưa kiểm thử trình duyệt thật hoặc đồng bộ dữ liệu production; cần kiểm tra giao diện desktop/mobile, quyền truy cập HR và import/export trước khi triển khai. Không thay đổi schema, RLS, RPC hoặc dữ liệu Supabase.
+
+
+## 10. AI Thesis & Report Studio — build 2026-12-22.11
+- Route: `thesisStudio`, menu group Công việc & mục tiêu.
+- Hỗ trợ tạo nhiều dự án báo cáo/luận văn, đề cương mẫu nhiều chương, soạn từng mục, đếm từ, lưu bản thảo cục bộ theo tài khoản đăng nhập hiện tại, thư viện tham khảo, sao lưu/nhập JSON, xuất DOCX và PDF.
+- Prompt hỗ trợ AI có thể sao chép sang AI được kết nối; module không tự gọi mô hình AI và không được mô tả là đã sinh nội dung AI nếu chưa có connector/API an toàn.
+- Không tạo hoặc sửa bảng Supabase, không đọc dữ liệu nhân sự/lương, không thay đổi RLS/RPC. Bản thảo lưu localStorage trên trình duyệt; cần xuất JSON để sao lưu/chuyển máy.
+- Chưa xác minh đầu ra DOCX/PDF bằng Microsoft Word/LibreOffice và trình duyệt thật. Cần test format thực tế trước khi nộp.
+- Cảnh báo học thuật: không bịa dữ liệu, kết quả, nguồn hoặc DOI; người dùng phải xác minh tài liệu và tuân thủ quy định trường.
