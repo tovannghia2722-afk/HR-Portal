@@ -1,4 +1,5 @@
 -- 14_appr_flows_read_policy_guard.sql
+-- SAFETY-STATUS: BLOCKED — DO NOT APPLY without owner approval and non-production JWT tests.
 -- Narrow, in-place hardening of the existing SELECT policy.
 -- The live policy calls jsonb_array_elements(steps) without checking the JSON type.
 -- CASE ensures that only JSON arrays are expanded; malformed/non-array values deny
