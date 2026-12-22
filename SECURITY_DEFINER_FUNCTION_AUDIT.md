@@ -58,3 +58,12 @@ Public-table trigger dependencies include:
 - The draft was revised to separate SELECT, INSERT, UPDATE and DELETE restrictive policies. Owner access exists only in SELECT; all write commands require the HR predicate.
 - Static regression checks were added. They do not execute PostgreSQL or establish effective RLS behavior.
 - The revised SQL remains unexecuted and requires non-production JWT role tests, schema confirmation and workflow regression tests before any production approval.
+
+
+## Trigger-only EXECUTE ACL review (2026-12-22)
+
+- A live `pg_trigger` catalog query confirmed that `audit_leaves()`, `check_leave_quota()`, `hr_sync_employee_code_registry()` and `handle_new_user()` are attached to table/auth triggers and are not intended frontend RPCs.
+- The current ACL snapshot shows anon and authenticated EXECUTE for these trigger functions. The draft `10_security_hardening.sql` now revokes client-role EXECUTE for these four in addition to the previously listed trigger-only functions.
+- Trigger invocation is distinct from direct RPC execution; validate all relevant INSERT/UPDATE trigger paths in non-production after the ACL change.
+- Revoking direct EXECUTE on `handle_new_user()` does **not** resolve the separate trust flaw: the function still copies user-controlled `raw_user_meta_data.role` into the profile. Signup configuration and least-privilege provisioning require a separate fix.
+- The revokes remain unexecuted. No production ACL or trigger was changed.
