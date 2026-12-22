@@ -38,14 +38,14 @@ for (const file of files) {
 }
 
 const contractsGuard = fs.readFileSync('11_contracts_additive_guard.sql', 'utf8');
-assert.match(contractsGuard, /create\\s+policy\\s+contracts_deny_anon_20261222[\\s\\S]*?as\\s+restrictive[\\s\\S]*?for\\s+all[\\s\\S]*?to\\s+anon[\\s\\S]*?using\\s*\\(false\\)[\\s\\S]*?with\\s+check\\s*\\(false\\)/i,
+assert.match(contractsGuard, /create\s+policy\s+contracts_deny_anon_20261222[\s\S]*?as\s+restrictive[\s\S]*?for\s+all[\s\S]*?to\s+anon[\s\S]*?using\s*\(false\)[\s\S]*?with\s+check\s*\(false\)/i,
   'Anonymous contract access must be denied for every command');
 for (const [policy, command] of [
   ['read', 'select'], ['insert', 'insert'], ['update', 'update'], ['delete', 'delete']
 ]) {
-  const pattern = new RegExp('create\\\\s+policy\\\\s+contracts_authenticated_' + policy +
-    '_guard_20261222[\\\\s\\\\S]*?as\\\\s+restrictive[\\\\s\\\\S]*?for\\\\s+' +
-    command + '[\\\\s\\\\S]*?to\\\\s+authenticated', 'i');
+  const pattern = new RegExp('create\\s+policy\\s+contracts_authenticated_' + policy +
+    '_guard_20261222[\\s\\S]*?as\\s+restrictive[\\s\\S]*?for\\s+' +
+    command + '[\\s\\S]*?to\\s+authenticated', 'i');
   assert.match(contractsGuard, pattern,
     'Authenticated contract ' + command + ' must have a command-specific restrictive policy');
 }
