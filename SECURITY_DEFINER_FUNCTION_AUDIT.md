@@ -66,7 +66,7 @@ Public-table trigger dependencies include:
 - The current ACL snapshot shows anon and authenticated EXECUTE for these trigger functions. The draft `10_security_hardening.sql` now revokes client-role EXECUTE for these four in addition to the previously listed trigger-only functions.
 - Trigger invocation is distinct from direct RPC execution; validate all relevant INSERT/UPDATE trigger paths in non-production after the ACL change.
 - Revoking direct EXECUTE on `handle_new_user()` does **not** resolve the separate trust flaw: the function still copies user-controlled `raw_user_meta_data.role` into the profile. Signup configuration and least-privilege provisioning require a separate fix.
-- The revokes remain unexecuted. No production ACL or trigger was changed.
+- This bullet describes the initial pre-deployment snapshot only. A later live catalog reconciliation below shows that the targeted client EXECUTE revokes are now reflected in the live ACLs; migration history has no recorded entries, so deployment provenance is unknown. No function body or trigger definition was changed by this audit.
 
 
 ## Live catalog reconciliation — 2026-12-22
