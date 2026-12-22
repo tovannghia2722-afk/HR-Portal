@@ -90,7 +90,7 @@
 
 - Read-only catalog inspection returned 27 SECURITY DEFINER functions in `public`.
 - Priority finding: `handle_new_user()` attached to `auth.users` copies `NEW.raw_user_meta_data->>'role'` into `profiles.role`. User metadata is untrusted for authorization. The frontend in this branch does not expose a sign-up form, but Auth API signup configuration must be verified; forged role metadata must be tested in non-production.
-- Priority finding: `team_calendar()` is SECURITY DEFINER and its ACL includes PUBLIC/anon/authenticated in the catalog snapshot. It returns employee names, leave dates and statuses across users. The current frontend calls this RPC, so do not revoke authenticated access blindly; assess anonymous access and sensitive leave categories separately.
+- Priority finding: `team_calendar()` is SECURITY DEFINER and returns employee names, leave dates and statuses across users. The latest live ACL allows only `authenticated` and `service_role`; `PUBLIC`/`anon` cannot execute it. The frontend calls this RPC. Review authenticated data minimization and sensitive leave categories separately.
 - Other reviewed functions include trigger-only routines, RLS helper functions, maintenance reset, public recruitment intake and the legacy role-changing RPC. Broad revocation or function replacement is unsafe without dependency tests.
 - Added `SECURITY_DEFINER_FUNCTION_AUDIT.md` with function/trigger dependencies, risks and a non-production test plan. No function, trigger, ACL or production data was changed.
 
@@ -105,3 +105,11 @@
 - Existing routes are preserved; one new route ID and one new menu item are additive.
 - Regression check: `scripts/check-dossier-quality.cjs`; workflow parses all inline JavaScript and checks the read-only contract.
 - Remaining before production use: browser test under HR and non-HR accounts, validate data volume/performance, verify bilingual presentation, and design configurable dossier requirements by organization/capability pack.
+
+
+### Live ACL reconciliation (2026-12-22)
+- Trigger-only SECURITY DEFINER routines are currently executable only by `postgres` and `service_role`; direct client execution has been revoked.
+- `update_user_role(uuid,text)` is server-only in the live ACL; its body remains an unsafe legacy implementation and must not be re-exposed.
+- `maintenance_reset(text[])` is available to authenticated users and service_role only; its function body still enforces the HR role.
+- `team_calendar()` remains authenticated/service_role only; the concern is broad authenticated visibility, not anonymous access.
+- `handle_new_user()` still reads the user-controlled Auth metadata role. Restricting direct RPC execution does not fix this trigger-based role-trust issue.
