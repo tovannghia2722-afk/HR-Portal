@@ -1,5 +1,7 @@
 # Approval RPC additive deployment review
 
+> The first section below records the initial pre-deployment catalog snapshot. The later **Post-deployment catalog reconciliation** section supersedes its statements about RPC absence and policy installation.
+
 Date: 2026-12-22. Evidence was collected through read-only Supabase catalog queries and repository source inspection.
 
 ## Confirmed live mismatch
