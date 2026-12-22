@@ -52,7 +52,7 @@ Supabase Security Issues latest snapshot reports:
 
 The live catalog confirms `public.update_user_role(uuid,text)` is SECURITY DEFINER and its body updates `profiles.role` for the supplied user ID without an authorization check. Its current ACL is restricted to `postgres` and `service_role`; it is no longer callable by anon/authenticated. Keep it server-only and do not re-grant client EXECUTE.
 
-`handle_new_user()` is a SECURITY DEFINER trigger function on `auth.users`; its current body still trusts `raw_user_meta_data.role` when inserting a profile. Its current ACL is restricted to `postgres` and `service_role`, so direct client EXECUTE is no longer present. Revoking client EXECUTE does not fix forged signup metadata: Auth signup settings and least-privilege profile provisioning still need separate verified remediation.
+`handle_new_user()` is a SECURITY DEFINER trigger function on `auth.users`; its body copies `raw_user_meta_data.role`, but the live catalog also has an enabled `trg_force_signup_role` BEFORE INSERT trigger on `profiles`. Its `force_signup_role()` function sets role to `nv` when `auth.uid()` is null or caller is not HR/Admin. This appears to mitigate forged signup metadata. The function's ACL is restricted to postgres/service_role. Verify with a non-production signup test; direct EXECUTE revocation alone is not the mitigation.
 
 `team_calendar()` currently denies PUBLIC/anon EXECUTE but allows authenticated/service_role EXECUTE and uses `search_path=public`. The current frontend calls it. Preserve the UI contract while reviewing returned leave details and function search-path safety.
 
@@ -72,6 +72,6 @@ The live catalog confirms `public.update_user_role(uuid,text)` is SECURITY DEFIN
 - `appr_flows` currently contains zero rows. No synthetic approval was inserted, so decision and concurrency behavior remain untested.
 - The approval SELECT policy is still the original expression using `jsonb_array_elements(steps)` without a JSON-array type guard. This is a remaining compatibility issue for malformed rows.
 - Live contract restrictive policies and the work-shifts policies are present, matching the intended draft behavior.
-- Trigger-only ACLs and the legacy role RPC are restricted to postgres/service_role; maintenance reset and team calendar remain authenticated/service_role only.
+- Trigger-only ACLs and the legacy role RPC are restricted to postgres/service_role; maintenance reset and team calendar remain authenticated/service_role only. The enabled `trg_force_signup_role` trigger appears to neutralize user-supplied signup roles by forcing `nv` outside HR-authenticated inserts.
 - The latest Security Issues snapshot is a point-in-time advisory result. Migration history returned no recorded migrations; catalog state does not identify who applied a change or by which route.
 - No writes were performed during this reconciliation; no employee records or personal values were read.
