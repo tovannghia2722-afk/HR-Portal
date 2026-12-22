@@ -18,7 +18,6 @@ assert.match(audit, /trg_force_signup_role[\s\S]*?force_signup_role/i,
   'The audit must record the existing signup-role guard and require a runtime test');
 assert.match(audit, /no longer directly callable by client roles/i,
   'The audit must distinguish direct RPC ACL from trigger execution');
-console.log('Security Definer audit contract passed; high-risk findings remain documented and unmodified pending tests.');
-
-assert.match(audit, /submit_application[\\s\\S]*?rate-limit or CAPTCHA/i,
+assert.match(audit, /submit_application[\s\S]*?rate-limit or CAPTCHA/i,
   'The audit must track the public recruitment RPC and its abuse-protection gap');
+console.log('Security Definer audit contract passed; high-risk findings remain documented and unmodified pending tests.');
