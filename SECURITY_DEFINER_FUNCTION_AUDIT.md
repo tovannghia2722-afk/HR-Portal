@@ -50,3 +50,11 @@ Public-table trigger dependencies include:
 - `11_contracts_additive_guard.sql` remains an unexecuted draft.
 - `08_ops.sql` and `09_approval_hardening.sql` remain quarantined because they contain non-additive operations.
 - No production schema, ACL, function, trigger or data changes were performed by this audit.
+
+
+## Contract RLS command-scope review (2026-12-22)
+
+- A follow-up review found that the first draft's single restrictive `FOR ALL` policy included the contract owner in `USING`. Because DELETE uses `USING` and has no `WITH CHECK`, an employee could potentially delete their own contract even though INSERT/UPDATE were constrained by HR-only `WITH CHECK`.
+- The draft was revised to separate SELECT, INSERT, UPDATE and DELETE restrictive policies. Owner access exists only in SELECT; all write commands require the HR predicate.
+- Static regression checks were added. They do not execute PostgreSQL or establish effective RLS behavior.
+- The revised SQL remains unexecuted and requires non-production JWT role tests, schema confirmation and workflow regression tests before any production approval.

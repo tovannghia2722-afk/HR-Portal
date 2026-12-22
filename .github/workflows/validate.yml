@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, "hardening/**", "qa-security-**"]
+    branches: [main, "hardening/**", "qa-security-**", "security/**"]
 
 permissions:
   contents: read
@@ -34,3 +34,5 @@ jobs:
         run: node scripts/check-dossier-quality.cjs
       - name: Check company profile backward compatibility
         run: node scripts/check-company-profile-compat.cjs
+      - name: Check contract RLS command scope
+        run: node scripts/check-contract-rls.cjs
