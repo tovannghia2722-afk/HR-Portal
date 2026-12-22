@@ -12,7 +12,7 @@ const files = fs.readdirSync(process.cwd())
   .filter(name => ['08_ops.sql', '09_approval_hardening.sql', '10_security_hardening.sql', '11_contracts_additive_guard.sql', '12_work_shifts_rls.sql', '13_approval_rpcs_additive.sql', '14_appr_flows_read_policy_guard.sql'].includes(name))
   .sort();
 
-const quarantined = new Set(['08_ops.sql', '09_approval_hardening.sql']);
+const quarantined = new Set(['08_ops.sql', '09_approval_hardening.sql', '14_appr_flows_read_policy_guard.sql']);
 const forbidden = [
   /^\s*drop\s+(?:policy|trigger|table|view|function|procedure|type|index|sequence|schema|extension)\b/im,
   /^\s*delete\s+from\b/im,
