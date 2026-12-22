@@ -463,7 +463,7 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 ## 13. KIỂM TOÁN SECURITY DEFINER (2026-12-22)
 
 - Read-only catalog query: 27 SECURITY DEFINER functions trong schema public.
-- Phát hiện ưu tiên: `handle_new_user()` trên trigger `auth.users` lấy `raw_user_meta_data.role` (metadata do người dùng kiểm soát) để gán `profiles.role`. Cần xác minh cấu hình Auth signup và thử tạo tài khoản với role giả mạo trong môi trường non-production. Không tự ý thay thế function hiện hữu.
+- `handle_new_user()` lấy `raw_user_meta_data.role`, nhưng live catalog có trigger `trg_force_signup_role` BEFORE INSERT trên `profiles`; `force_signup_role()` đặt role thành `nv` nếu `auth.uid()` null hoặc caller không phải HR/Admin. Đây là guard hiện hữu có vẻ chặn tự gán HR khi signup. Cần test non-production bằng Auth signup giả mạo role và luồng HR tạo tài khoản; không tự ý thay thế function.
 - Phát hiện ưu tiên: `team_calendar()` trả tên nhân viên, ngày nghỉ, trạng thái của nhiều người. Live ACL mới nhất chỉ cho authenticated/service_role, không cho PUBLIC/anon; frontend hiện gọi RPC này khi tải app. Tiếp tục đánh giá phạm vi dữ liệu nghỉ được hiển thị cho toàn bộ người dùng authenticated.
 - Các trigger-only functions, RLS helper, maintenance reset, recruitment intake và legacy role RPC được phân loại trong `SECURITY_DEFINER_FUNCTION_AUDIT.md`.
 - Thêm CI check `scripts/check-security-audit.cjs` để giữ các phát hiện trọng yếu và ngăn việc thu hồi quyền handle_new_user thiếu kiểm thử.
@@ -481,7 +481,7 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
   - `hx_approval_submit` và `hx_approval_decide` tồn tại, search_path rỗng, EXECUTE authenticated/service_role; restrictive HR-only INSERT/UPDATE guards hiện diện.
 - Live `appr_flows` vẫn còn permissive UPDATE policy cũ với `WITH CHECK true`, nhưng restrictive HR-only guard giới hạn UPDATE trực tiếp cho HR. SELECT policy vẫn gọi `jsonb_array_elements(steps)` mà chưa kiểm tra JSON type.
 - `appr_flows` hiện có 0 dòng; chưa thực hiện kiểm thử quyết định, concurrency hoặc browser E2E bằng dữ liệu tổng hợp.
-- `handle_new_user()` vẫn lấy role từ `NEW.raw_user_meta_data->>'role'` và không có pinned search_path. Thu hồi direct EXECUTE không ngăn trigger chạy và không xử lý trust flaw này. Cần xác minh Auth signup có mở hay không và thiết kế provisioning an toàn; không tự thay thế function hiện hữu.
+- `handle_new_user()` vẫn đọc `NEW.raw_user_meta_data->>'role'` và không có pinned search_path, nhưng trigger `trg_force_signup_role` đang enabled và gọi `force_signup_role()`, ép role `nv` khi `auth.uid()` null hoặc caller không phải HR/Admin. Guard này có vẻ giảm thiểu role escalation; vẫn cần kiểm thử signup thực tế bằng tài khoản tổng hợp trong non-production.
 - `team_calendar()` không có quyền anon/PUBLIC, nhưng vẫn trả thông tin nghỉ của nhiều nhân viên cho authenticated users; cần đánh giá nguyên tắc tối thiểu hóa dữ liệu.
 - Supabase migration history trả về rỗng. Catalog chứng minh trạng thái hiện tại nhưng không xác định người thực hiện hoặc phương thức triển khai.
 - Lần đối chiếu này chỉ chạy truy vấn SELECT trên catalog/metadata và đếm số dòng bảng approval; không đọc hồ sơ nhân viên, không ghi dữ liệu, không thay đổi schema/ACL.
