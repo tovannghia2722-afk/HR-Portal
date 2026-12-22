@@ -433,8 +433,8 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 4. Chạy migration trên môi trường thử nghiệm trước. Kiểm thử tối thiểu: người gửi không tự duyệt; người duyệt đúng bước duyệt được; người không liên quan bị từ chối; người duyệt sai bước bị từ chối; hai request duyệt đồng thời chỉ có một request thành công; HR xử lý đúng quyền; request mới sai chain bị từ chối.
 5. Chỉ sau khi test pass mới triển khai production và kiểm tra lại app.
 
-- Security Advisor read-only ghi nhận một số cảnh báo tồn tại từ trước: 22 SECURITY DEFINER function có thể gọi bởi anon, 28 có thể gọi bởi authenticated, 9 bảng RLS bật nhưng chưa có policy, cùng các cảnh báo search_path và policy additive. Không sửa hàng loạt vì có thể làm hỏng trigger/RPC hợp lệ; đã xác minh và xử lý riêng hàm `update_user_role(uuid,text)` (không có kiểm tra quyền, không được frontend hiện tại gọi) và hạn chế anon với `maintenance_reset(text[])` (giữ authenticated vì giao diện HR dùng, hàm tự kiểm tra role HR).
-- Migration `10_security_hardening.sql` thu hồi EXECUTE client cho các trigger-only SECURITY DEFINER functions; trigger vẫn được giữ nguyên. Chưa áp dụng migration này lên database.
+- Security Advisor latest snapshot ghi nhận 9 SECURITY DEFINER function có thể gọi bởi anon, 18 có thể gọi bởi authenticated, 8 bảng RLS bật nhưng chưa có policy, 8 hàm mutable search_path và 146 cảnh báo multiple permissive policies. Các cảnh báo cần phân loại theo từng hàm/bảng; không bulk revoke vì có thể làm hỏng trigger/RPC hợp lệ. Live ACL hiện đã hạn chế `update_user_role(uuid,text)` về postgres/service_role; `maintenance_reset(text[])` chỉ còn authenticated/service_role và hàm tự kiểm tra role HR.
+- Live catalog hiện cho thấy các trigger-only SECURITY DEFINER functions đã bị thu hồi EXECUTE từ PUBLIC/anon/authenticated; trigger vẫn hiện diện và ACL còn postgres/service_role. Đây là trạng thái đọc trực tiếp từ catalog, không khẳng định ai đã áp dụng hoặc qua đường nào.
 
 
 ## 10. ĐỊNH HƯỚNG SẢN PHẨM ĐA NGÀNH
@@ -455,16 +455,33 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 - Read-only Supabase inspection phát hiện `public.contracts` có permissive policy `Allow all access to contracts` với `USING(true)`, role `public`, command `ALL`. Policy permissive kết hợp OR nên policy hẹp hơn không tự vô hiệu hóa quyền rộng này.
 - Thêm draft `11_contracts_additive_guard.sql` với hai policy RESTRICTIVE mới: deny anon và giới hạn authenticated (nhân viên đọc hợp đồng của mình, HR quản lý); giữ nguyên policy hiện hữu. Draft chưa chạy, cần test RLS bằng anon/employee/HR trong môi trường non-production.
 - Cập nhật migration safety audit và capability inventory; mở rộng CI additive-only scanner để kiểm tra SQL 11 và xác nhận nội dung guard.
-- CI push run `50874054604` thành công: inline JavaScript parse, approval contract, additive-only migration scan và legacy route/view guard đều pass.
-- PR #1 vẫn OPEN/DRAFT; chưa merge. Không chạy SQL, không thay đổi schema/dữ liệu production.
-- Cần kiểm thử PostgreSQL/RLS thật, concurrency và browser E2E; không được coi CI tĩnh là xác minh runtime.
+- PR #1 đã được merge vào `main` (merge commit `dc6ad7d6205343353fbde46ebd04fb9019215d3c`).
+- Read-only live catalog hiện cho thấy restrictive guards của `contracts`, RPCs/phân quyền approval và RLS policies của `work_shifts` đã hiện diện. Migration history không có bản ghi; không suy đoán ai triển khai hoặc bằng cách nào.
+- Cần kiểm thử PostgreSQL/RLS thật theo JWT roles, concurrency và browser E2E; không được coi CI tĩnh hoặc catalog presence là xác minh runtime.
 
 
 ## 13. KIỂM TOÁN SECURITY DEFINER (2026-12-22)
 
 - Read-only catalog query: 27 SECURITY DEFINER functions trong schema public.
 - Phát hiện ưu tiên: `handle_new_user()` trên trigger `auth.users` lấy `raw_user_meta_data.role` (metadata do người dùng kiểm soát) để gán `profiles.role`. Cần xác minh cấu hình Auth signup và thử tạo tài khoản với role giả mạo trong môi trường non-production. Không tự ý thay thế function hiện hữu.
-- Phát hiện ưu tiên: `team_calendar()` có quyền EXECUTE PUBLIC/anon/authenticated trong catalog snapshot và trả tên nhân viên, ngày nghỉ, trạng thái của nhiều người. Frontend hiện gọi RPC này khi tải app; không thu hồi authenticated một cách mù quáng. Cần đánh giá quyền anon và dữ liệu nghỉ nhạy cảm.
+- Phát hiện ưu tiên: `team_calendar()` trả tên nhân viên, ngày nghỉ, trạng thái của nhiều người. Live ACL mới nhất chỉ cho authenticated/service_role, không cho PUBLIC/anon; frontend hiện gọi RPC này khi tải app. Tiếp tục đánh giá phạm vi dữ liệu nghỉ được hiển thị cho toàn bộ người dùng authenticated.
 - Các trigger-only functions, RLS helper, maintenance reset, recruitment intake và legacy role RPC được phân loại trong `SECURITY_DEFINER_FUNCTION_AUDIT.md`.
 - Thêm CI check `scripts/check-security-audit.cjs` để giữ các phát hiện trọng yếu và ngăn việc thu hồi quyền handle_new_user thiếu kiểm thử.
 - Không thay đổi function, trigger, ACL, schema hoặc dữ liệu production.
+
+
+## 14. ĐỐI CHIẾU CATALOG LIVE SAU CÁC BẢN DRAFT (2026-12-22)
+
+- Project Supabase `mpbderzyyldygoqlgzxk` đang ACTIVE_HEALTHY, PostgreSQL 17.12.
+- Live catalog hiện khớp các object quan trọng trong draft SQL 10/11/12/13:
+  - Trigger-only SECURITY DEFINER functions và `update_user_role(uuid,text)` không còn EXECUTE cho client roles.
+  - `maintenance_reset(text[])` chỉ cho authenticated/service_role; `team_calendar()` chỉ cho authenticated/service_role.
+  - `contracts` có restrictive policies: anon deny; authenticated owner-read/HR-write.
+  - `work_shifts` có authenticated read và HR/Admin management policies.
+  - `hx_approval_submit` và `hx_approval_decide` tồn tại, search_path rỗng, EXECUTE authenticated/service_role; restrictive HR-only INSERT/UPDATE guards hiện diện.
+- Live `appr_flows` vẫn còn permissive UPDATE policy cũ với `WITH CHECK true`, nhưng restrictive HR-only guard giới hạn UPDATE trực tiếp cho HR. SELECT policy vẫn gọi `jsonb_array_elements(steps)` mà chưa kiểm tra JSON type.
+- `appr_flows` hiện có 0 dòng; chưa thực hiện kiểm thử quyết định, concurrency hoặc browser E2E bằng dữ liệu tổng hợp.
+- `handle_new_user()` vẫn lấy role từ `NEW.raw_user_meta_data->>'role'` và không có pinned search_path. Thu hồi direct EXECUTE không ngăn trigger chạy và không xử lý trust flaw này. Cần xác minh Auth signup có mở hay không và thiết kế provisioning an toàn; không tự thay thế function hiện hữu.
+- `team_calendar()` không có quyền anon/PUBLIC, nhưng vẫn trả thông tin nghỉ của nhiều nhân viên cho authenticated users; cần đánh giá nguyên tắc tối thiểu hóa dữ liệu.
+- Supabase migration history trả về rỗng. Catalog chứng minh trạng thái hiện tại nhưng không xác định người thực hiện hoặc phương thức triển khai.
+- Lần đối chiếu này chỉ chạy truy vấn SELECT trên catalog/metadata và đếm số dòng bảng approval; không đọc hồ sơ nhân viên, không ghi dữ liệu, không thay đổi schema/ACL.
