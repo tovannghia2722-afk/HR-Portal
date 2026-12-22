@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
 const sql = fs.readFileSync('14_appr_flows_read_policy_guard.sql', 'utf8');
-const normalized = sql.replace(/--.*$/gm, '').replace(/\s+/g, ' ').toLowerCase();
+const normalized = sql.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 assert.match(normalized, /begin;[\s\S]*alter policy appr_flows_read on public\.appr_flows using \(/);
 assert.match(normalized, /case when pg_catalog\.jsonb_typeof\(steps\) = 'array'/);
