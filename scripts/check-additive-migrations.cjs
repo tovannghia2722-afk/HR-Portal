@@ -9,7 +9,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 
 const files = fs.readdirSync(process.cwd())
-  .filter(name => ['08_ops.sql', '09_approval_hardening.sql', '10_security_hardening.sql', '11_contracts_additive_guard.sql', '12_work_shifts_rls.sql', '13_approval_rpcs_additive.sql'].includes(name))
+  .filter(name => ['08_ops.sql', '09_approval_hardening.sql', '10_security_hardening.sql', '11_contracts_additive_guard.sql', '12_work_shifts_rls.sql', '13_approval_rpcs_additive.sql', '14_appr_flows_read_policy_guard.sql'].includes(name))
   .sort();
 
 const quarantined = new Set(['08_ops.sql', '09_approval_hardening.sql']);
@@ -36,6 +36,14 @@ for (const file of files) {
     file + ' violates additive-only policy: ' + violations.map(x => x.toString()).join(', '));
   console.log('PASS (additive-only static scan): ' + file);
 }
+
+const approvalReadGuard = fs.readFileSync('14_appr_flows_read_policy_guard.sql', 'utf8');
+assert.match(approvalReadGuard, /alter\\s+policy\\s+appr_flows_read\\s+on\\s+public\\.appr_flows\\s+using/i,
+  'Approval read guard must update only the existing SELECT policy');
+assert.match(approvalReadGuard, /case[\\s\\S]*?jsonb_typeof\\(steps\\)[\\s\\S]*?jsonb_array_elements\\(steps\\)[\\s\\S]*?else\\s+false/i,
+  'Approval read guard must expand steps only when it is a JSON array');
+assert.doesNotMatch(approvalReadGuard, /drop\\s+policy|create\\s+or\\s+replace|delete\\s+from|truncate/i,
+  'Approval read guard must not drop/replace policy objects or mutate rows');
 
 const contractsGuard = fs.readFileSync('11_contracts_additive_guard.sql', 'utf8');
 assert.match(contractsGuard, /create\s+policy\s+contracts_deny_anon_20261222[\s\S]*?as\s+restrictive[\s\S]*?for\s+all[\s\S]*?to\s+anon[\s\S]*?using\s*\(false\)[\s\S]*?with\s+check\s*\(false\)/i,
