@@ -9,7 +9,7 @@ const normalized = sql.replace(/--.*$/gm, '').replace(/\s+/g, ' ').toLowerCase()
 
 assert.match(normalized, /begin;[\s\S]*alter policy appr_flows_read on public\.appr_flows using \(/);
 assert.match(normalized, /case when pg_catalog\.jsonb_typeof\(steps\) = 'array'/);
-assert.match(normalized, /then exists \( select \* from pg_catalog\.jsonb_array_elements\(steps\)/);
+assert.ok(normalized.includes('then exists ( select 1 from pg_catalog.jsonb_array_elements(steps)'), 'Approval read guard must use a guarded EXISTS lookup');
 assert.match(normalized, /else false end/);
 assert.match(normalized, /public\.hx_is_hr\(\)/);
 assert.match(normalized, /requester = auth\.uid\(\)/);
