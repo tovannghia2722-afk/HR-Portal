@@ -424,7 +424,7 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 - Đã xác minh cấu trúc frontend hiện dùng server RPC cho submit và decision, không còn `HXD.save('appr_flows', ...)` ở luồng gửi/duyệt.
 - GitHub Actions runs `50868534074` (push) và `50868543968` (pull_request) thành công; cả parse JavaScript inline và contract checks đều pass cho migration phê duyệt. Migration `10_security_hardening.sql` mới được bổ sung sau đó và đang chờ CI.
 - Kiểm tra CI hiện là static contract check. Chưa có PostgreSQL integration test hoặc kiểm thử trình duyệt tương tác thật.
-- Chưa chạy migration/DDL, chưa thay đổi dữ liệu production, chưa merge vào `main`.
+- Tại thời điểm ghi chú ban đầu, chưa chạy migration/DDL và PR chưa merge. Trạng thái mới nhất được đối chiếu tại mục 14: PR #1 đã merge; live catalog hiện có một số RPC/RESTRICTIVE policies và ACL guards tương ứng. Không có migration history ghi nhận; không suy đoán người triển khai.
 
 ### Điều kiện trước khi merge/triển khai
 1. Kết nối đúng Supabase project ref `mpbderzyyldygoqlgzxk` và xác minh trạng thái ACTIVE_HEALTHY.
