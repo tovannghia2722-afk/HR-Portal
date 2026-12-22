@@ -485,3 +485,6 @@ Nhánh làm việc: `hardening/approval-flow-2026-12-21`. Không sửa nhánh `m
 - `team_calendar()` không có quyền anon/PUBLIC, nhưng vẫn trả thông tin nghỉ của nhiều nhân viên cho authenticated users; cần đánh giá nguyên tắc tối thiểu hóa dữ liệu.
 - Supabase migration history trả về rỗng. Catalog chứng minh trạng thái hiện tại nhưng không xác định người thực hiện hoặc phương thức triển khai.
 - Lần đối chiếu này chỉ chạy truy vấn SELECT trên catalog/metadata và đếm số dòng bảng approval; không đọc hồ sơ nhân viên, không ghi dữ liệu, không thay đổi schema/ACL.
+
+
+- `submit_application(...)` is a public SECURITY DEFINER recruitment RPC with anon EXECUTE. It checks a 16-character form_key in RLS-protected `app_settings`; the secret value was not read. No rate limit/CAPTCHA is visible in its function body and no callsite exists in `index.html`. Confirm the external form before changing anon access; add abuse protection if it remains public.
