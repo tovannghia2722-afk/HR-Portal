@@ -9,18 +9,18 @@ The current public schema contains 27 SECURITY DEFINER functions in the catalog 
 Two findings require priority review:
 
 1. **Potential signup role escalation:** `public.handle_new_user()` is a SECURITY DEFINER trigger function on `auth.users`. It inserts a new profile using `COALESCE(NEW.raw_user_meta_data->>'role', 'nv')`. User metadata is user-controlled and must never be trusted for authorization. A user who can create an Auth account and set metadata may attempt to self-provision an HR/admin role. The frontend inspected in this branch uses password sign-in and does not contain a public sign-up form, but that does not prove the Auth endpoint is disabled or that users cannot call it directly. Confirm Auth signup settings and test a fresh account with forged role metadata in an approved non-production project. Do not patch by replacing the existing function without explicit approval; design an additive guard or trusted provisioning flow first.
-2. **Potential leave-calendar overexposure:** `public.team_calendar()` is SECURITY DEFINER, has execute ACL for PUBLIC/anon/authenticated in the catalog snapshot, and returns names, leave dates and statuses across users. The frontend explicitly calls this RPC during load. Revoke anon access only after confirming intended anonymous behavior; authenticated access may be required by the current calendar UI. Assess whether all authenticated employees should see all leave types/statuses or whether sensitive leave categories need redaction/scoping.
+2. **Authenticated leave-calendar visibility:** `public.team_calendar()` is SECURITY DEFINER and returns employee names, leave dates and statuses across users. The latest live ACL is `postgres`, `authenticated`, and `service_role` only; it is **not executable by PUBLIC or anon**. The frontend calls this RPC, so preserve authenticated access while reviewing whether all authenticated employees need the full returned leave detail and whether sensitive leave categories should be redacted or scoped.
 
 ## Catalog findings
 
 - 27 SECURITY DEFINER functions were returned in the public schema snapshot.
 - Default PUBLIC execute is visible in ACLs for numerous functions; PUBLIC inheritance includes anon and authenticated unless separately revoked.
-- Several trigger-only functions still have PUBLIC/anon EXECUTE in the current database snapshot: `audit_leaves()`, `check_leave_quota()`, `handle_new_user()`, `hr_sync_employee_code_registry()`, plus trigger functions previously targeted by migration 10. Trigger invocation does not require client EXECUTE privileges, but do not revoke until every direct RPC, policy, and integration dependency is checked.
-- `update_user_role(uuid,text)` has no authorization check in its function body and was already targeted for revoke in draft migration 10. Current catalog snapshot still shows PUBLIC/anon/authenticated EXECUTE because migration 10 has not been applied.
-- `maintenance_reset(text[])` is SECURITY DEFINER and performs DELETE operations against an allowlist after checking `profiles.id=auth.uid()` and role `hr`. It is currently callable by anon at the ACL layer but its body should reject unauthenticated calls. Migration 10 proposes revoking PUBLIC/anon while retaining authenticated access for the existing HR UI. Test that UI and function authorization before deployment.
+- The latest live ACL snapshot shows confirmed trigger-only functions (`audit_leaves()`, `audit_profiles()`, `audit_salaries()`, `check_leave_quota()`, `handle_new_user()`, `hr_sync_employee_code_registry()`, `log_candidate_change()`, `log_leave_change()`, `notify_hr_leave()`, `notify_hr_new_leave()`, and `prevent_self_role_escalation()`) executable only by `postgres` and `service_role`; client roles no longer have direct EXECUTE. Their triggers remain present. Continue testing trigger paths after this ACL state.
+- `update_user_role(uuid,text)` has no authorization check in its function body, but the latest live ACL is restricted to `postgres` and `service_role`; it is no longer executable by `PUBLIC`, `anon`, or `authenticated`. Keep it server-only or replace it with a separately authorized administrative RPC if a future feature requires client access.
+- `maintenance_reset(text[])` is SECURITY DEFINER and performs DELETE operations against an allowlist after checking `profiles.id=auth.uid()` and role `hr`. The latest live ACL is `postgres`, `authenticated`, and `service_role` only; `PUBLIC` and `anon` no longer have EXECUTE. Preserve the authenticated HR UI dependency and still test the UI plus role check in a non-production environment.
 - `submit_application(...)` is callable by anon and appears to be a public recruitment intake endpoint guarded by a form key in `app_settings`. Review key entropy, rotation, rate limiting, validation, abuse controls and whether candidate updates can be overwritten by repeated submissions.
 - `hr_is_manager_of(uuid)`, `hr_portal_is_hr()`, `hrx_is_hr()`, `hrx_is_mgr()`, `hrx_role()`, `hx_is_hr()`, `is_mgr()` are boolean/role helper functions. Some are likely called by RLS or frontend policies; do not revoke blindly. Pinning search_path and reviewing their exact callers is still required.
-- `hr_sync_employee_code_registry()` is attached to an AFTER INSERT/UPDATE trigger on `profiles`; `audit_leaves()` and `check_leave_quota()` are attached to leave triggers. These are trigger entry points, not intended client RPCs.
+- `hr_sync_employee_code_registry()` is attached to an AFTER INSERT/UPDATE trigger on `profiles`; `audit_leaves()` and `check_leave_quota()` are attached to leave triggers. These are trigger entry points, not intended client RPCs. Their current ACLs deny direct client execution while retaining trigger ownership/service-role execution.
 - `handle_new_user()` is attached to `auth.users` via `on_auth_user_created`. It has no pinned search_path and reads the untrusted `raw_user_meta_data.role` field.
 
 ## Trigger dependency snapshot
@@ -67,3 +67,19 @@ Public-table trigger dependencies include:
 - Trigger invocation is distinct from direct RPC execution; validate all relevant INSERT/UPDATE trigger paths in non-production after the ACL change.
 - Revoking direct EXECUTE on `handle_new_user()` does **not** resolve the separate trust flaw: the function still copies user-controlled `raw_user_meta_data.role` into the profile. Signup configuration and least-privilege provisioning require a separate fix.
 - The revokes remain unexecuted. No production ACL or trigger was changed.
+
+
+## Live catalog reconciliation — 2026-12-22
+
+A subsequent read-only reconciliation of Supabase project `mpbderzyyldygoqlgzxk` (PostgreSQL 17.12, ACTIVE_HEALTHY) corrected stale statements in the initial snapshot:
+
+- `team_calendar()` is executable by `authenticated` and `service_role`, not `PUBLIC` or `anon`. It still returns cross-employee leave dates/statuses and uses `search_path=public`; assess authenticated data minimization separately.
+- Trigger-only function ACLs currently show only `postgres` and `service_role`; `update_user_role(uuid,text)` is also restricted to those roles.
+- `maintenance_reset(text[])` is executable by `authenticated` and `service_role`, not `PUBLIC` or `anon`.
+- `handle_new_user()` is no longer directly callable by client roles, but its trigger body still trusts `NEW.raw_user_meta_data->>'role'` and has no pinned `search_path`. This remains a separate potential signup privilege-escalation risk if public signup is enabled. Do not replace the function until the owner approves the provisioning design and a non-production signup test is available.
+- The live database contains `hx_approval_submit(text,text,numeric,text)` and `hx_approval_decide(bigint,boolean,text)`, both SECURITY DEFINER with empty search_path and authenticated/service_role EXECUTE only. Restrictive HR-only INSERT/UPDATE policies are also present on `appr_flows`; see `APPROVAL_RPC_ADDITIVE_REVIEW.md` for remaining caveats.
+- Restrictive anon-deny and authenticated owner-read/HR-write policies are present on `contracts`; the old permissive policies remain but are constrained by restrictive policies.
+- `work_shifts` now has authenticated read and HR/Admin management policies. The eight tables with RLS enabled and zero policies are `app_settings`, `hr_code_counters`, `password_otps`, `ws_cleanup_log`, `ws_comments`, `ws_events`, `ws_members`, and `ws_notifs`.
+- Supabase migration history returned no recorded migrations. The live catalog proves the current object state, but does not establish which deployment path or operator applied it.
+
+No writes were performed during this reconciliation. No employee rows or personal record values were read.
