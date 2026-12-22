@@ -9,6 +9,8 @@ assert.match(audit, /raw_user_meta_data->>'role'/i, 'Audit must record the untru
 assert.match(audit, /team_calendar\(\)/i, 'Audit must record the cross-employee leave calendar RPC');
 assert.match(audit, /non-production/i, 'Audit must require non-production validation');
 assert.match(inventory, /27 SECURITY DEFINER functions/i, 'Capability inventory must retain the latest catalog audit');
-assert.doesNotMatch(sql10, /revoke\s+all\s+on\s+function\s+public\.handle_new_user/i,
-  'Do not blindly revoke auth trigger function before dependency and signup tests');
+assert.match(sql10, /revoke\s+all\s+on\s+function\s+public\.handle_new_user\(\)\s+from\s+public,\s*anon,\s*authenticated/i,
+  'The confirmed auth.users trigger function must not remain directly callable by client roles');
+assert.match(audit, /handle_new_user[\s\S]*?raw_user_meta_data/i,
+  'The audit must preserve the separate untrusted signup metadata risk');
 console.log('Security Definer audit contract passed; high-risk findings remain documented and unmodified pending tests.');
