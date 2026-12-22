@@ -9,7 +9,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 
 const files = fs.readdirSync(process.cwd())
-  .filter(name => ['08_ops.sql', '09_approval_hardening.sql', '10_security_hardening.sql', '11_contracts_additive_guard.sql'].includes(name))
+  .filter(name => ['08_ops.sql', '09_approval_hardening.sql', '10_security_hardening.sql', '11_contracts_additive_guard.sql', '12_work_shifts_rls.sql'].includes(name))
   .sort();
 
 const quarantined = new Set(['08_ops.sql', '09_approval_hardening.sql']);
