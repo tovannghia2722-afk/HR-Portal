@@ -83,3 +83,17 @@ A subsequent read-only reconciliation of Supabase project `mpbderzyyldygoqlgzxk`
 - Supabase migration history returned no recorded migrations. The live catalog proves the current object state, but does not establish which deployment path or operator applied it.
 
 No writes were performed during this reconciliation. No employee rows or personal record values were read.
+
+
+## Public RPC review — `submit_application`
+
+The live catalog contains `public.submit_application(text,text,text,text,text,text,jsonb)`:
+
+- SECURITY DEFINER, owner `postgres`, search_path `public`.
+- EXECUTE is available to `anon`, `authenticated`, and `service_role`; this appears intentional for a public recruitment application form.
+- The function checks a `form_key` in `public.app_settings` before inserting/updating a candidate. The key exists; only its length (16 characters) was inspected, never its value.
+- `app_settings` has RLS enabled and no policies, so the public client cannot read the key directly through ordinary PostgREST access.
+- The function body has no visible rate-limit or CAPTCHA check. It can update a non-hired candidate row matched by email if a caller has the key.
+- The current `index.html` repository source does not call this RPC. An external form or integration may use it; that consumer has not been identified.
+
+Do not revoke anon EXECUTE until the owner confirms whether the public recruitment form is active. Before keeping it public, validate that the key is cryptographically random, add rate limiting/CAPTCHA at the public edge, and test duplicate-email behavior. No key value or candidate row data was read.
