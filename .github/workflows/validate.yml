@@ -36,3 +36,5 @@ jobs:
         run: node scripts/check-company-profile-compat.cjs
       - name: Check contract RLS command scope
         run: node scripts/check-contract-rls.cjs
+      - name: Check work-shifts RLS contract
+        run: node scripts/check-work-shifts-rls.cjs
