@@ -38,3 +38,5 @@ jobs:
         run: node scripts/check-contract-rls.cjs
       - name: Check work-shifts RLS contract
         run: node scripts/check-work-shifts-rls.cjs
+      - name: Check approval RPC additive contract
+        run: node scripts/check-approval-rpcs-additive.cjs
