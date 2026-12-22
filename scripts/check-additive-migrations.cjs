@@ -38,11 +38,16 @@ for (const file of files) {
 }
 
 const approvalReadGuard = fs.readFileSync('14_appr_flows_read_policy_guard.sql', 'utf8');
-assert.match(approvalReadGuard, /alter\\s+policy\\s+appr_flows_read\\s+on\\s+public\\.appr_flows\\s+using/i,
+const approvalReadNormalized = approvalReadGuard.replace(/--.*$/gm, '').replace(/\\s+/g, ' ').toLowerCase();
+assert.match(approvalReadNormalized, /alter policy appr_flows_read on public\\.appr_flows using/,
   'Approval read guard must update only the existing SELECT policy');
-assert.match(approvalReadGuard, /case[\\s\\S]*?jsonb_typeof\\(steps\\)[\\s\\S]*?jsonb_array_elements\\(steps\\)[\\s\\S]*?else\\s+false/i,
+assert.match(approvalReadNormalized, /case when pg_catalog\\.jsonb_typeof\\(steps\\) = 'array'/,
   'Approval read guard must expand steps only when it is a JSON array');
-assert.doesNotMatch(approvalReadGuard, /drop\\s+policy|create\\s+or\\s+replace|delete\\s+from|truncate/i,
+assert.match(approvalReadNormalized, /then exists \\( select 1 from pg_catalog\\.jsonb_array_elements\\(steps\\)/,
+  'Approval read guard must use a guarded EXISTS lookup');
+assert.match(approvalReadNormalized, /else false end/,
+  'Malformed steps values must deny approver visibility rather than raise an exception');
+assert.doesNotMatch(approvalReadNormalized, /drop policy|create or replace|delete from|truncate/,
   'Approval read guard must not drop/replace policy objects or mutate rows');
 
 const contractsGuard = fs.readFileSync('11_contracts_additive_guard.sql', 'utf8');
