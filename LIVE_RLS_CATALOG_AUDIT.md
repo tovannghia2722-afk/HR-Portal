@@ -75,3 +75,8 @@ The live catalog confirms `public.update_user_role(uuid,text)` is SECURITY DEFIN
 - Trigger-only ACLs and the legacy role RPC are restricted to postgres/service_role; maintenance reset and team calendar remain authenticated/service_role only. The enabled `trg_force_signup_role` trigger appears to neutralize user-supplied signup roles by forcing `nv` outside HR-authenticated inserts.
 - The latest Security Issues snapshot is a point-in-time advisory result. Migration history returned no recorded migrations; catalog state does not identify who applied a change or by which route.
 - No writes were performed during this reconciliation; no employee records or personal values were read.
+
+
+## Public recruitment RPC note — 2026-12-22
+
+`submit_application(...)` is a SECURITY DEFINER RPC executable by anon/authenticated/service_role. It checks a `form_key` stored in `app_settings` (RLS enabled, zero policies), then inserts or updates candidates by email. The key exists and is 16 characters long; its value was not read. The function body contains no visible rate-limit/CAPTCHA check, and the current `index.html` does not call it. Confirm the external consumer and key entropy before deciding whether anon access should remain. Do not revoke blindly because it may back a public recruitment form.
