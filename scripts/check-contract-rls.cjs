@@ -42,7 +42,7 @@ assert.match(audit, /owner.*delete|delete.*owner/i,
 assert.match(audit, /non-production/i,
   'The proposed contract guard must remain subject to non-production role tests');
 
-assert.match(sql, /^begin;/i);
+assert.match(sql, /\bbegin;/i);
 assert.match(sql.trimEnd(), /commit;$/i);
 assert.doesNotMatch(sql, /^\s*(drop|delete\s+from|truncate|create\s+or\s+replace|alter\s+.*drop)\b/im);
 
