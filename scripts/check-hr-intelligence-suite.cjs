@@ -2,8 +2,10 @@
 'use strict';
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
+const vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8');
 const js=fs.readFileSync('hr-intelligence-suite.js','utf8');
+new vm.Script(js,{filename:'hr-intelligence-suite.js'});
 assert.match(html,/<meta name="hr-build" content="2026-12-24\.6">/);
 assert.match(html,/window\.HR_BUILD=['"]2026-12-24\.6['"]/);
 assert.match(html,/\["aiCommand","Trung tâm điều hành HR","HR command center"\]/);
