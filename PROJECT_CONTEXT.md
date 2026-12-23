@@ -1,6 +1,6 @@
 # HR PORTAL — TÓM TẮT DỰ ÁN CHO AI (đọc file này trước, đừng đọc lại toàn bộ index.html)
 
-> Bản build hiện tại: `2026-12-23.2` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
+> Bản build hiện tại: `2026-12-23.3` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
 
 ## 9. TIÊU CHUẨN SẢN PHẨM & KỸ THUẬT BẮT BUỘC (AI PHẢI ĐỌC TRƯỚC KHI SỬA)
 
@@ -569,3 +569,17 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - Thẻ nhắc trên trang chủ cho HR khi quá hạn (mặc định 7 ngày; chọn 7/14/30/tắt ở trang `hxBackup`); "Nhắc sau" hoãn 1 ngày. Khóa localStorage: `hx_backup_ts`, `hx_backup_every`, `hx_backup_snooze`; theo từng trình duyệt.
 - Không tự tải file (tránh để dữ liệu lương trên máy ngoài ý muốn). Không đổi DB. Đã thử bằng Chromium + Supabase giả.
 - Còn lại: xác thực 2 lớp (Supabase MFA TOTP, cần thử trên project thật trước khi đưa lên vì lỗi sẽ khóa đăng nhập), chấm công QR (cần đổi DB).
+
+## 2026-12-23.3 (Claude) — 2 lớp, tự đăng xuất, chấm công QR
+- 2 lớp (Supabase TOTP): bật ở trang Hồ sơ; cổng `mfaGate` trong `load()` chỉ hỏi tài khoản đã bật. Mất điện thoại: xóa dòng trong `auth.mfa_factors` của user đó.
+- Tự đăng xuất khi không thao tác: mặc định 60 phút, chọn ở trang Hồ sơ (`hx_idle_min`).
+- Chấm công QR: route `hxQr` (HR); cần chạy `18_qr_checkin.sql` (CHƯA CHẠY). QR không thay nút Check-in cũ, nên chưa bắt buộc có mặt tại chỗ; mã có thể bị chụp gửi người khác trong 1–2 phút.
+- `19_mfa_enforce.sql` (CHƯA CHẠY): bắt mã 2 lớp tại database. Khôi phục mật khẩu của tài khoản bật 2 lớp sẽ hỏi mã trước.
+- Đã thử: SQL 18/19 trên PGlite với bảng giả; giao diện trên Chromium với Supabase giả. CHƯA thử trên Supabase thật.
+
+## LỘ TRÌNH "HR TOÀN DIỆN" (ưu tiên từ trên xuống)
+1. Chủ dự án: tắt tự đăng ký nếu không cần; thử 2 lớp bằng một tài khoản; chạy SQL 18 rồi 19; đối chiếu lại RLS trên database thật.
+2. Môi trường thử riêng (project Supabase thứ hai) để kiểm thử quyền theo vai trò.
+3. Khôi phục từ bản sao lưu đầy đủ (hiện `hxBackup` chỉ tải về).
+4. Bắt buộc chấm công tại chỗ (chỉ cho ghi công qua RPC QR/GPS) — cần quyết định nghiệp vụ.
+5. Tích hợp ngân hàng/BHXH/thuế, chữ ký số hợp pháp: cần dịch vụ bên ngoài, thường có phí.

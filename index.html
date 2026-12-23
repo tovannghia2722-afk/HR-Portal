@@ -12,7 +12,7 @@
      ║                                   công thức), "hx-law", "hx-payroll" ║
      ║  6/6 CÔNG VIỆC · OKR · LƯU TRỮ   : "hx-work","hx-extra","hx-extra2","hx-wire"║
      ╚══════════════════════════════════════════════════════════════════╝ -->
-<meta name="hr-build" content="2026-12-23.2">
+<meta name="hr-build" content="2026-12-23.3">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
@@ -1412,8 +1412,17 @@ const employeeCode=(id)=>{const e=P.find(x=>String(x.id)===String(id));return e&
 const userLink=(id,extra="")=>{const e=em(id),code=employeeCode(id);return `<a href="#/emp?user=${id}" onclick="event.preventDefault();go('emp',{user:'${id}'})" style="color:var(--ac);font-weight:600;display:inline-flex;flex-direction:column;line-height:1.35">${esc(e.name)}${extra}<small style="font-size:10px;font-weight:600;color:var(--mu);letter-spacing:.02em">${esc(code)}</small></a>`};
 const dayLink=(d)=>`<a href="#/att" onclick="event.preventDefault();go('att')" style="color:var(--ac)">${d}</a>`;
 
+/* ── Xác thực 2 lớp (chỉ hỏi tài khoản đã bật) ── */
+let MFA_WAIT=null;
+function mfaView(msg){const A_=document.getElementById("app"),en=LANG=="en";A_.innerHTML=`<div class="rcv"><form class="rcv-card" onsubmit="mfaSubmit(event)"><span class="rcv-ic"><i class="ti ti-shield-lock"></i></span><h2>${en?"Two-step verification":"Xác thực 2 lớp"}</h2><p class="rcv-sub">${en?"Enter the 6-digit code from your authenticator app":"Nhập mã 6 số trong ứng dụng xác thực"}</p><input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="text-align:center;font-size:24px;letter-spacing:.3em;width:100%"><p class="er" style="min-height:18px">${msg||""}</p><button class="p" style="width:100%">${en?"Verify":"Xác nhận"}</button><p><button type="button" onclick="logout()">${en?"Sign out":"Đăng xuất"}</button></p></form></div>`;const i=document.getElementById("mfa-code");if(i)i.focus()}
+async function mfaGate(u){const f=(u.factors||[]).find(x=>x.status==="verified");if(!f){MFA_WAIT=null;return true}
+ const r=await sb.auth.mfa.getAuthenticatorAssuranceLevel();if(!r.error&&r.data.currentLevel==="aal2"){MFA_WAIT=null;return true}
+ MFA_WAIT=f.id;ME=null;mfaView();return false}
+async function mfaSubmit(ev){ev.preventDefault();const code=document.getElementById("mfa-code").value.trim();if(!/^\d{6}$/.test(code))return mfaView(LANG=="en"?"Enter 6 digits":"Nhập đủ 6 chữ số");
+ const r=await sb.auth.mfa.challengeAndVerify({factorId:MFA_WAIT,code});if(r.error)return mfaView(LANG=="en"?"Wrong or expired code":"Mã sai hoặc đã hết hạn");MFA_WAIT=null;await load()}
 async function load(){
-  const u=(await sb.auth.getUser()).data.user;if(!u){ME=null;return draw()}
+  const u=(await sb.auth.getUser()).data.user;if(!u){ME=null;MFA_WAIT=null;return draw()}
+  if(!(await mfaGate(u)))return;
   const r=await Promise.all([sb.from("profiles").select("*").order("name"),sb.from("leaves").select("*").order("id",{ascending:false}),sb.rpc("team_calendar"),sb.from("announcements").select("*").order("id",{ascending:false}),sb.from("salaries").select("*"),sb.from("holidays").select("*").order("day"),sb.from("attendance").select("*").order("day",{ascending:false}),sb.from("payroll_runs").select("*"),sb.from("payroll_adj").select("*"),sb.from("audit_log").select("*").order("id",{ascending:false}).limit(50),sb.from("notifications").select("*").eq("user_id",u.id).order("id",{ascending:false}).limit(20),...["contracts","candidates","tasks","assets","reviews"].map(tb=>sb.from(tb).select("*").order("id",{ascending:false})),...["interviews","work_shifts","overtime_records","salary_advances","kpi_bonuses","leave_carryovers","training_courses","onboarding_tasks","contract_addenda","shift_assignments","recruitment_requests","candidate_offers","employee_history","employee_documents","offboarding_tasks","contract_files","attendance_adjustments","shift_swap_requests","timesheet_periods","leave_types","leave_balances","salary_components","payroll_items","insurance_cases","tax_dependents","performance_cycles","training_enrollments","asset_history","departments","approval_requests","employee_surveys","hr_audit_log","payroll_rules","employee_code_settings","survey_responses","contract_templates","hr_documents"].map(tb=>sb.from(tb).select("*").order("id",{ascending:false}))]);
   const er=r.find(x=>x.error);if(er)MSG=t("err_load")+": "+er.error.message;
   [P,L,C,A,SL,HD,AT,RUN,ADJ,AU,NTF]=r.slice(0,11).map(x=>x.data||[]);
@@ -1441,6 +1450,7 @@ function bindTopbarScroll(){
 }
 
 function draw0(){
+  if(MFA_WAIT){if(!document.getElementById("mfa-code"))mfaView();return}
   const A_=document.getElementById("app");
   if(RECOV){A_.innerHTML=`<div class="rcv"><div class="rcv-card"><span class="rcv-ic"><i class="ti ti-shield-lock"></i></span><h2>${t("set_new_pw")}</h2><p class="rcv-sub">${LANG=="en"?"Email verified. Choose a new password for your account.":"Email đã được xác minh. Hãy chọn mật khẩu mới cho tài khoản của bạn."}</p><div class="nf"><i class="ti ti-lock"></i><input id="np" type="password" placeholder="${t("new_pw")}" autocomplete="new-password" oninput="rcvCheck()"><button type="button" class="eye" onclick="rcvEye()"><i class="ti ti-eye-off"></i></button></div><div class="nf"><i class="ti ti-lock-check"></i><input id="np2" type="password" placeholder="${t("repeat_pw")}" autocomplete="new-password" oninput="rcvCheck()" onkeydown="if(event.key==='Enter')setPw()"></div><div class="rcv-meter" id="rcvm"><i></i><i></i><i></i><i></i></div><p class="rcv-hint" id="rcvh">${t("pw_rule")}</p><p class="no">${esc(MSG)}</p><button class="nm-btn" onclick="setPw()">${t("save_pw")}</button><a href="#" class="rcv-back" onclick="rcvCancel();return false">${LANG=="en"?"Back to sign in":"Quay lại đăng nhập"}</a></div></div>`;return}
   if(!ME){A_.innerHTML=`<div class="lgx" data-p="A"><div class="orbw" id="orb" data-m="idle">${ORBS()}</div><div class="lgx-art"><div class="rings"><i></i><i></i><i></i><b class="pnr r1"><span class="ti ti-users"></span></b><b class="pnr r2"><span class="ti ti-calendar-event"></span></b><b class="pnr r3"><span class="ti ti-cash"></span></b></div><div class="oslot" id="orbA"></div><div class="orbcap" id="orbcap">Xin chào! Chào mừng bạn trở lại 👋</div><div class="pn pn1"><span class="pnd"></span>Hệ thống đang hoạt động</div><div class="pn pn2">${LWK()}</div><div class="pn pn3"><small>Tỷ lệ đi làm tháng này</small><b>96,4%</b><svg width="170" height="38" viewBox="0 0 170 38"><path class="ln" d="M2 30 C28 28 38 12 66 18 S112 6 138 12 S160 4 168 5" fill="none" stroke="#30b14b" stroke-width="3" stroke-linecap="round"/></svg></div><div class="pn pn4"><small>Đơn nghỉ phép</small><div class="pnav"><i style="background:#0a84ff">A</i><i style="background:#5e5ce6">B</i><i style="background:#19a7a0">C</i><i style="background:#ff9500">D</i><em>+8</em></div><b class="s">3 chờ duyệt</b></div><div class="pn pn5"><small>Bảng lương T${new Date().getMonth()+1}</small><div class="pnpg"><i></i></div><b class="s ok">Sẵn sàng</b></div><div class="pn pn6"><span class="ti ti-bolt"></span> Duyệt đơn chỉ 1 chạm</div><div class="art-tx"><h3>Quản lý nhân sự gọn gàng, trong một nơi.</h3><p>Chấm công, nghỉ phép, bảng lương và hồ sơ nhân viên.</p></div></div><div class="lgx-form"><div class="nm-card"><span class="pill" id="orbtx">Xin chào! Chào mừng bạn trở lại 👋</span><div class="oslot b" id="orbB"></div><h2>${t("login_title")}</h2><p class="sub">${t("login_sub")}</p><div class="nf"><i class="ti ti-mail"></i><input id="le" type="email" placeholder="${t("email")}" autocomplete="username" value="${esc(lrem())}" onkeydown="if(event.key==='Enter')document.getElementById('lp').focus()"></div><div class="nf"><i class="ti ti-lock"></i><input id="lp" type="password" placeholder="${t("password")}" autocomplete="current-password" onkeydown="if(event.key==='Enter')lgGo()"><button type="button" class="eye" id="lpe" onclick="pwTog()"><i class="ti ti-eye-off"></i></button></div><div class="nm-row"><label class="nm-rm"><input type="checkbox" id="lrm" ${lrem()?"checked":""}>Ghi nhớ đăng nhập</label><a href="#" onclick="forgot();return false">${t("forgot")}</a></div><p class="no">${esc(MSG)}</p><button class="nm-btn" id="lgb" onclick="lgGo()">${t("login_btn")} <i class="ti ti-arrow-right"></i></button><div class="nm-sg"><span>Chưa có tài khoản? <b>Liên hệ HR</b></span></div><p class="nm-hint">${LANG=="en"?"First time signing in? Choose Forgot password to get an OTP and set your own password.":"Lần đầu đăng nhập? Chọn Quên mật khẩu để nhận mã OTP và tự đặt mật khẩu."}</p><p class="nm-lang"><a href="#" onclick="setLang(LANG=='en'?'vi':'en');return false">${LANG=="en"?"Tiếng Việt":"English"}</a></p></div></div></div>`;return}
@@ -1513,14 +1523,28 @@ const c=(DB.candidates||[]).find(x=>[x.name,x.email,x.phone,x.source].some(v=>St
 const l=L.find(x=>[x.name,x.type,x.reason,x.status,x.from_date,x.to_date].some(v=>String(v||"").toLowerCase().includes(q)));if(l)return go("leave",{status:l.status});
 const ct=(DB.contracts||[]).find(x=>[x.type,x.note,x.start_date,x.end_date].some(v=>String(v||"").toLowerCase().includes(q)));if(ct)return go("ct");}const rmap={"tình huống":"cases",case:"cases",bhxh:"cases",c12:"cases",home:"home",lương:"pay",payroll:"pay",nghỉ:"leave",leave:"leave",lịch:"cal",calendar:"cal",chấm:"att",attendance:"att",nhân:"emp",staff:"emp",báo:"rp",report:"rp",cài:"set",settings:"set"};const r=Object.entries(rmap).find(([k])=>q.includes(k));if(r)return go(r[1]);go("home")}
 async function login(){MSG="";const r=await sb.auth.signInWithPassword({email:v("le").toLowerCase(),password:v("lp")});if(r.error){MSG=t("wrong_login")+" ("+r.error.message+")";return draw()}await load()}
-async function logout(){await sb.auth.signOut();ME=null;T="home";MSG="";location.hash="";draw()}
+async function logout(){await sb.auth.signOut();MFA_WAIT=null;ME=null;T="home";MSG="";location.hash="";draw()}
 function setLang(l){LANG=l;try{localStorage.setItem("hrlang",l)}catch(e){}document.documentElement.lang=l;if(l!="en")trBack();draw()}
 
 
 function LWK(){const d=new Date(),n=d.getDay(),w=LANG=="en"?["Su","Mo","Tu","We","Th","Fr","Sa"]:["CN","T2","T3","T4","T5","T6","T7"];return [-2,-1,0,1,2].map(k=>{const x=new Date(d);x.setDate(d.getDate()+k);return `<span class="${k?"":"on"}">${w[x.getDay()]}<b>${x.getDate()}</b></span>`}).join("")}
 function L10(x){x=String(x);if(LANG!="en")return x;if(!_trre)trBuild();return trStr(x)}
 function fitLbl(x,px){x=L10(x);const n=Math.max(3,Math.floor(px/6.2));return x.length>n?x.slice(0,n-1)+"…":x}
-const VI_EN=`Đến lúc sao lưu dữ liệu=>Time to back up your data
+const VI_EN=`Xác thực 2 lớp=>Two-step verification
+Đang bật=>On
+Tắt xác thực 2 lớp=>Turn off two-step verification
+Bật xác thực 2 lớp=>Turn on two-step verification
+Thêm mã 6 số từ điện thoại khi đăng nhập, để mật khẩu bị lộ vẫn không vào được.=>Require a 6-digit phone code at sign-in, so a leaked password is not enough.
+Mỗi lần đăng nhập cần thêm mã 6 số. Mất điện thoại: nhờ quản trị viên gỡ trong Supabase.=>Each sign-in needs a 6-digit code. Lost your phone: ask the admin to remove it in Supabase.
+Tự đăng xuất=>Auto sign-out
+Khi không thao tác trên máy này trong:=>When this device is idle for:
+15 phút=>15 minutes
+30 phút=>30 minutes
+60 phút=>60 minutes
+Không tự đăng xuất=>Never
+Chiếu mã này tại cửa ra vào. Nhân viên dùng camera điện thoại quét, đăng nhập (nếu chưa) là được chấm công vào.=>Show this code at the entrance. Staff scan it with their phone camera and sign in to check in.
+Đổi mã sau=>New code in
+Đến lúc sao lưu dữ liệu=>Time to back up your data
 Lần sao lưu gần nhất: =>Last backup: 
 Máy này chưa sao lưu lần nào=>No backup made on this device yet
 Sao lưu ngay=>Back up now
@@ -2603,7 +2627,7 @@ function orbInit(){const o=gid("orb"),e=gid("le"),pw=gid("lp");if(!o||!e||!pw)re
  pw.addEventListener("focus",()=>{orbMove("B");orbSet(pw.type=="text"?"peek":"shy")});
  pw.addEventListener("blur",()=>{if(ORBM=="shy"||ORBM=="peek")orbSet(ok()?"happy":"look")});
  if(!window._orbL){window._orbL=1;addEventListener("resize",()=>orbPlace(false));document.addEventListener("mousemove",orbMouse,{passive:true});document.addEventListener("visibilitychange",()=>{if(!document.hidden)orbAuto()})}}
-{const _d0=draw0;draw0=function(){_d0();if(!ME&&!RECOV)orbInit()}}
+{const _d0=draw0;draw0=function(){_d0();if(!ME&&!RECOV&&!MFA_WAIT)orbInit()}}
 const dk={pal:["#0a84ff","#5e5ce6","#30b14b","#ff9500","#ff3b30","#19a7a0","#af52de","#c99400","#8e8e93","#e0457b"],
  f(n){n=+n||0;return n>=1e9?(n/1e9).toFixed(1).replace(".",",")+" tỷ":n>=1e6?(n/1e6).toFixed(n>=1e8?0:1).replace(".",",")+" tr":Number.isInteger(n)?n:n.toFixed(1)},
  nice(v){const p=Math.pow(10,Math.floor(Math.log10(v))),m=v/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p},
@@ -4664,7 +4688,7 @@ const GR=[
  {k:"ct",sec:1,ic:"ti-file-text",n:["Hợp đồng & văn bản","Contracts & docs"],r:[["docHub","Tạo hợp đồng & biểu mẫu","Create documents"],["docLib","Thư viện biểu mẫu","Form library"],["docStudio","Xưởng văn bản mẫu","Template studio"],["docReg","Sổ hợp đồng & biểu mẫu","Register"],["docHist","Lịch sử cấp phát","Issue history"],["docSign","Chữ ký & con dấu","Signatures & seal"],["ct","Hợp đồng","Contracts"],["addenda","Phụ lục","Addenda"],["contractFiles","Tệp hợp đồng","Files"],["contractTemplates","Mẫu hợp đồng (tự thiết lập)","Custom templates"],["hrDocuments","Quyết định & văn bản","Decisions"],["docGov","Biểu mẫu thuế & BHXH","Tax & SI forms"],["docPol","Quy chế nội bộ","Policies"],["archive","Lưu trữ & bảo mật hồ sơ","Records archive"],["ctFlow","Vòng đời hợp đồng","Contract lifecycle"],["hxSign","Ký điện tử","E-signing"],["hxScan","Quét lưu hồ sơ","Scan & file"],["hxConfirm","Xin giấy xác nhận","Confirmation letters"]]},
  {k:"hire",sec:1,ic:"ti-user-search",n:["Tuyển dụng","Recruitment"],r:[["recDash","Dashboard tuyển dụng","Dashboard"],["recPlan","Hoạch định nhân lực","Workforce plan"],["recJD","Mô tả công việc (JD)","Job descriptions"],["reqs","Yêu cầu tuyển dụng","Requisitions"],["recSources","Nguồn & chiến dịch","Sourcing"],["rc","Ứng viên","Candidates"],["recCriteria","Tiêu chí phỏng vấn","Criteria"],["interviews","Lịch phỏng vấn","Interviews"],["recScore","Thẻ điểm phỏng vấn","Scorecards"],["offers","Thư mời nhận việc","Offers"]],badge:()=>(DB.candidates||[]).filter(c=>stageIs(c,"rc_new")||(extraOf(c).form_at&&!stageIs(c,"rc_onboard")&&!stageIs(c,"rc_reject"))).length},
  {k:"onoff",sec:1,ic:"ti-list-check",n:["Nhận / nghỉ việc","On/offboarding"],r:[["tk","Nhiệm vụ","Tasks"],["onboarding","Checklist nhận việc","Onboarding"],["offboarding","Quy trình nghỉ việc","Offboarding"],["hxHand","Bàn giao công việc","Handover"]]},
- {k:"time",sec:2,ic:"ti-clock",n:["Chấm công & ca","Time & shifts"],r:[["att","Bảng chấm công","Timesheets"],["shifts","Ca làm việc","Shifts"],["shiftassign","Phân ca","Assignments"],["shiftSwaps","Đổi ca","Swaps"],["overtime","Tăng ca","Overtime"],["attAdjust","Điều chỉnh công","Adjustments"],["timeClose","Chốt kỳ công","Period close"],["attSum","Tổng hợp công & OT","Attendance & OT summary"],["hxGps","Chấm công GPS","GPS check-in"],["hxCme","Đào tạo liên tục","CME hours"],["hxHealth","Khám sức khỏe","Health checks"],["hxVacc","Tiêm chủng","Vaccinations"],["hxDuty","Lịch trực","Duty roster"],["hxMeal","Đăng ký suất ăn","Meals"]]},
+ {k:"time",sec:2,ic:"ti-clock",n:["Chấm công & ca","Time & shifts"],r:[["att","Bảng chấm công","Timesheets"],["shifts","Ca làm việc","Shifts"],["shiftassign","Phân ca","Assignments"],["shiftSwaps","Đổi ca","Swaps"],["overtime","Tăng ca","Overtime"],["attAdjust","Điều chỉnh công","Adjustments"],["timeClose","Chốt kỳ công","Period close"],["attSum","Tổng hợp công & OT","Attendance & OT summary"],["hxGps","Chấm công GPS","GPS check-in"],["hxQr","Chấm công QR","QR check-in"],["hxCme","Đào tạo liên tục","CME hours"],["hxHealth","Khám sức khỏe","Health checks"],["hxVacc","Tiêm chủng","Vaccinations"],["hxDuty","Lịch trực","Duty roster"],["hxMeal","Đăng ký suất ăn","Meals"]]},
  {k:"leave",sec:2,ic:"ti-plane-departure",n:["Nghỉ phép","Leave"],r:[["leave","Duyệt đơn","Requests"],["cal","Lịch nghỉ","Calendar"],["leaveTypes","Loại phép","Types"],["leaveBalances","Số dư phép","Balances"],["carryovers","Chuyển phép năm","Carryover"]],badge:()=>(L||[]).filter(l=>l.status=="Cho").length},
  {k:"pay",sec:2,ic:"ti-cash",n:["Lương & phúc lợi","Pay & benefits"],r:[["pay","Bảng lương tổng","Payroll"],["netcalc","Máy tính Gross ↔ Net","Gross ↔ Net calculator"],["grades","Thang bảng lương","Salary grades"],["varpay","Quy chế biến lương","Variable pay rules"],["salaryComponents","Cấu trúc lương","Components"],["payrollItems","Khoản phát sinh","Items"],["advances","Tạm ứng","Advances"],["bonuses","Thưởng KPI","KPI bonuses"],["payslip","Phiếu lương","Payslip"],["payInputs","Dữ liệu biến lương","Variable pay inputs"],["payExport","Chuyển khoản & hạch toán lương","Bank file & payroll journal"],["hxExp","Tạm ứng & công tác","Advances & travel"]]},
  {k:"ins",sec:2,ic:"ti-shield-heart",n:["Bảo hiểm","Insurance"],r:[["insDash","Tổng quan & báo cáo","Overview & reports"],["insurance","Hồ sơ tăng/giảm/điều chỉnh","Cases"],["siSick","Chế độ ốm đau","Sickness"],["siMat","Chế độ thai sản","Maternity"],["laborClass","Phân loại lao động","Labor classification"],["bhxhReport","Đối chiếu BHXH kỳ","SI period reconciliation"]]},
@@ -9474,7 +9498,7 @@ Object.assign(window.hx,{dvCopy:()=>{try{navigator.clipboard.writeText(GS);DV.ms
           else if(p){const w=document.createElement('div');w.className='tw-auto';p.insertBefore(w,t);w.appendChild(t)}}
         if(t.dataset.hxw)setTops(t)})};
     new MutationObserver(()=>{if(!q)q=requestAnimationFrame(fix)}).observe(document.body,{childList:true,subtree:true});fix()})();
-  window.HR_BUILD='2026-12-23.2';
+  window.HR_BUILD='2026-12-23.3';
 })();
 </script>
 <!-- [hx-records] Chức năng dùng chung mọi ngành: khối độc lập, cần 15_hospital_tools.sql -->
@@ -9738,6 +9762,55 @@ const _s=side;side=function(){const h=_s();if(hr()&&MODE==='mg')return h;return 
 })();
 </script>
 
+<script id="hx-security">
+/* ═══ BẢO MẬT TÀI KHOẢN (2 lớp · tự đăng xuất) & CHẤM CÔNG QR ═══ */
+(function(){
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const E=window.HXI.E;
+window.hx=window.hx||{};
+/* ── tự đăng xuất khi không thao tác ── */
+const mins=()=>{const v=LS('hx_idle_min');return v==null?60:+v};
+let last=+LS('hx_idle_at')||Date.now(),saved=0;
+const expired=()=>{const m=mins();return !!ME&&m>0&&Date.now()-Math.max(last,+LS('hx_idle_at')||0)>m*6e4};
+const out=async()=>{last=Date.now();LS('hx_idle_at',last);await logout();MSG='';alert('Đã tự đăng xuất vì không thao tác. Vui lòng đăng nhập lại.')};
+const touch=()=>{if(expired())return out();last=Date.now();if(last-saved>5000){saved=last;LS('hx_idle_at',last)}};
+['pointerdown','keydown','wheel','touchstart'].forEach(e=>addEventListener(e,touch,{passive:true,capture:true}));
+setInterval(()=>{if(expired())out()},15000);
+/* ── thẻ bảo mật ở trang Hồ sơ ── */
+let enroll=null;
+async function fill(msg){const box=document.getElementById('sec-mfa');if(!box||!sb.auth.mfa)return;
+ const r=await sb.auth.mfa.listFactors();if(r.error){box.innerHTML='<p class="mu">Chưa đọc được trạng thái xác thực 2 lớp.</p>';return}
+ const on=(r.data.totp||[]).find(f=>f.status==='verified');
+ box.innerHTML=(on?'<p><b class="ok">Đang bật</b></p><p class="mu">Mỗi lần đăng nhập cần thêm mã 6 số. Mất điện thoại: nhờ quản trị viên gỡ trong Supabase.</p><button onclick="hx.mfaOff(\''+on.id+'\')">Tắt xác thực 2 lớp</button>'
+  :enroll?'<p class="mu">1. Mở Google Authenticator (hoặc ứng dụng tương tự), quét mã này.</p><img alt="QR" src="'+E(enroll.qr)+'" style="width:180px;height:180px;background:#fff;border-radius:10px"><p class="mu" style="overflow-wrap:anywhere">Không quét được thì nhập tay: <code>'+E(enroll.secret)+'</code></p><p class="mu">2. Nhập mã 6 số đang hiện.</p><div class="f"><input id="sec-code" inputmode="numeric" maxlength="6" placeholder="000000"><button class="p" onclick="hx.mfaConfirm()">Bật</button><button onclick="hx.mfaCancel()">Hủy</button></div>'
+  :'<p class="mu">Thêm mã 6 số từ điện thoại khi đăng nhập, để mật khẩu bị lộ vẫn không vào được.</p><button class="p" onclick="hx.mfaStart()"><i class="ti ti-shield-plus"></i> Bật xác thực 2 lớp</button>')+(msg?'<p class="er">'+E(msg)+'</p>':'')}
+Object.assign(window.hx,{
+ mfaStart:async()=>{const l=await sb.auth.mfa.listFactors();for(const f of (l.data&&l.data.all)||[])if(f.status!=='verified')await sb.auth.mfa.unenroll({factorId:f.id});
+  const r=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'HR Portal '+Date.now()});if(r.error)return fill(r.error.message);enroll={id:r.data.id,qr:r.data.totp.qr_code,secret:r.data.totp.secret};fill()},
+ mfaConfirm:async()=>{const code=document.getElementById('sec-code').value.trim();const r=await sb.auth.mfa.challengeAndVerify({factorId:enroll.id,code});if(r.error)return fill('Mã sai hoặc đã hết hạn, hãy thử mã mới.');enroll=null;fill()},
+ mfaCancel:async()=>{if(enroll)await sb.auth.mfa.unenroll({factorId:enroll.id});enroll=null;fill()},
+ mfaOff:async id=>{if(!confirm('Tắt xác thực 2 lớp?'))return;const r=await sb.auth.mfa.unenroll({factorId:id});fill(r.error&&r.error.message)},
+ idleSet:v=>{LS('hx_idle_min',v);last=Date.now();LS('hx_idle_at',last)}});
+const _me=V.me;V.me=function(){setTimeout(fill,0);return _me.apply(this,arguments)+'<div class="cd"><h2><i class="ti ti-shield-lock"></i> Xác thực 2 lớp</h2><div id="sec-mfa"><p class="mu">Đang tải…</p></div></div><div class="cd"><h2><i class="ti ti-clock-shield"></i> Tự đăng xuất</h2><p class="mu">Khi không thao tác trên máy này trong:</p><select onchange="hx.idleSet(this.value)">'+[[15,'15 phút'],[30,'30 phút'],[60,'60 phút'],[0,'Không tự đăng xuất']].map(([v,l])=>'<option value="'+v+'"'+(mins()==v?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'};
+/* ── chấm công QR ── */
+const qs=new URLSearchParams(location.search),code=qs.get('qr');
+if(code){try{sessionStorage.setItem('hx_qr',code)}catch(e){}qs.delete('qr');history.replaceState(null,'',location.pathname+(qs.toString()?'?'+qs:'')+location.hash)}
+const pending=()=>{try{return sessionStorage.getItem('hx_qr')}catch(e){return null}};
+const wait=setInterval(async()=>{const c=pending();if(!c)return clearInterval(wait);if(!ME)return;clearInterval(wait);try{sessionStorage.removeItem('hx_qr')}catch(e){}
+ const r=await sb.rpc('hx_qr_checkin',{p_code:c});if(r.error)return alert('Chưa chấm công được: '+r.error.message);alert(r.data==='already'?'Hôm nay bạn đã chấm công vào rồi.':'✅ Đã chấm công vào.');await load()},500);
+let timer=null;
+const lib=()=>window.qrcode?Promise.resolve():new Promise((ok,no)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';x.onload=ok;x.onerror=()=>no(new Error('Không tải được thư viện tạo mã QR'));document.head.appendChild(x)});
+async function tick(){clearTimeout(timer);const box=document.getElementById('qr-box');if(!box)return;
+ try{await lib();const r=await sb.rpc('hx_qr_code');if(r.error)throw r.error;const q=qrcode(0,'M');q.addData(location.origin+location.pathname+'?qr='+r.data.code);q.make();
+  if(!box.isConnected)return;box.innerHTML='<div class="qr-img">'+q.createSvgTag({cellSize:8,margin:4,scalable:true})+'</div><p class="mu">Đổi mã sau <b>'+r.data.expires_in+'</b> giây</p>';
+  timer=setTimeout(tick,Math.max(1,r.data.expires_in)*1000+300)}
+ catch(e){const m=String(e.message||e);box.innerHTML='<p class="er">'+(/hx_qr_code|schema cache|does not exist/i.test(m)?'Chưa bật: hãy chạy file 18_qr_checkin.sql trong Supabase (SQL Editor).':E(m))+'</p><button onclick="hx.qrRetry()">Thử lại</button>'}}
+window.hx.qrRetry=tick;
+ROUTES.hxQr={view:'hxQr',mgmt:true,icon:'ti-qrcode',title:'hxt_hxQr'};I18N.vi.hxt_hxQr='Chấm công QR';I18N.en.hxt_hxQr='QR check-in';
+V.hxQr=()=>{setTimeout(tick,0);return '<div class="cd qr-card"><h2><i class="ti ti-qrcode"></i> Chấm công QR</h2><p class="mu">Chiếu mã này tại cửa ra vào. Nhân viên dùng camera điện thoại quét, đăng nhập (nếu chưa) là được chấm công vào.</p><div id="qr-box"><p class="mu">Đang tạo mã…</p></div></div>'};
+})();
+</script>
+<style>.qr-card{text-align:center}.qr-img{width:min(360px,100%);margin:0 auto;background:#fff;border-radius:16px;padding:8px}.qr-img svg{width:100%;height:auto;display:block}#sec-mfa code{font-size:13px}</style>
 <script id="hx-import-check">
 /* ═══ KIỂM TRA TỪNG DÒNG KHI NHẬP EXCEL/CSV ═══ */
 (function(){
