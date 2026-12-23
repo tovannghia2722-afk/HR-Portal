@@ -603,3 +603,8 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - Lưu trong `hr_ui_config.hidden` cùng `i:<lĩnh vực>`, `t:<loại hình>`; không cần đổi SQL 21.
 - `window.hxHidden` + `hxOff()` lọc menu nhóm, tab, ô tìm kiếm. Trang Hồ sơ công ty có nút dẫn sang thẻ này.
 - Đã test Chromium 1280 (VI)/390 (EN) với Supabase giả. Chưa test Supabase thật.
+
+## 2026-12-23.8 · Gộp Sao lưu & khôi phục (chủ dự án đã đồng ý)
+- Route `backup` và `hxBackup` cùng một trang (`backupPage`). Bỏ khôi phục kiểu ghi đè; khôi phục chỉ thêm dòng còn thiếu, nhận cả file định dạng cũ.
+- Phạm vi: toàn bộ / chỉ cấu hình (15 bảng) / tự chọn. Chỉ bản đầy đủ mới tính vào nhắc sao lưu. Thẻ sao lưu trong Cài đặt mở trang này.
+- Đã test Chromium 1280 (VI)/390 (EN) với Supabase giả; chưa test dữ liệu thật.
