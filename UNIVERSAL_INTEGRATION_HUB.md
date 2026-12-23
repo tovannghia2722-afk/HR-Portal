@@ -69,3 +69,27 @@ Việc xem trước file chỉ dùng bộ nhớ tạm của phiên hiện tại;
 - Không tạo migration SQL ở giai đoạn giao diện này.
 - Mọi thay đổi DB tương lai phải audit schema, grant, trigger, RPC và RLS trước; migration additive, có kiểm thử và rollback.
 - Connector lỗi phải cô lập, không làm hỏng HR core hoặc các connector khác.
+
+
+## Integration Gateway v0.2 — authenticated validation layer
+
+A new Edge Function is maintained at `supabase/functions/integration-gateway/` and is deployed with **Verify JWT enabled**.
+
+### Security model
+- Validate the bearer token with Supabase Auth after the platform JWT check.
+- Read only the caller's `profiles.role` using their user-scoped JWT and the existing self-read RLS policy.
+- Require `profiles.role = 'hr'`; do not trust client-supplied role claims.
+- Do not use `service_role`, write database rows, read other employee profiles, store credentials, or call external providers.
+
+### API
+- `health`: authenticated readiness and capability report.
+- `validate_connector`: validates a strict allowlist of non-secret connector metadata.
+- JSON-only requests are limited to 16 KB. CORS uses an exact origin allowlist.
+- HTTP API endpoints must be HTTPS, use a public DNS hostname, and contain no URL userinfo or secret-like query parameters. IP literals and internal hostnames are rejected.
+
+The HR Portal exposes **Check Gateway** and **Validate on Gateway** controls. This is metadata validation only; it does not test provider availability or enable data synchronization.
+
+### Current limits
+- No SQL migration, production schema/RLS/ACL change, or service-role usage.
+- No external connector adapter, credential store, shared registry, queue, background schedule, retry, idempotency or reconciliation is enabled by this phase.
+- SFTP/database/certificate configuration must be introduced only through a backend secret/configuration store after owner-approved provider access.

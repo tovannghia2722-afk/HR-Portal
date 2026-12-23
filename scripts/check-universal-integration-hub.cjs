@@ -11,7 +11,7 @@ assert.ok(scriptMatch, 'Universal Integration Hub script must exist');
 const source = scriptMatch[1];
 new vm.Script(source, { filename: 'hx-integration-hub.js' });
 
-assert.match(html, /hr-build" content="2026-12-23\.10"/, 'Build version must be updated');
+assert.match(html, /hr-build" content="2026-12-24\.1"/, 'Build version must be updated');
 assert.match(html, /\["integrationHub","Trung tâm kết nối hệ thống","Universal Integration Hub"\]/, 'Settings menu must expose Integration Hub');
 assert.match(source, /addView\('integrationHub'/, 'Integration Hub must register its route');
 assert.match(source, /u\.protocol!=='https:'/,

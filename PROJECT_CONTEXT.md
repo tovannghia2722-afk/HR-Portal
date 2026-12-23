@@ -1,6 +1,6 @@
 # HR PORTAL — TÓM TẮT DỰ ÁN CHO AI (đọc file này trước, đừng đọc lại toàn bộ index.html)
 
-> Bản build hiện tại: `2026-12-23.10` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
+> Bản build hiện tại: `2026-12-24.1` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
 
 ## 9. TIÊU CHUẨN SẢN PHẨM & KỸ THUẬT BẮT BUỘC (AI PHẢI ĐỌC TRƯỚC KHI SỬA)
 
@@ -624,3 +624,13 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - OAuth/API key, SOAP, webhook có xác thực, SFTP, database, ký số và đồng bộ hai chiều thật cần Integration Gateway/Edge Function phía server, secret store, API/hợp đồng chính thức và kiểm thử quyền.
 - Không thêm SQL/migration, không thay đổi Supabase production. CI có `scripts/check-universal-integration-hub.cjs`.
 - Tài liệu kiến trúc và ranh giới triển khai: `UNIVERSAL_INTEGRATION_HUB.md`.
+
+
+## 2026-12-24.1 · Integration Gateway v0.2 (server-side auth + validation)
+- Thêm Edge Function nguồn `supabase/functions/integration-gateway/`; triển khai với `verify_jwt=true`.
+- Xác thực JWT bằng Supabase Auth, sau đó đọc đúng `profiles.role` của chính người gọi qua client user-scoped; policy `profiles_read_self_hr_manager` cho phép đọc hồ sơ của chính mình. Chỉ `role='hr'` được gọi.
+- Không dùng `service_role`, không đọc hồ sơ nhân viên khác, không ghi DB, không lưu credential, không gọi nhà cung cấp hoặc chạy sync.
+- API `health` và `validate_connector`; JSON tối đa 16 KB, CORS allowlist theo origin, endpoint bắt buộc HTTPS + hostname DNS public, chặn IP literal/internal host, URL userinfo và query parameter giống secret.
+- HR Portal có thao tác kiểm tra Gateway và xác thực metadata phía server trước khi lưu cấu hình.
+- Deno tests + CI contract checks; không thêm migration SQL hoặc thay schema/RLS/ACL production.
+- Giai đoạn sau mới bổ sung secret store, registry dùng chung, adapter vendor, queue/idempotency và luồng đồng bộ sau khi có API/hợp đồng/quyền chính thức.

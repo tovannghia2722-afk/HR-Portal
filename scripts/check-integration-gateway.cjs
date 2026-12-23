@@ -1,0 +1,23 @@
+#!/usr/bin/env node
+'use strict';
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const edge=fs.readFileSync('supabase/functions/integration-gateway/index.ts','utf8');
+const validation=fs.readFileSync('supabase/functions/integration-gateway/validation.ts','utf8');
+const html=fs.readFileSync('index.html','utf8');
+assert.match(edge,/npm:@supabase\/supabase-js@2\.121\.0/,'SDK must be pinned');
+assert.match(edge,/caller\.auth\.getUser\(token\)/,'JWT must be verified with Auth');
+assert.match(edge,/\.from\("profiles"\)\.select\("role"\)/,'Only the caller profile role should be read');
+assert.match(edge,/\.eq\("id", authData\.user\.id\)/,'Profile lookup must be scoped to the authenticated user');
+assert.doesNotMatch(edge,/SUPABASE_SERVICE_ROLE_KEY/i,'Gateway must not use service-role credentials');
+assert.match(edge,/body\.action === "health"/,'Health action missing');
+assert.match(edge,/body\.action === "validate_connector"/,'Connector validation action missing');
+assert.match(edge,/16 \* 1024/,'Request size limit missing');
+assert.match(edge,/ALLOWED_ORIGINS/,'CORS allowlist missing');
+assert.match(validation,/url\.protocol !== "https:"/,'HTTPS-only validation missing');
+assert.match(validation,/IP-literal endpoints are not allowed/,'IP-literal rejection missing');
+assert.match(validation,/allowedFields/,'Strict field allowlist missing');
+assert.doesNotMatch(edge,/fetch\(\s*(?:connector|endpoint|url)/,'Gateway must not call unapproved external endpoints');
+assert.match(html,/hx\.integrationGatewayHealth\(\)/,'Gateway health UI control missing');
+assert.match(html,/hx\.integrationValidateDraft\(\)/,'Gateway validation UI control missing');
+console.log('Integration Gateway security contract passed.');

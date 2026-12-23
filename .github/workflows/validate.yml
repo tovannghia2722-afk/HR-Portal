@@ -24,6 +24,16 @@ jobs:
         run: node scripts/check-inline-js.cjs index.html
       - name: Check Universal Integration Hub security and navigation contract
         run: node scripts/check-universal-integration-hub.cjs
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Integration Gateway
+        run: deno check supabase/functions/integration-gateway/index.ts
+      - name: Test Integration Gateway validation
+        run: deno test supabase/functions/integration-gateway/validation_test.ts
+      - name: Check Integration Gateway security contract
+        run: node scripts/check-integration-gateway.cjs
       - name: Check approval hardening contract
         run: node scripts/check-approval-hardening.cjs
       - name: Enforce additive-only SQL migrations
