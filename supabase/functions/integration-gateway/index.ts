@@ -105,7 +105,7 @@ async function handler(req: Request): Promise<Response> {
     }
     if (body.action === "validate_connector") {
       const validation = validateConnector(body.connector);
-      return respond({ok:validation.ok,service:"integration-gateway",version:VERSION,validation},validation.ok?200:422,cors);
+      return respond({ok:validation.ok,service:"integration-gateway",version:VERSION,validation},200,cors);
     }
     return respond({ok:false,error:"unsupported_action"},400,cors);
   } catch (error) {
