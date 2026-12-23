@@ -1,6 +1,6 @@
 # HR PORTAL — TÓM TẮT DỰ ÁN CHO AI (đọc file này trước, đừng đọc lại toàn bộ index.html)
 
-> Bản build hiện tại: `2026-12-22.11` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
+> Bản build hiện tại: `2026-12-22.13` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
 
 ## 9. TIÊU CHUẨN SẢN PHẨM & KỸ THUẬT BẮT BUỘC (AI PHẢI ĐỌC TRƯỚC KHI SỬA)
 
@@ -532,3 +532,23 @@ Hoàn tác: `drop policy` 6 policy `*_manager_reporting_line_read_20261222` rồ
 - Không tạo hoặc sửa bảng Supabase, không đọc dữ liệu nhân sự/lương, không thay đổi RLS/RPC. Bản thảo lưu localStorage trên trình duyệt; cần xuất JSON để sao lưu/chuyển máy.
 - Chưa xác minh đầu ra DOCX/PDF bằng Microsoft Word/LibreOffice và trình duyệt thật. Cần test format thực tế trước khi nộp.
 - Cảnh báo học thuật: không bịa dữ liệu, kết quả, nguồn hoặc DOI; người dùng phải xác minh tài liệu và tuân thủ quy định trường.
+## 2026-12-22.11
+- Thêm "Đào tạo liên tục" (giờ tín chỉ, mốc 120 giờ/5 năm), HR nhập, nhân viên chỉ xem. SQL: 16_cme_kind.sql (đã áp dụng). Chưa chạy thử trên trình duyệt.
+
+## 2026-12-22.12
+- Chặn sửa công/lương của kỳ có status locked ngay tại DB; thêm Khám sức khỏe, Tiêm chủng. SQL 17 (đã áp dụng).
+- Chưa làm: xác thực 2 lớp, sao lưu tự động, kiểm tra từng dòng khi nhập Excel. Giao diện chưa thử trên trình duyệt.
+
+## 2026-12-22.13 (Claude) — giao diện, dịch, báo cáo
+Đã làm:
+- Menu cá nhân gọn: mục chính căn trái (`.ni.gm`), "Tiện ích chung" thành lưới ô `.ni-grid` (2 cột; điện thoại 4 cột, mục chính 2 cột).
+- Nút HR Workspace trên thanh đầu dùng gradient `#0a84ff → #5e5ce6`.
+- Quỹ lương theo phòng ban: `dk.hbars` (thanh ngang, đủ tên), không còn nhãn "…".
+- `analytics` và `rp`: tab "Tổng quan / Phân tích chi tiết" (`hx.dkTab`) thay vì xếp chồng hai báo cáo; giữ đủ lọc, xuất PDF/CSV, kéo thẻ.
+- Sửa: cơ cấu loại nghỉ bị cắt còn 5 loại (tổng thiếu); trục số lặp; donut rỗng chồng chữ; biểu đồ chi tiết chữ quá nhỏ.
+- Dịch: không dịch tên người, không dịch lẻ một từ trong cụm tiếng Việt (`trStr`); về VI trả lại nguyên văn (`trBack`).
+- CSS của đợt này: `<style id="hr-fix-2026-12-22-13">` ngay trước `<body>`. Không đổi DB/RLS.
+
+Kiểm thử: `scripts/*.cjs` đạt; Chromium với Supabase giả ở 1440px và 390px (home, analytics, rp, đổi VI↔EN), không lỗi JS. Chưa thử với dữ liệu và tài khoản thật.
+
+Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa có trong `VI_EN` thì giữ tiếng Việt khi chọn EN.

@@ -1,0 +1,9 @@
+-- Đã áp dụng lên Supabase 2026-12-22 (migration period_lock_and_health_kinds)
+-- Thêm: hàm hx_period_lock + trigger trên attendance, pay_inputs, payroll_adj, payroll_items, payroll_runs; loại hx_records 'health','vacc'
+-- HOÀN TÁC khóa kỳ:
+--   drop trigger hx_period_lock on public.attendance;
+--   drop trigger hx_period_lock on public.pay_inputs;
+--   drop trigger hx_period_lock on public.payroll_adj;
+--   drop trigger hx_period_lock on public.payroll_items;
+--   drop trigger hx_period_lock on public.payroll_runs;
+--   drop function public.hx_period_lock();
