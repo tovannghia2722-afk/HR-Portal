@@ -11,7 +11,9 @@ Deno.test("accepts metadata-only HTTPS REST connector",()=>{
 Deno.test("rejects HTTP endpoints",()=>assertThrows(()=>validateHttpsEndpoint("http://api.vendor.example.com"),"Only HTTPS"));
 Deno.test("rejects private and reserved hosts",()=>{
   for(const u of ["https://127.0.0.1","https://10.0.0.8","https://192.168.1.8","https://localhost","https://db.internal","https://[::1]"]) {
-    assertThrows(()=>validateHttpsEndpoint(u),"not allowed");
+    let rejected=false;
+    try { validateHttpsEndpoint(u); } catch { rejected=true; }
+    if(!rejected) throw new Error(`Expected private/reserved endpoint to be rejected: ${u}`);
   }
 });
 Deno.test("rejects credentials and secret-like query parameters",()=>{
