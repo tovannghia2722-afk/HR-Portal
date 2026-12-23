@@ -8,7 +8,10 @@ assert.match(html,/hr-employee-directory-2026-12-24-3/,'Employee directory respo
 assert.match(html,/V\.emp=function\(\)/,'Employee list route must remain registered');
 assert.match(html,/function empDirectoryFiltered\(\)/,'Directory filtering must be present');
 assert.match(html,/function empDirectorySearch\(v\)/,'Live search must be present');
-assert.match(html,/empd-mobile-cards/,'Dedicated mobile cards must be present');
+assert.doesNotMatch(html,/empd-mobile-cards/,'Employee directory must use one consistent table layout');
+assert.match(html,/empd-scroll-hint/,'Mobile horizontal-scroll guidance must be present');
+assert.match(html,/min-width:1120px/,'Table must preserve readable columns on narrow screens');
+assert.match(html,/position:sticky;left:36px/,'Employee identity column must remain pinned while scrolling');
 assert.match(html,/empd-table-wrap/,'Desktop data table must be present');
 assert.match(html,/bulkResetEmails\(false\)/,'Selected password reset workflow must remain available');
 assert.match(html,/bulkResetEmails\(true\)/,'Bulk password reset workflow must remain available');
