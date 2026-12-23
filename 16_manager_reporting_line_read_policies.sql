@@ -1,3 +1,4 @@
+-- LƯU Ý: KHÔNG chạy file này. Theo PROJECT_CONTEXT.md, bản đã chạy trên Supabase KHÔNG gồm salary_advances; file dưới đây có.
 -- 16_manager_reporting_line_read_policies.sql
 -- Restore intended manager read access using the actual profiles.manager_id hierarchy.
 -- The legacy hr_is_manager_of(uuid) checks role values 'manager'/'truong_phong',

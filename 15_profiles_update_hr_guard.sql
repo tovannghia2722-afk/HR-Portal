@@ -1,3 +1,4 @@
+-- LƯU Ý: theo PROJECT_CONTEXT.md, nội dung này ĐÃ chạy trên Supabase. KHÔNG chạy lại.
 -- 15_profiles_update_hr_guard.sql
 -- Restrict direct profile-row updates to HR/Admin.
 -- Employees retain the existing update_my_profile(text,date) RPC for phone/birthday.

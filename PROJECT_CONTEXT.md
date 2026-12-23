@@ -552,3 +552,8 @@ Hoàn tác: `drop policy` 6 policy `*_manager_reporting_line_read_20261222` rồ
 Kiểm thử: `scripts/*.cjs` đạt; Chromium với Supabase giả ở 1440px và 390px (home, analytics, rp, đổi VI↔EN), không lỗi JS. Chưa thử với dữ liệu và tài khoản thật.
 
 Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa có trong `VI_EN` thì giữ tiếng Việt khi chọn EN.
+
+## 2026-12-23 (Claude) — gộp PR 7–10 vào main
+- Chỉ gộp file (tài liệu, SQL nháp, kiểm tra CI); không chạy SQL, không đổi database hay `index.html`.
+- SQL 14/15/16 đã ghi chú ở đầu file: không chạy lại (trạng thái database lấy theo nhật ký ở trên, lần này chưa đối chiếu trực tiếp).
+- Số 16 trùng tiền tố với `16_cme_kind.sql` (được nhắc ở bản .11 nhưng không có trong repo).

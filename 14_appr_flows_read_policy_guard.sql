@@ -1,3 +1,4 @@
+-- LƯU Ý: theo PROJECT_CONTEXT.md, nội dung này ĐÃ chạy trên Supabase. KHÔNG chạy lại.
 -- 14_appr_flows_read_policy_guard.sql
 -- SAFETY-STATUS: BLOCKED — DO NOT APPLY without owner approval and non-production JWT tests.
 -- Narrow, in-place hardening of the existing SELECT policy.
