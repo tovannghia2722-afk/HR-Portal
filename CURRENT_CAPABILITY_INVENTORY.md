@@ -149,3 +149,8 @@ Safety boundary: no SQL, schema, RLS, ACL, production data, employee record expo
 ### Phase 1.1 — links into existing operational modules (2026-12-24.7)
 
 The Intelligence Suite now includes contextual deep links from each work area into the corresponding existing HR Portal screens (approvals, onboarding/offboarding, contract lifecycle, dossier quality, support requests/incidents, employee documents, archive, legal/compliance, workforce planning, departments/org chart, competency library, training, performance, salary grades/components, payroll, insurance and Integration Hub). These links reuse existing routes rather than creating duplicate data stores or duplicating existing CRUD modules. The new suite still does not perform production writes; users complete operational work in the established modules with their existing authorization checks.
+
+
+### Phase 2 — expanded Data Quality Guardian (2026-12-24.8)
+
+The read-only profile metadata check now also aggregates missing and duplicate employee-code counts and missing department assignments from the in-memory profile set. It never renders employee names or individual codes, exports no records, and performs no database writes. Contract, attendance, payroll, insurance and document cross-checks remain planned until their data contracts and least-privilege query scope are separately audited.
