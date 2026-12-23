@@ -12,7 +12,7 @@
      ║                                   công thức), "hx-law", "hx-payroll" ║
      ║  6/6 CÔNG VIỆC · OKR · LƯU TRỮ   : "hx-work","hx-extra","hx-extra2","hx-wire"║
      ╚══════════════════════════════════════════════════════════════════╝ -->
-<meta name="hr-build" content="2026-12-22.13">
+<meta name="hr-build" content="2026-12-23.1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
@@ -1520,7 +1520,12 @@ function setLang(l){LANG=l;try{localStorage.setItem("hrlang",l)}catch(e){}docume
 function LWK(){const d=new Date(),n=d.getDay(),w=LANG=="en"?["Su","Mo","Tu","We","Th","Fr","Sa"]:["CN","T2","T3","T4","T5","T6","T7"];return [-2,-1,0,1,2].map(k=>{const x=new Date(d);x.setDate(d.getDate()+k);return `<span class="${k?"":"on"}">${w[x.getDay()]}<b>${x.getDate()}</b></span>`}).join("")}
 function L10(x){x=String(x);if(LANG!="en")return x;if(!_trre)trBuild();return trStr(x)}
 function fitLbl(x,px){x=L10(x);const n=Math.max(3,Math.floor(px/6.2));return x.length>n?x.slice(0,n-1)+"…":x}
-const VI_EN=`Tiện ích chung=>Shared tools
+const VI_EN=`Kiểm tra file nhập=>Import check
+dòng hợp lệ=>valid rows
+dòng lỗi (sẽ bỏ qua)=>rows with errors (will be skipped)
+Tải danh sách lỗi=>Download error list
+Nhập dòng hợp lệ=>Import valid rows
+Tiện ích chung=>Shared tools
 Hành chính=>Administration
 Mua hàng=>Purchasing
 Vận hành=>Operations
@@ -3061,7 +3066,7 @@ async function uploadPrivateFile(inputId,bucket,table,recordId,field){
 }
 function exportRowsCsv(rows,filename){if(!rows||!rows.length){alert(t("status_empty"));return}const cols=[...new Set(rows.flatMap(r=>Object.keys(r)))];const csv=[cols.join(","),...rows.map(r=>cols.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))].join("\r\n");dlf("\ufeff"+csv,"text/csv;charset=utf-8",filename||"hr-export.csv")}
 async function exportModule(k){const m=HRX[k]||MODULES[k];if(!m)return;exportRowsCsv(DB[m.tb]||[],k+"-"+td+".csv");await writeHrAudit("export",m.tb,null,{rows:(DB[m.tb]||[]).length})}
-function employeeImportPreview(input){const file=input.files&&input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{let rows=[];if(window.XLSX){const wb=XLSX.read(reader.result,{type:"array"});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""})}else{const text=new TextDecoder().decode(reader.result);rows=text.split(/\r?\n/).filter(Boolean).map(line=>line.split(","))}const existing=new Set(P.map(p=>String(p.email||"").toLowerCase()));const seen=new Set();const normalized=rows.map((r,i)=>{const name=r.name||r.Name||r["Họ tên"]||r["Full Name"]||"";const email=String(r.email||r.Email||r["Email"]||"").toLowerCase().trim();let error=!name?"Missing name":!email?"Missing email":existing.has(email)||seen.has(email)?"Duplicate email":"";if(email)seen.add(email);return {row:i+2,name,email,dept:r.dept||r.Department||r["Phòng ban"]||"",pos:r.pos||r.Position||r["Chức danh"]||"",error}});window._empImport=normalized;const out=document.getElementById("empImportResult");if(out)out.innerHTML=`<div class="tw"><table><thead><tr><th>Row</th><th>Name</th><th>Email</th><th>Department</th><th>Validation</th></tr></thead><tbody>${normalized.slice(0,200).map(r=>`<tr><td>${r.row}</td><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(r.dept)}</td><td>${r.error?`<span class="no">${esc(r.error)}</span>`:`<span class="ok">OK</span>`}</td></tr>`).join("")}</tbody></table></div><p>${normalized.length} rows · ${normalized.filter(r=>!r.error).length} valid · ${normalized.filter(r=>r.error).length} errors</p><button class="p" onclick="commitEmployeeImport()">${t("import_commit")}</button>`;}catch(e){alert(t("err_file")+": "+e.message)}};reader.readAsArrayBuffer(file)}
+function employeeImportPreview(input){const file=input.files&&input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{let rows=[];if(window.XLSX){const wb=XLSX.read(reader.result,{type:"array"});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""})}else{const text=new TextDecoder().decode(reader.result);rows=text.split(/\r?\n/).filter(Boolean).map(line=>line.split(","))}const existing=new Set(P.map(p=>String(p.email||"").toLowerCase()));const seen=new Set();const normalized=rows.map((r,i)=>{const name=r.name||r.Name||r["Họ tên"]||r["Full Name"]||"";const email=String(r.email||r.Email||r["Email"]||"").toLowerCase().trim();let error=!name?"Missing name":!email?"Missing email":!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?"Invalid email":existing.has(email)||seen.has(email)?"Duplicate email":"";if(email)seen.add(email);return {row:i+2,name,email,dept:r.dept||r.Department||r["Phòng ban"]||"",pos:r.pos||r.Position||r["Chức danh"]||"",error}});window._empImport=normalized;const out=document.getElementById("empImportResult");if(out)out.innerHTML=`<div class="tw"><table><thead><tr><th>Row</th><th>Name</th><th>Email</th><th>Department</th><th>Validation</th></tr></thead><tbody>${normalized.slice(0,200).map(r=>`<tr><td>${r.row}</td><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(r.dept)}</td><td>${r.error?`<span class="no">${esc(r.error)}</span>`:`<span class="ok">OK</span>`}</td></tr>`).join("")}</tbody></table></div><p>${normalized.length} rows · ${normalized.filter(r=>!r.error).length} valid · ${normalized.filter(r=>r.error).length} errors</p><button class="p" onclick="commitEmployeeImport()">${t("import_commit")}</button>`;}catch(e){alert(t("err_file")+": "+e.message)}};reader.readAsArrayBuffer(file)}
 async function commitEmployeeImport(){const rows=(window._empImport||[]).filter(r=>!r.error);if(!rows.length)return alert(t("status_empty"));if(!confirm((LANG==="en"?"Create accounts for ":"Tạo tài khoản cho ")+rows.length+(LANG==="en"?" employees using the secure Edge Function? Each person will need to complete a password reset.":" nhân viên thông qua Edge Function bảo mật? Mỗi người cần đặt lại mật khẩu qua email.")))return;const report=[];for(const row of rows){try{const password=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#"[b%57]).join("");const created=await sb.functions.invoke("smart-api",{body:{action:"create",email:row.email,password,name:row.name}});if(created.error||(created.data&&created.data.error)){report.push({email:row.email,error:created.error?.message||created.data.error});continue}const {data:profile}=await sb.from("profiles").select("id").eq("email",row.email).maybeSingle();if(profile?.id){const upd=await sb.from("profiles").update({dept:row.dept||null,pos:row.pos||null}).eq("id",profile.id);if(upd.error){report.push({email:row.email,error:upd.error.message});continue}}const reset=await sb.auth.resetPasswordForEmail(row.email,{redirectTo:location.origin+location.pathname});report.push({email:row.email,error:reset.error?reset.error.message:""})}catch(e){report.push({email:row.email,error:e.message||String(e)})}}await load();const bad=report.filter(r=>r.error);alert((LANG==="en"?"Completed: ":"Hoàn tất: ")+(report.length-bad.length)+" / "+report.length+(bad.length?(LANG==="en"?" failed:\n":" thất bại:\n")+bad.map(r=>r.email+": "+r.error).join("\n"):""))}
 
 function cards(){
@@ -3456,13 +3461,17 @@ function csv(){dlf("\ufeff"+[HDRS(),...ROWS()].map(a=>a.map(c=>'"'+String(c).rep
 const needX=()=>{if(typeof XLSX=="undefined"){MSG=t("err_excel_lib");draw();return true}};
 function xlsx(){if(needX())return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([HDRS(),...ROWS()]),"Payroll "+PM);XLSX.writeFile(wb,"bang-luong-"+PM+".xlsx")}
 function tpl(){if(needX())return;const h=[t("email"),t("fullname"),t("col_bonus"),t("col_ot"),t("col_penalty"),t("salary"),t("allowance")],rows=P.map(e=>{const x=sal(e.id),j=ADJ.find(a=>a.month==PM&&a.user_id==e.id)||{};return[e.email,e.name,+j.bonus||0,+j.ot||0,+j.penalty||0,+x.sal||0,+x.al||0]}),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([h,...rows]),"Import");XLSX.writeFile(wb,"mau-nhap-luong-"+PM+".xlsx")}
-function importXlsx(inp){const f=inp.files[0];if(!f||needX())return;const rd=new FileReader();rd.onload=async ev=>{try{const wb=XLSX.read(ev.target.result,{type:"array"}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""}),g=(o,ks)=>{const k=Object.keys(o).find(x=>ks.includes(x.trim().toLowerCase()));return k===undefined||o[k]===""||isNaN(+o[k])?undefined:+o[k]},ad=[],sa=[];let miss=0;
-for(const o of rows){const ek=Object.keys(o).find(x=>x.trim().toLowerCase()=="email"),mail=ek?String(o[ek]).trim().toLowerCase():"",p=P.find(x=>(x.email||"").toLowerCase()==mail);if(!p){if(mail)miss++;continue}
-const b=g(o,["thưởng","bonus"]),tt=g(o,["tăng ca","overtime"]),pe=g(o,["phạt","penalty"]),sl=g(o,["lương cơ bản","base salary"]),al=g(o,["phụ cấp","allowance"]);
+function importXlsx(inp){const f=inp.files[0];if(!f||needX())return;const rd=new FileReader();rd.onload=async ev=>{try{const I=window.hxImport,rows=I.read(ev.target.result,f.name),ad=[],sa=[],bad=[],seen=new Map();let good=0;
+rows.forEach((o,i)=>{const n=I.rowNo(o,i),ek=Object.keys(o).find(x=>x.trim().toLowerCase()=="email"),mail=ek?String(o[ek]).trim().toLowerCase():"",p=mail&&P.find(x=>(x.email||"").toLowerCase()==mail),er=[];
+const g=ks=>{const k=Object.keys(o).find(x=>ks.includes(x.trim().toLowerCase()));if(k===undefined||String(o[k]).trim()==="")return undefined;const y=I.num(o[k],"money");if(isNaN(y)||y<0){er.push(k+': "'+o[k]+'" không phải số hợp lệ');return undefined}return y};
+const b=g(["thưởng","bonus"]),tt=g(["tăng ca","overtime"]),pe=g(["phạt","penalty"]),sl=g(["lương cơ bản","base salary"]),al=g(["phụ cấp","allowance"]),has=[b,tt,pe,sl,al].some(x=>x!==undefined)||er.length;
+if(!mail){if(has)bad.push({row:n,msg:"Thiếu email"});return}if(!p)er.unshift("Không tìm thấy nhân viên: "+mail);if(seen.has(mail))er.push("Trùng email với dòng "+seen.get(mail));else seen.set(mail,n);
+if(er.length){bad.push({row:n,msg:er.join(" · ")});return}good++;
 if([b,tt,pe].some(x=>x!==undefined)){const j=ADJ.find(z=>z.month==PM&&z.user_id==p.id)||{};ad.push({month:PM,user_id:p.id,bonus:b??(+j.bonus||0),ot:tt??(+j.ot||0),penalty:pe??(+j.penalty||0)})}
-if(sl!==undefined||al!==undefined){const c=sal(p.id);sa.push({user_id:p.id,sal:sl??(+c.sal||0),al:al??(+c.al||0)})}}
+if(sl!==undefined||al!==undefined){const c=sal(p.id);sa.push({user_id:p.id,sal:sl??(+c.sal||0),al:al??(+c.al||0)})}});
+if(!await I.review(f.name,good,bad)){inp.value="";return}
 let er=null;if(ad.length)er=(await sb.from("payroll_adj").upsert(ad)).error;if(!er&&sa.length)er=(await sb.from("salaries").upsert(sa)).error;
-MSG=er?t("err_prefix")+": "+er.message:"OK ("+ad.length+"/"+sa.length+")"+(miss?" ("+miss+" miss)":"")}catch(x){MSG=t("err_file")+": "+x.message}inp.value="";await load()};rd.readAsArrayBuffer(f)}
+MSG=er?t("err_prefix")+": "+er.message:"OK ("+ad.length+"/"+sa.length+")"}catch(x){MSG=t("err_file")+": "+x.message}inp.value="";await load()};rd.readAsArrayBuffer(f)}
 function pdf(){const w=window.open("","_blank");if(!w)return;const th=HDRS(),rows=ROWS();
 w.document.write(`<html><head><meta charset="utf-8"><title>Payroll</title><style>@page{size:landscape;margin:12mm}body{font-family:sans-serif;font-size:11px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:5px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#eef4ff}</style></head><body><h2>${t("payroll_sheet",{m:PM.slice(5)+"/"+PM.slice(0,4)})}</h2><table><thead><tr>${th.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td>${i?vnd(c):esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table><script>setTimeout(function(){print()},500)<\/script>
 
@@ -7977,11 +7986,20 @@ Object.assign(window.hx,{
     const ws=XLSX.utils.aoa_to_sheet([head,...rows]);ws['!cols']=head.map((h,i)=>({wch:Math.min(40,Math.max(String(h).length+2,...rows.slice(0,50).map(r=>String(r[i]==null?'':r[i]).length+2)))}));ws['!freeze']={xSplit:1,ySplit:1};
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,String(ST[id].opts.sheet||'Du lieu').slice(0,30));XLSX.writeFile(wb,name+'.xlsx')},
   gImp:id=>{const o=ST[id].opts;const inp=document.createElement('input');inp.type='file';inp.accept='.xlsx,.xls,.csv';inp.onchange=()=>{const f=inp.files[0];if(!f)return;if(typeof XLSX==='undefined')return alert('Chưa tải được thư viện Excel.');
-      const rd=new FileReader();rd.onload=async ev=>{try{const wb=XLSX.read(ev.target.result,{type:'array',cellDates:true});const js=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
-        const cols=o.cols||[];const map=new Map();cols.forEach(c=>{map.set(norm(c.label),c.k);map.set(norm(c.k),c.k)});
-        const rows=js.map(r=>{const x={};Object.keys(r).forEach(h=>{const k=map.get(norm(h));if(k){let v=r[h];if(v instanceof Date)v=v.toISOString().slice(0,10);x[k]=v}});return x}).filter(r=>Object.keys(r).length);
-        if(!rows.length)return alert('Không nhận ra cột nào. Hãy dùng đúng tiêu đề cột như khi xuất Excel.');
-        if(confirm('Nhập '+rows.length+' dòng từ "'+f.name+'"?'))await o.onImport(rows)}catch(e){alert('Không nhập được: '+(e.message||e))}};rd.readAsArrayBuffer(f)};inp.click()}
+      const rd=new FileReader();rd.onload=async ev=>{try{const I=window.hxImport,js=I.read(ev.target.result,f.name,{cellDates:true});
+        const cols=o.cols||[];const map=new Map();cols.forEach(c=>{map.set(norm(c.label),c);map.set(norm(c.k),c)});
+        if(!js.some(r=>Object.keys(r).some(h=>map.has(norm(h)))))return alert('Không nhận ra cột nào. Hãy dùng đúng tiêu đề cột như khi xuất Excel.');
+        const rows=[],bad=[],seen=new Map();js.forEach((r,i)=>{if(Object.values(r)[0]==='TỔNG')return;const x={},er=[],n=I.rowNo(r,i);
+          Object.keys(r).forEach(h=>{const c=map.get(norm(h));if(!c)return;let v=r[h];if(typeof v==='string')v=v.trim();
+            if(v!==''&&v!=null){if(['money','num','number','pct'].includes(c.type)){const y=I.num(v,c.type);if(isNaN(y))er.push(c.label+': "'+v+'" không phải số');else v=y}
+              else if(c.type==='date'){const y=I.date(v);if(!y)er.push(c.label+': "'+v+'" không phải ngày hợp lệ (dd/mm/yyyy)');else v=y}
+              else if(v instanceof Date)v=I.date(v)}
+            x[c.k]=v});
+          if(Object.values(x).every(v=>v===''||v==null))return;
+          (o.req||[]).forEach(k=>{if(String(x[k]==null?'':x[k]).trim()===''){const c=cols.find(c=>c.k===k);er.push('Thiếu '+(c?c.label:k))}});
+          const key=JSON.stringify(x);if(seen.has(key))er.push('Trùng với dòng '+seen.get(key));else seen.set(key,n);
+          if(er.length)bad.push({row:n,msg:er.join(' · ')});else rows.push(x)});
+        if(await I.review(f.name,rows.length,bad))await o.onImport(rows)}catch(e){alert('Không nhập được: '+(e.message||e))}};rd.readAsArrayBuffer(f)};inp.click()}
 });
 })();
 </script>
@@ -8218,14 +8236,14 @@ function tabParams(){const g=LS.grp;
     onAdd:isHR()?()=>openParam(null):null,rowActions:isHR()?r=>`<button onclick="hx.lawEditParam('${r.id}')"><i class="ti ti-edit"></i></button>`:null,
     onEdit:async(r,k,v)=>{const x=await sb.from('payroll_rules').update({[k]:v===''?null:v}).eq('id',r.id).select().single();if(x.error)throw new Error(x.error.message);const i=DB.payroll_rules.findIndex(y=>String(y.id)===String(r.id));if(i>=0)DB.payroll_rules[i]=x.data},
     onDelete:isHR()?async ids=>{const x=await sb.from('payroll_rules').delete().in('id',ids);if(x.error)throw new Error(x.error.message);DB.payroll_rules=DB.payroll_rules.filter(r=>!ids.includes(String(r.id)));refresh()}:null,
-    onImport:isHR()?async rows=>{const ins=rows.filter(r=>r.rule_key).map(r=>({rule_key:r.rule_key,label:r.label||null,numeric_value:r.numeric_value===''?null:r.numeric_value,unit:r.unit||null,effective_from:r.effective_from||null,law_doc:r.law_doc||null,active:true}));const x=await sb.from('payroll_rules').insert(ins).select();if(x.error)throw new Error(x.error.message);DB.payroll_rules.push(...x.data);refresh()}:null,
+    req:['rule_key'],onImport:isHR()?async rows=>{const ins=rows.filter(r=>r.rule_key).map(r=>({rule_key:r.rule_key,label:r.label||null,numeric_value:r.numeric_value===''?null:r.numeric_value,unit:r.unit||null,effective_from:r.effective_from||null,law_doc:r.law_doc||null,active:true}));const x=await sb.from('payroll_rules').insert(ins).select();if(x.error)throw new Error(x.error.message);DB.payroll_rules.push(...x.data);refresh()}:null,
     bar:isHR()?`<button class="p" onclick="hx.lawSeed('tham_so')"><i class="ti ti-database-import"></i> Nạp tham số chuẩn 2026</button>`:''})}
 function clFields(){return[{k:'code',label:'Mã'},{k:'group_key',label:'Nhóm',type:'select',opts:GROUPS.map(g=>[g.k,g.n])},{k:'item',label:'Hạng mục cần rà soát',full:1},{k:'action',label:'Việc cần thực hiện',type:'textarea',full:1},{k:'risk',label:'Lý do phải lưu ý / rủi ro',type:'textarea',full:1},{k:'owner',label:'Người phụ trách'},{k:'due',label:'Hạn hoàn thành',type:'date'},{k:'doc_ref',label:'Căn cứ'}]}
 function tabCL(){const cl=HXD.rows('law_checklist');return needSql('law_checklist')+window.HXG.box('lawcl',{rows:()=>HXD.rows('law_checklist').filter(c=>!LS.grp||c.group_key===LS.grp).map(c=>Object.assign({},c,{gn:GN(c.group_key)})),pk:'id',fileName:'checklist-tuan-thu',sheet:'Checklist',addLabel:'Thêm hạng mục',select:isHR(),
     cols:[{k:'code',label:'Mã'},{k:'gn',label:'Nhóm'},{k:'item',label:'Hạng mục cần rà soát',wrap:1},{k:'action',label:'Việc cần thực hiện',wrap:1},{k:'risk',label:'Lý do / rủi ro',wrap:1},{k:'status',label:'Trạng thái',render:(v,r)=>isHR()?`<select onchange="hx.lawCLStatus('${r.id}',this.value)">${[['todo','Chưa làm'],['doing','Đang làm'],['done','Hoàn thành'],['na','Không áp dụng']].map(o=>`<option value="${o[0]}" ${v===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`:E(v)},{k:'owner',label:'Phụ trách',edit:isHR()},{k:'due',label:'Hạn',type:'date',edit:isHR()}],
     onAdd:isHR()?()=>window.hxForm({title:'Thêm hạng mục tuân thủ',fields:clFields(),values:{group_key:LS.grp||'ld'},validate:v=>!v.item?'Nhập hạng mục':'',onSave:async v=>{v.status='todo';await HXD.save('law_checklist',v);refresh()}}):null,
     onEdit:async(r,k,v)=>{await HXD.save('law_checklist',{id:r.id,[k]:v===''?null:v})},onDelete:isHR()?async ids=>{await HXD.del('law_checklist',ids);refresh()}:null,
-    onImport:isHR()?async rows=>{const x=await sb.from('law_checklist').insert(rows.filter(r=>r.item).map(r=>({code:r.code||null,item:r.item,action:r.action||null,risk:r.risk||null,status:'todo',group_key:'ld'}))).select();if(x.error)throw new Error(x.error.message);HXD.c.law_checklist=(HXD.c.law_checklist||[]).concat(x.data);refresh()}:null,
+    req:['item'],onImport:isHR()?async rows=>{const x=await sb.from('law_checklist').insert(rows.filter(r=>r.item).map(r=>({code:r.code||null,item:r.item,action:r.action||null,risk:r.risk||null,status:'todo',group_key:'ld'}))).select();if(x.error)throw new Error(x.error.message);HXD.c.law_checklist=(HXD.c.law_checklist||[]).concat(x.data);refresh()}:null,
     bar:isHR()&&!cl.length?`<button class="p" onclick="hx.lawSeed('checklist')"><i class="ti ti-database-import"></i> Nạp checklist mẫu</button>`:''})}
 function tabFormula(){
   const fnList=window.HXF.funcs().join(' · ');
@@ -8613,7 +8631,7 @@ function viewTasks(){lazy('work_items',refresh);if(window.hxCodes)window.hxCodes
     {k:'progress',label:'Tiến độ',type:'num',render:(v,r)=>`<div style="display:flex;align-items:center;gap:6px;min-width:130px"><input type="range" min="0" max="100" step="5" value="${+v||0}" style="flex:1" onchange="hx.wkSet('${r.id}','progress',this.value)"><b style="font-size:12px;width:34px">${+v||0}%</b></div>`},{k:'tags',label:'Nhãn'}],
    onAdd:()=>openWork(null),bar:isHR()?`<button onclick="hx.wkCodes()" title="Cấp mã theo Trung tâm mã HR"><i class="ti ti-barcode"></i> Cấp mã hệ thống</button>`:'',rowActions:r=>`<button onclick="hx.wkEdit('${r.id}')"><i class="ti ti-edit"></i></button>`,
    onEdit:async(r,k,v)=>{await HXD.save('work_items',{id:r.id,[k]:v===''?null:v})},onDelete:async ids=>{await HXD.del('work_items',ids);refresh()},
-   onImport:async rows=>{const x=await sb.from('work_items').insert(rows.filter(r=>r.title).map(r=>({title:r.title,project:r.project||null,status:'todo',priority:'normal',start_date:r.start_date||null,end_date:r.end_date||null,progress:+r.progress||0,tags:r.tags||null}))).select();if(x.error)throw new Error(x.error.message);HXD.c.work_items=(HXD.c.work_items||[]).concat(x.data);refresh()}})}</div>`}
+   req:['title'],onImport:async rows=>{const x=await sb.from('work_items').insert(rows.filter(r=>r.title).map(r=>({title:r.title,project:r.project||null,status:'todo',priority:'normal',start_date:r.start_date||null,end_date:r.end_date||null,progress:+r.progress||0,tags:r.tags||null}))).select();if(x.error)throw new Error(x.error.message);HXD.c.work_items=(HXD.c.work_items||[]).concat(x.data);refresh()}})}</div>`}
 addView('tasklist','Danh sách công việc','Task list','ti-list-check',viewTasks);
 
 /* ═══════════ GANTT ═══════════ */
@@ -8842,7 +8860,7 @@ function viewGrades(){lazy('salary_grades');setTimeout(()=>{['gr_bands','gr_pos'
    :window.HXG.box('gr_bands',{rows:()=>HXD.rows('salary_grades'),pk:'id',fileName:'thang-bang-luong',sheet:'Grade',addLabel:'Thêm grade',select:isHR(),
      cols:[{k:'code',label:'Grade'},{k:'name',label:'Tên cấp bậc'},{k:'family',label:'Nhóm vị trí'},{k:'level',label:'Cấp',type:'num'},{k:'min_salary',label:'Min',type:'money',edit:isHR()},{k:'mid_salary',label:'Mid',type:'money',edit:isHR()},{k:'max_salary',label:'Max',type:'money',edit:isHR()},{k:'spread',label:'Biên độ',render:(v,r)=>r.min_salary&&r.max_salary?Math.round((r.max_salary/r.min_salary-1)*100)+'%':''},{k:'job_titles',label:'Chức danh',wrap:1},{k:'effective_from',label:'Áp dụng từ',type:'date'}],
      onAdd:isHR()?()=>openGrade(null):null,rowActions:isHR()?r=>`<button onclick="hx.grEdit('${r.id}')"><i class="ti ti-edit"></i></button>`:null,onEdit:async(r,k,v)=>{await HXD.save('salary_grades',{id:r.id,[k]:v})},onDelete:isHR()?async ids=>{await HXD.del('salary_grades',ids);refresh()}:null,
-     onImport:isHR()?async rows=>{const x=await sb.from('salary_grades').insert(rows.filter(r=>r.code).map(r=>({code:String(r.code),name:r.name||null,family:r.family||null,level:+r.level||null,min_salary:+r.min_salary||null,mid_salary:+r.mid_salary||null,max_salary:+r.max_salary||null,job_titles:r.job_titles||null}))).select();if(x.error)throw new Error(x.error.message);HXD.c.salary_grades=(HXD.c.salary_grades||[]).concat(x.data);refresh()}:null});
+     req:['code'],onImport:isHR()?async rows=>{const x=await sb.from('salary_grades').insert(rows.filter(r=>r.code).map(r=>({code:String(r.code),name:r.name||null,family:r.family||null,level:+r.level||null,min_salary:+r.min_salary||null,mid_salary:+r.mid_salary||null,max_salary:+r.max_salary||null,job_titles:r.job_titles||null}))).select();if(x.error)throw new Error(x.error.message);HXD.c.salary_grades=(HXD.c.salary_grades||[]).concat(x.data);refresh()}:null});
   return `<div class="hx-wrap">${hero('ti-stairs-up','Thang bảng lương','Khai báo grade/band (min – mid – max) rồi xem từng nhân viên nằm đâu trong thang: dưới thang, trong thang, vượt thang và compa-ratio.','')}${needSql('salary_grades')}<div style="display:flex;gap:6px;margin:0 0 12px"><button class="${GS.tab==='bands'?'p':''}" onclick="hx.grTab('bands')">Thang & grade</button><button class="${GS.tab==='pos'?'p':''}" onclick="hx.grTab('pos')">Vị trí lương nhân viên</button></div>${body}</div>`}
 addView('grades','Thang bảng lương','Salary grades','ti-stairs-up',viewGrades);
 Object.assign(window.hx,{grTab:t=>{GS.tab=t;refresh()},grEdit:id=>openGrade(HXD.rows('salary_grades').find(r=>String(r.id)===String(id)))});
@@ -9073,7 +9091,7 @@ function viewArchive(){lazy('archive_records');HXC.load();setTimeout(()=>{if(doc
    window.HXG.box('arc',{rows:arcRows,pk:'id',fileName:'danh-muc-ho-so-luu-tru',sheet:'Luu tru',addLabel:'Thêm hồ sơ',select:isHR(),
     cols:[{k:'code',label:'Số lưu trữ'},{k:'title',label:'Tên hồ sơ',wrap:1},{k:'type_n',label:'Loại'},{k:'emp',label:'Nhân sự'},{k:'contract_no',label:'Số HĐ/VB'},{k:'doc_date',label:'Ngày VB',type:'date'},{k:'drive_url',label:'Drive',render:v=>v&&/^https:/.test(v)?`<a href="${E(v)}" target="_blank" rel="noopener noreferrer">Mở</a>`:'<span class="neg">Thiếu</span>',fmtF:v=>v?'co':'thieu'},{k:'ret_n',label:'Bảo quản'},{k:'due',label:'Hết hạn bảo quản',type:'date'},{k:'conf_n',label:'Mức mật',type:'badge',badge:{'Thường':'mu','Nội bộ (hạn chế)':'warn','Mật':'no'}},{k:'st_n',label:'Tình trạng',type:'badge',badge:{'Đang lưu':'ok','Chờ rà soát':'warn','Đề nghị tiêu hủy':'no','Đã tiêu hủy':'mu'}},{k:'checked_at',label:'Rà soát',type:'date'},{k:'folder',label:'Thư mục',wrap:1},{k:'file_name',label:'Tên file',wrap:1}],
     onAdd:isHR()?()=>openArc(null):null,rowActions:isHR()?r=>`<button onclick="hx.arEdit('${r.id}')"><i class="ti ti-edit"></i></button>`:null,onDelete:isHR()?async ids=>{await HXD.del('archive_records',ids);refresh()}:null,
-    onImport:isHR()?async rows=>{const ins=rows.filter(r=>r.title).map(r=>({title:r.title,doc_type:'other',contract_no:r.contract_no||null,doc_date:r.doc_date||null,drive_url:/^https:/.test(r.drive_url||'')?r.drive_url:null,status:'active',confidentiality:'internal',access:'hr',retention:'20',folder:r.folder||null,file_name:r.file_name||null}));const x=await sb.from('archive_records').insert(ins).select();if(x.error)throw new Error(x.error.message);HXD.c.archive_records=(HXD.c.archive_records||[]).concat(x.data);refresh()}:null,
+    req:['title'],onImport:isHR()?async rows=>{const ins=rows.filter(r=>r.title).map(r=>({title:r.title,doc_type:'other',contract_no:r.contract_no||null,doc_date:r.doc_date||null,drive_url:/^https:/.test(r.drive_url||'')?r.drive_url:null,status:'active',confidentiality:'internal',access:'hr',retention:'20',folder:r.folder||null,file_name:r.file_name||null}));const x=await sb.from('archive_records').insert(ins).select();if(x.error)throw new Error(x.error.message);HXD.c.archive_records=(HXD.c.archive_records||[]).concat(x.data);refresh()}:null,
     bar:isHR()?`<button onclick="hx.arFromContracts()"><i class="ti ti-file-import"></i> Nhập từ sổ hợp đồng</button><button onclick="hx.arCodes()" title="Cấp mã theo Trung tâm mã HR cho hồ sơ đang dùng mã tạm HS-"><i class="ti ti-barcode"></i> Cấp mã hệ thống</button>`:''});
   return `<div class="hx-wrap">${hero('ti-archive','Lưu trữ & bảo mật hồ sơ','Kho hồ sơ/hợp đồng theo <b>5S</b> và tinh thần Nghị định 30/2020/NĐ-CP: số lưu trữ, thư mục & tên file chuẩn, mức mật, thời hạn bảo quản, liên kết Google Drive, chấm điểm 5S tự động.','')}${needSql('archive_records')}
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">${tabs.map(t=>`<button class="${AR.tab===t[0]?'p':''}" onclick="hx.arTab('${t[0]}')"><i class="ti ${t[2]}"></i> ${t[1]}</button>`).join('')}</div>${body}</div>`}
@@ -9312,9 +9330,14 @@ addView('payInputs','Dữ liệu biến lương','Variable pay inputs','ti-datab
 Object.assign(window.hx,{piYm:v=>{PI.ym=v;refresh()},
  piAdd:()=>window.hxForm({title:'Thêm dữ liệu biến lương',fields:[{k:'user_id',label:'Nhân sự',type:'select',opts:emps().map(p=>[p.id,p.name])},{k:'key',label:'Tên biến (vd: KPI, Doanh số)'},{k:'value',label:'Giá trị'}],validate:v=>!v.user_id||!v.key||v.value===''?'Nhập đủ thông tin':'',onSave:async v=>{const x=await sb.from('pay_inputs').upsert({user_id:v.user_id,month:PI.ym,key:v.key.trim(),value:String(v.value)},{onConflict:'user_id,month,key'}).select();if(x.error)throw new Error(x.error.message);await HXD.load('pay_inputs',true);refresh()}}),
  piTpl:()=>{if(typeof XLSX==='undefined')return alert('Chưa tải được thư viện Excel.');const ws=XLSX.utils.aoa_to_sheet([['Mã NV','Tháng','KPI','Doanh số'],...emps().slice(0,200).map(p=>[p.employee_code||'',PI.ym||curYM(),'',''])]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Bien luong');XLSX.writeFile(wb,'mau-du-lieu-bien-luong.xlsx')},
- piImp:()=>{const i=document.createElement('input');i.type='file';i.accept='.xlsx,.xls,.csv';i.onchange=()=>{const f=i.files[0];if(!f||typeof XLSX==='undefined')return;const rd=new FileReader();rd.onload=async ev=>{try{const wb=XLSX.read(ev.target.result,{type:'array'}),js=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}),out=[];let miss=0;
-   js.forEach(r=>{const ck=Object.keys(r).find(k=>norm(k)==='ma nv'||norm(k)==='ma nhan vien'),mk=Object.keys(r).find(k=>norm(k)==='thang');const e=emps().find(p=>ck&&norm(p.employee_code)===norm(r[ck]));if(!e){miss++;return}const m=String(mk&&r[mk]||PI.ym).slice(0,7);Object.keys(r).forEach(k=>{if(k===ck||k===mk||r[k]===''||r[k]==null)return;out.push({user_id:e.id,month:m,key:String(k).trim(),value:String(r[k])})})});
-   if(!out.length)return alert('Không có dữ liệu hợp lệ (cần cột “Mã NV”).');if(!confirm('Nhập '+out.length+' giá trị'+(miss?' ('+miss+' dòng không khớp Mã NV)':'')+'?'))return;for(let k=0;k<out.length;k+=200){const x=await sb.from('pay_inputs').upsert(out.slice(k,k+200),{onConflict:'user_id,month,key'});if(x.error)throw new Error(x.error.message)}await HXD.load('pay_inputs',true);refresh()}catch(e){alert('Không nhập được: '+e.message)}};rd.readAsArrayBuffer(f)};i.click()}});
+ piImp:()=>{const i=document.createElement('input');i.type='file';i.accept='.xlsx,.xls,.csv';i.onchange=()=>{const f=i.files[0];if(!f||typeof XLSX==='undefined')return;const rd=new FileReader();rd.onload=async ev=>{try{const I=window.hxImport,js=I.read(ev.target.result,f.name),out=[],bad=[],seen=new Map();let good=0;
+   js.forEach((r,i)=>{const n=I.rowNo(r,i),ck=Object.keys(r).find(k=>norm(k)==='ma nv'||norm(k)==='ma nhan vien'),mk=Object.keys(r).find(k=>norm(k)==='thang'),vals=Object.keys(r).filter(k=>k!==ck&&k!==mk&&r[k]!==''&&r[k]!=null);if(!vals.length)return;
+    const code=ck?String(r[ck]).trim():'',e=code&&emps().find(p=>norm(p.employee_code)===norm(code));let m=mk&&r[mk]!==''?r[mk]:PI.ym||curYM();
+    if(typeof m==='number')m=(I.date(m)||'').slice(0,7);else{const t=String(m).trim(),a=t.match(/^(\d{1,2})[\/-](\d{4})$/);m=a?a[2]+'-'+a[1].padStart(2,'0'):/^\d{4}-\d{2}(-\d{2})?$/.test(t)?t.slice(0,7):(I.date(t)||'').slice(0,7)}
+    const er=[];if(!e)er.push(code?'Không khớp Mã NV: '+code:'Thiếu Mã NV');if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(m))er.push('Tháng không hợp lệ: '+r[mk]);
+    if(!er.length){const key=e.id+m;if(seen.has(key))er.push('Trùng Mã NV và tháng với dòng '+seen.get(key));else seen.set(key,n)}
+    if(er.length){bad.push({row:n,msg:er.join(' · ')});return}good++;vals.forEach(k=>out.push({user_id:e.id,month:m,key:String(k).trim(),value:String(r[k])}))});
+   if(!await I.review(f.name,good,bad))return;for(let k=0;k<out.length;k+=200){const x=await sb.from('pay_inputs').upsert(out.slice(k,k+200),{onConflict:'user_id,month,key'});if(x.error)throw new Error(x.error.message)}await HXD.load('pay_inputs',true);refresh()}catch(e){alert('Không nhập được: '+e.message)}};rd.readAsArrayBuffer(f)};i.click()}});
 
 /* ═══════════ H. FILE CHUYỂN KHOẢN & BÚT TOÁN HẠCH TOÁN LƯƠNG ═══════════ */
 const PX={ym:null};
@@ -9441,7 +9464,7 @@ Object.assign(window.hx,{dvCopy:()=>{try{navigator.clipboard.writeText(GS);DV.ms
           else if(p){const w=document.createElement('div');w.className='tw-auto';p.insertBefore(w,t);w.appendChild(t)}}
         if(t.dataset.hxw)setTops(t)})};
     new MutationObserver(()=>{if(!q)q=requestAnimationFrame(fix)}).observe(document.body,{childList:true,subtree:true});fix()})();
-  window.HR_BUILD='2026-12-22.13';
+  window.HR_BUILD='2026-12-23.1';
 })();
 </script>
 <!-- [hx-records] Chức năng dùng chung mọi ngành: khối độc lập, cần 15_hospital_tools.sql -->
@@ -9698,5 +9721,31 @@ const _s=side;side=function(){const h=_s();if(hr()&&MODE==='mg')return h;return 
 })();
 </script>
 
+<script id="hx-import-check">
+/* ═══ KIỂM TRA TỪNG DÒNG KHI NHẬP EXCEL/CSV ═══ */
+(function(){
+const num=(v,type)=>{if(typeof v==='number')return isFinite(v)?v:NaN;let t=String(v).replace(/vnd|[\s\u00a0₫đ%]/gi,'').replace(/^\+/,'');
+ const dots=/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)&&(type==='money'||/\..*\.|,|\.000$/.test(t));
+ if(dots)t=t.replace(/\./g,'').replace(',','.');else if(/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(t)&&(type==='money'||/,.*,|\./.test(t)))t=t.replace(/,/g,'');else if(/^-?\d+,\d+$/.test(t))t=t.replace(',','.');
+ return /^-?\d+(\.\d+)?$/.test(t)?+t:NaN};
+const p2=n=>String(n).padStart(2,'0'),mk=(y,m,d)=>{const x=new Date(Date.UTC(y,m-1,d));return x.getUTCFullYear()==y&&x.getUTCMonth()==m-1&&x.getUTCDate()==d?y+'-'+p2(m)+'-'+p2(d):null};
+const date=v=>{if(v instanceof Date){const d=new Date(v.getTime()+432e5);return mk(d.getFullYear(),d.getMonth()+1,d.getDate())}
+ if(typeof v==='number'){if(v<20000||v>80000)return null;return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10)}
+ let m=String(v).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?$/);if(m)return mk(+m[1],+m[2],+m[3]);
+ m=String(v).trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);return m?mk(+m[3],+m[2],+m[1]):null};
+const read=(buf,name,o)=>{const csv=/\.csv$/i.test(name),wb=XLSX.read(buf,Object.assign({type:'array',raw:csv},csv?{codepage:65001}:{},o));return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''})};
+const rowNo=(r,i)=>(r.__rowNum__!=null?r.__rowNum__:i+1)+1;
+const E=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* bad = [{row,msg}]; trả về true nếu người dùng đồng ý nhập `good` dòng hợp lệ */
+function review(file,good,bad){
+ if(!bad.length){if(!good){alert('Không có dữ liệu hợp lệ để nhập.');return Promise.resolve(false)}return Promise.resolve(confirm('Nhập '+good+' dòng từ "'+file+'"?'))}
+ return new Promise(done=>{const d=document.createElement('div');d.className='imp-ov';
+  d.innerHTML=`<div class="imp-box" role="dialog" aria-modal="true"><h3><i class="ti ti-alert-triangle"></i> Kiểm tra file nhập</h3><p class="mu">${E(file)}</p><p><b class="ok">${good}</b> <span>dòng hợp lệ</span> · <b class="no">${new Set(bad.map(b=>b.row)).size}</b> <span>dòng lỗi (sẽ bỏ qua)</span></p><div class="imp-list">${bad.slice(0,200).map(b=>`<div><b>Dòng ${b.row}</b><span>${E(b.msg)}</span></div>`).join('')}</div><div class="imp-act"><button data-a="csv"><i class="ti ti-download"></i> Tải danh sách lỗi</button><button data-a="no">Hủy</button>${good?`<button class="p" data-a="ok">Nhập dòng hợp lệ (${good})</button>`:''}</div></div>`;
+  d.onclick=ev=>{const b=ev.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='csv'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[['Dòng','Lỗi'],...bad.map(x=>[x.row,x.msg])].map(r=>r.map(c=>'"'+String(c).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='loi-nhap-du-lieu.csv';a.click();return}d.remove();done(b.dataset.a==='ok')};
+  document.body.appendChild(d)})}
+window.hxImport={num,date,read,rowNo,review};
+})();
+</script>
+<style>.imp-ov{position:fixed;inset:0;z-index:9999;background:rgba(10,20,40,.45);display:flex;align-items:center;justify-content:center;padding:16px}.imp-box{background:var(--cd-solid,#fff);color:var(--tx);border-radius:16px;padding:20px;width:min(560px,100%);max-height:85vh;display:flex;flex-direction:column;gap:6px;box-shadow:0 24px 60px rgba(0,0,0,.3)}.imp-box h3,.imp-box p{margin:0}.imp-list{overflow:auto;border:1px solid var(--bd);border-radius:10px;margin:6px 0}.imp-list>div{display:grid;grid-template-columns:80px minmax(0,1fr);gap:10px;padding:8px 12px;border-bottom:1px solid var(--bd);font-size:13px;overflow-wrap:anywhere}.imp-act{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}</style>
 </body>
 </html>

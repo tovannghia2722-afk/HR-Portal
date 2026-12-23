@@ -1,6 +1,6 @@
 # HR PORTAL — TÓM TẮT DỰ ÁN CHO AI (đọc file này trước, đừng đọc lại toàn bộ index.html)
 
-> Bản build hiện tại: `2026-12-22.13` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
+> Bản build hiện tại: `2026-12-23.1` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
 
 ## 9. TIÊU CHUẨN SẢN PHẨM & KỸ THUẬT BẮT BUỘC (AI PHẢI ĐỌC TRƯỚC KHI SỬA)
 
@@ -557,3 +557,10 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - Chỉ gộp file (tài liệu, SQL nháp, kiểm tra CI); không chạy SQL, không đổi database hay `index.html`.
 - SQL 14/15/16 đã ghi chú ở đầu file: không chạy lại (trạng thái database lấy theo nhật ký ở trên, lần này chưa đối chiếu trực tiếp).
 - Số 16 trùng tiền tố với `16_cme_kind.sql` (được nhắc ở bản .11 nhưng không có trong repo).
+
+## 2026-12-23.1 (Claude) — kiểm tra từng dòng khi nhập Excel/CSV
+- Khối `hx-import-check` (`window.hxImport`: `read`, `num`, `date`, `rowNo`, `review`) trước `</body>`.
+- Áp dụng: mọi bảng `HXG` có `onImport` (khai cột bắt buộc bằng `req:[...]`), nhập thưởng/OT/phạt ở bảng lương, dữ liệu biến lương; nhập nhân viên thêm kiểm tra định dạng email.
+- Báo số dòng Excel + lý do; cho nhập phần hợp lệ hoặc hủy; tải danh sách lỗi CSV. Bỏ qua dòng "TỔNG" của file xuất; sửa ngày bị lùi 1 ngày do múi giờ.
+- Chưa áp dụng: đối chiếu Excel (chỉ đọc), Danh sách tổng hợp vẫn tự đếm dòng không khớp mã (kiểu số/ngày đã được kiểm tra).
+- Đã thử bằng Chromium + Supabase giả (bảng lương, thang lương) và hàm đọc số/ngày; chưa thử ghi vào database thật. Không đổi DB.
