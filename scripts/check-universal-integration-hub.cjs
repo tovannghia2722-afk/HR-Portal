@@ -1,0 +1,37 @@
+#!/usr/bin/env node
+'use strict';
+
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+
+const html = fs.readFileSync('index.html', 'utf8');
+const scriptMatch = html.match(/<script id="hx-integration-hub">([\s\S]*?)<\/script>/);
+assert.ok(scriptMatch, 'Universal Integration Hub script must exist');
+const source = scriptMatch[1];
+new vm.Script(source, { filename: 'hx-integration-hub.js' });
+
+assert.match(html, /hr-build" content="2026-12-23\.10"/, 'Build version must be updated');
+assert.match(html, /\["integrationHub","Trung tâm kết nối hệ thống","Universal Integration Hub"\]/, 'Settings menu must expose Integration Hub');
+assert.match(source, /addView\('integrationHub'/, 'Integration Hub must register its route');
+assert.match(source, /u\.protocol!=='https:'/,
+  'Connector endpoints must require HTTPS');
+assert.match(source, /method:'GET'/, 'Browser endpoint probe must be GET-only');
+assert.match(source, /credentials:'omit'/, 'Browser endpoint probe must omit cookies');
+assert.match(source, /setTimeout\(\(\)=>ctl\.abort\(\),10000\)/,
+  'Endpoint probe must have a bounded timeout');
+assert.match(source, /ext==='json'/, 'JSON import must be supported');
+assert.match(source, /ext==='csv'\|\|ext==='tsv'/, 'CSV/TSV import must be supported');
+assert.match(source, /ext==='xml'/, 'XML import must be supported');
+assert.match(source, /SCHEMAS=\{/, 'Canonical entity schemas must exist');
+assert.match(source, /required=SCHEMAS\[I\.entity\]\.required/,
+  'Mapped records must validate required fields');
+assert.match(source, /records:I\.output/, 'Mapped data export must be available');
+assert.doesNotMatch(source, /\bsb\.from\s*\(/,
+  'Integration Hub must not write directly to Supabase');
+assert.doesNotMatch(source, /Authorization\s*:/i,
+  'Browser module must not attach authorization secrets');
+assert.match(source, /localStorage\.setItem\(STORE_KEY,JSON\.stringify\(\{version:VERSION,connectors:I\.connectors,logs:I\.logs\}\)\)/,
+  'Local storage may persist only connector metadata and non-sensitive logs');
+
+console.log('Universal Integration Hub contract passed: route, syntax, HTTPS, GET-only, bounded probe, file formats, mappings and no direct Supabase writes.');
