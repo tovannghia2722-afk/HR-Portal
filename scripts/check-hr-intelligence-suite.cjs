@@ -20,10 +20,10 @@ assert.match(js,/aiWorkflowDraft/);
 assert.match(js,/aiPlan/);
 assert.match(js,/const bridges=\{/);
 const bridgeTargets=['analytics','approvals','emp','integrationHub','onboarding','offboarding','ctFlow','dossierQuality','health','hrAudit','hxTicket','hxIncident','empDocs','docScan','archive','docReg','law','insurance','docPol','recPlan','departments','org','ldComp','training','performance','grades','salaryComponents','pay','empMaster'];
-const menu=html.match(/const GR=\[([\s\S]*?)\\n\\];/);
+const menu=html.match(/const GR=\[([\s\S]*?)\n\];/);
 assert.ok(menu,'Management menu registry must exist');
-for(const key of bridgeTargets) assert.match(menu[1],new RegExp('\\\\[\\\\s*["\\\\\\']'+key+'["\\\\\\']'),'Bridge target must exist in menu: '+key);
+for(const key of bridgeTargets) assert.ok(menu[1].includes('["'+key+'"'),'Bridge target must exist in menu: '+key);
 
 assert.doesNotMatch(js,/\.from\(['"][^'"]+['"]\)\.(insert|update|upsert|delete)\(/,'Suite must not write to Supabase in phase 1');
-assert.doesNotMatch(js,/(?:window\\.)?(?:localStorage|sessionStorage)\\s*\\./,'Drafts must not persist sensitive case data in browser storage');
+assert.doesNotMatch(js,/(?:window\.)?(?:localStorage|sessionStorage)\s*\./,'Drafts must not persist sensitive case data in browser storage');
 console.log('HR Intelligence Suite contract passed: navigation, 12 sections, build marker and read-only safety.');
