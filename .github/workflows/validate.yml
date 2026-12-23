@@ -44,5 +44,7 @@ jobs:
         run: node scripts/check-approval-read-policy.cjs
       - name: Check profile update authorization guard
         run: node scripts/check-profile-update-guard.cjs
+      - name: Check manager reporting-line RLS contract
+        run: node scripts/check-manager-reporting-line.cjs
       - name: Check trigger-only function ACL draft
         run: node scripts/check-trigger-acl-hardening.cjs
