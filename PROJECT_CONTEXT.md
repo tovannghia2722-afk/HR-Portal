@@ -1,6 +1,6 @@
 # HR PORTAL — TÓM TẮT DỰ ÁN CHO AI (đọc file này trước, đừng đọc lại toàn bộ index.html)
 
-> Bản build hiện tại: `2026-12-23.1` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
+> Bản build hiện tại: `2026-12-23.2` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
 
 ## 9. TIÊU CHUẨN SẢN PHẨM & KỸ THUẬT BẮT BUỘC (AI PHẢI ĐỌC TRƯỚC KHI SỬA)
 
@@ -564,3 +564,8 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - Báo số dòng Excel + lý do; cho nhập phần hợp lệ hoặc hủy; tải danh sách lỗi CSV. Bỏ qua dòng "TỔNG" của file xuất; sửa ngày bị lùi 1 ngày do múi giờ.
 - Chưa áp dụng: đối chiếu Excel (chỉ đọc), Danh sách tổng hợp vẫn tự đếm dòng không khớp mã (kiểu số/ngày đã được kiểm tra).
 - Đã thử bằng Chromium + Supabase giả (bảng lương, thang lương) và hàm đọc số/ngày; chưa thử ghi vào database thật. Không đổi DB.
+
+## 2026-12-23.2 (Claude) — nhắc sao lưu định kỳ
+- Thẻ nhắc trên trang chủ cho HR khi quá hạn (mặc định 7 ngày; chọn 7/14/30/tắt ở trang `hxBackup`); "Nhắc sau" hoãn 1 ngày. Khóa localStorage: `hx_backup_ts`, `hx_backup_every`, `hx_backup_snooze`; theo từng trình duyệt.
+- Không tự tải file (tránh để dữ liệu lương trên máy ngoài ý muốn). Không đổi DB. Đã thử bằng Chromium + Supabase giả.
+- Còn lại: xác thực 2 lớp (Supabase MFA TOTP, cần thử trên project thật trước khi đưa lên vì lỗi sẽ khóa đăng nhập), chấm công QR (cần đổi DB).

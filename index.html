@@ -12,7 +12,7 @@
      ║                                   công thức), "hx-law", "hx-payroll" ║
      ║  6/6 CÔNG VIỆC · OKR · LƯU TRỮ   : "hx-work","hx-extra","hx-extra2","hx-wire"║
      ╚══════════════════════════════════════════════════════════════════╝ -->
-<meta name="hr-build" content="2026-12-23.1">
+<meta name="hr-build" content="2026-12-23.2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
@@ -1520,7 +1520,17 @@ function setLang(l){LANG=l;try{localStorage.setItem("hrlang",l)}catch(e){}docume
 function LWK(){const d=new Date(),n=d.getDay(),w=LANG=="en"?["Su","Mo","Tu","We","Th","Fr","Sa"]:["CN","T2","T3","T4","T5","T6","T7"];return [-2,-1,0,1,2].map(k=>{const x=new Date(d);x.setDate(d.getDate()+k);return `<span class="${k?"":"on"}">${w[x.getDay()]}<b>${x.getDate()}</b></span>`}).join("")}
 function L10(x){x=String(x);if(LANG!="en")return x;if(!_trre)trBuild();return trStr(x)}
 function fitLbl(x,px){x=L10(x);const n=Math.max(3,Math.floor(px/6.2));return x.length>n?x.slice(0,n-1)+"…":x}
-const VI_EN=`Kiểm tra file nhập=>Import check
+const VI_EN=`Đến lúc sao lưu dữ liệu=>Time to back up your data
+Lần sao lưu gần nhất: =>Last backup: 
+Máy này chưa sao lưu lần nào=>No backup made on this device yet
+Sao lưu ngay=>Back up now
+Nhắc sau=>Remind me later
+Nhắc sao lưu trên trang chủ:=>Backup reminder on the home page:
+Mỗi 7 ngày=>Every 7 days
+Mỗi 14 ngày=>Every 14 days
+Mỗi 30 ngày=>Every 30 days
+Tắt nhắc=>Off
+Kiểm tra file nhập=>Import check
 dòng hợp lệ=>valid rows
 dòng lỗi (sẽ bỏ qua)=>rows with errors (will be skipped)
 Tải danh sách lỗi=>Download error list
@@ -2541,7 +2551,7 @@ Công việc của tôi=>My tasks
 Thử kết nối=>Test connection`;
 const VI_RE=/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
 let _trm=null,_trre=null;
-const TR_PAT=[[/Công việc · Tháng (\d+)\/(\d{4})/g,"Tasks · Month $1/$2"],[/Công việc · Quý (\d+)\/(\d{4})/g,"Tasks · Quarter $1/$2"],[/(\d+)\/(\d+) hạng mục/g,"$1/$2 items"],[/(\d+) văn bản/g,"$1 documents"],[/(\d+) còn hiệu lực/g,"$1 in force"],[/(\d+) mục tiêu gốc/g,"$1 root goals"],[/Tiến độ chung (\d+)%/g,"Overall progress $1%"],[/(\d+)\/(\d+) dòng/g,"$1/$2 rows"],[/(\d+) dòng\/trang/g,"$1 rows/page"],[/TỔNG CỘNG \((\d+)\)/g,"GRAND TOTAL ($1)"],[/TỔNG \((\d+)\)/g,"TOTAL ($1)"],[/Tất cả \((\d+)\)/g,"All ($1)"],[/Đã chọn: /g,"Selected: "],[/Bảng lương đọc/g,"Payroll reads"],[/theo đúng kỳ lương \((\d{4}-\d{2})\)/g,"for the pay period ($1)"],[/Công việc \((\d+)\)/g,"Tasks ($1)"],[/Nhân sự \((\d+)\)/g,"Staff ($1)"],[/(\d+) đơn chờ duyệt/g,"$1 pending requests"],[/⚠ (\d+) thao tác xóa\/xuất dữ liệu trong 7 ngày qua — nên rà soát\./,"⚠ $1 delete/export actions in the last 7 days — worth reviewing."],[/^Năm (\d{4}) · số ngày nghỉ đã duyệt$/,"Year $1 · approved leave days"],[/^năm (\d{4})$/,"year $1"],[/Bảng lương T(\d+)/g,"Payroll M$1"],[/Tỷ lệ đi làm tháng (\d+)/g,"Attendance rate, month $1"],[/(\d+) phòng ban/g,"$1 departments"],[/(\d+) người/g,"$1 people"],[/(\d+) chờ duyệt/g,"$1 pending"],[/(\d+) thao tác/g,"$1 actions"],[/(\d+(?:[.,]\d+)?) ngày(?![\p{L}])/gu,(m,n)=>n+(n=="1"?" day":" days")],[/(\d+),(\d) tr(?![\p{L}])/gu,"$1.$2M"],[/(\d+),(\d) tỷ(?![\p{L}])/gu,"$1.$2B"]];
+const TR_PAT=[[/Lần sao lưu gần nhất: (\d+) ngày trước/g,"Last backup: $1 days ago"],[/Công việc · Tháng (\d+)\/(\d{4})/g,"Tasks · Month $1/$2"],[/Công việc · Quý (\d+)\/(\d{4})/g,"Tasks · Quarter $1/$2"],[/(\d+)\/(\d+) hạng mục/g,"$1/$2 items"],[/(\d+) văn bản/g,"$1 documents"],[/(\d+) còn hiệu lực/g,"$1 in force"],[/(\d+) mục tiêu gốc/g,"$1 root goals"],[/Tiến độ chung (\d+)%/g,"Overall progress $1%"],[/(\d+)\/(\d+) dòng/g,"$1/$2 rows"],[/(\d+) dòng\/trang/g,"$1 rows/page"],[/TỔNG CỘNG \((\d+)\)/g,"GRAND TOTAL ($1)"],[/TỔNG \((\d+)\)/g,"TOTAL ($1)"],[/Tất cả \((\d+)\)/g,"All ($1)"],[/Đã chọn: /g,"Selected: "],[/Bảng lương đọc/g,"Payroll reads"],[/theo đúng kỳ lương \((\d{4}-\d{2})\)/g,"for the pay period ($1)"],[/Công việc \((\d+)\)/g,"Tasks ($1)"],[/Nhân sự \((\d+)\)/g,"Staff ($1)"],[/(\d+) đơn chờ duyệt/g,"$1 pending requests"],[/⚠ (\d+) thao tác xóa\/xuất dữ liệu trong 7 ngày qua — nên rà soát\./,"⚠ $1 delete/export actions in the last 7 days — worth reviewing."],[/^Năm (\d{4}) · số ngày nghỉ đã duyệt$/,"Year $1 · approved leave days"],[/^năm (\d{4})$/,"year $1"],[/Bảng lương T(\d+)/g,"Payroll M$1"],[/Tỷ lệ đi làm tháng (\d+)/g,"Attendance rate, month $1"],[/(\d+) phòng ban/g,"$1 departments"],[/(\d+) người/g,"$1 people"],[/(\d+) chờ duyệt/g,"$1 pending"],[/(\d+) thao tác/g,"$1 actions"],[/(\d+(?:[.,]\d+)?) ngày(?![\p{L}])/gu,(m,n)=>n+(n=="1"?" day":" days")],[/(\d+),(\d) tr(?![\p{L}])/gu,"$1.$2M"],[/(\d+),(\d) tỷ(?![\p{L}])/gu,"$1.$2B"]];
 function trBuild(){const m={};VI_EN.split("\n").forEach(l=>{const i=l.indexOf("=>");if(i>0)m[l.slice(0,i)]=l.slice(i+2)});const ks=Object.keys(m).sort((a,b)=>b.length-a.length);_trm=m;_trre=new RegExp("(?<![\\p{L}\\p{N}])("+ks.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&")).join("|")+")(?![\\p{L}\\p{N}])","gu")}
 function trStr(o){const lead=o.match(/^\s*/)[0],tail=o.match(/\s*$/)[0],c=o.trim();const names=typeof P!="undefined"?P.map(p=>p.name).filter(n=>n&&n.length>2):[];if(names.includes(c))return o;const keep=[];let x=c;names.forEach(n=>{if(x.includes(n)){x=x.split(n).join("\u0001"+keep.length+"\u0001");keep.push(n)}});if(_trm[x])return lead+_trm[x]+tail;TR_PAT.forEach(p=>{x=x.replace(p[0],p[1])});const vn=/[À-ỹĐđ]/;x=x.replace(_trre,(m,_g,i,all)=>{if(!m.includes(" ")){const a=all.slice(0,i).match(/(\p{L}+) $/u),z=all.slice(i+m.length).match(/^ (\p{L}+)/u);if(a&&vn.test(a[1])||z&&vn.test(z[1]))return m}return _trm[m]});return lead+x.replace(/\u0001(\d+)\u0001/g,(_,i)=>keep[i])+tail}
 function trNode(root){if(LANG!="en")return;if(!_trre)trBuild();const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];let n;while(n=w.nextNode())if(/\p{L}{3}/u.test(n.nodeValue)&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName))L.push(n);L.forEach(n=>{const o=n.nodeValue;if(o===n._en)return;const x=trStr(o);if(x!==o){n._vi=o;n._en=x;n.nodeValue=x}});root.querySelectorAll("[placeholder],[title]").forEach(e=>["placeholder","title"].forEach(a=>{const v=e.getAttribute(a);if(v&&/\p{L}{3}/u.test(v)){const x=trStr(v);if(x!==v){(e._vi=e._vi||{})[a]=[v,x];e.setAttribute(a,x)}}}))}
@@ -9464,7 +9474,7 @@ Object.assign(window.hx,{dvCopy:()=>{try{navigator.clipboard.writeText(GS);DV.ms
           else if(p){const w=document.createElement('div');w.className='tw-auto';p.insertBefore(w,t);w.appendChild(t)}}
         if(t.dataset.hxw)setTops(t)})};
     new MutationObserver(()=>{if(!q)q=requestAnimationFrame(fix)}).observe(document.body,{childList:true,subtree:true});fix()})();
-  window.HR_BUILD='2026-12-23.1';
+  window.HR_BUILD='2026-12-23.2';
 })();
 </script>
 <!-- [hx-records] Chức năng dùng chung mọi ngành: khối độc lập, cần 15_hospital_tools.sql -->
@@ -9569,15 +9579,22 @@ async function smartPage(){const box=$('#hxh');box.innerHTML='<div class="w">Đa
  +sec('🧩 Hồ sơ còn thiếu thông tin',pf,miss.map(([x,m])=>`${x.name}: thiếu ${m.join(', ')}`))
  +(mgr?`<div class="c"><b>👥 Nhân sự theo phòng ban (${act.length})</b>${Object.entries(dept).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<div>${esc(n)}: ${c}<div style="height:8px;border-radius:4px;background:#0a66d8;width:${c/top*100}%"></div></div>`).join('')}</div>`:'')+'</div>'}
 const TABLES='announcements,appr_flows,approval_requests,archive_records,asset_history,assets,assets_handover,attendance,attendance_adjustments,audit_log,candidate_offers,candidates,company_profiles,competency_scores,compliance_log,contract_addenda,contract_files,contract_flow,contract_templates,contracts,departments,diagrams,doc_records,doc_signatures,emp_fields,emp_master,employee_code_settings,employee_documents,employee_history,employee_surveys,feedback,feedback_360,feedback_anonymous,holidays,hr_audit_log,hr_code_assignments,hr_code_types,hr_document_format_profiles,hr_documents,hr_external_identifiers,hr_legal_documents,hr_legal_sync_runs,hx_records,insurance_cases,interviews,kpi_bonuses,labor_classification,law_checklist,law_docs,ld_agreements,ld_assessments,ld_attendance,ld_competencies,ld_evaluations,ld_idp,ld_job_competencies,ld_needs,ld_plans,leave_balances,leave_carryovers,leave_types,leaves,notifications,offboarding_tasks,okr_items,onboarding_tasks,overtime_records,pay_formulas,pay_inputs,payroll_adj,payroll_items,payroll_rules,payroll_runs,payroll_settings,performance_cycles,pit_certificates,pit_filings,pit_finalizations,pit_profiles,profiles,rec_criteria,rec_job_descriptions,rec_scorecards,rec_sources,rec_workforce_plans,recruitment_requests,reviews,salaries,salary_advances,salary_components,salary_grades,shift_assignments,shift_swap_requests,si_maternity_claims,si_sickness_claims,survey_responses,tasks,tax_dependents,timesheet_periods,training_courses,training_enrollments,variable_pay_rules,work_items,work_shifts,ws_cleanup_log,ws_comments,ws_docs,ws_events,ws_feed,ws_members,ws_messages,ws_notifs,ws_projects'.split(',');
-function backupPage(){$('#hxh').innerHTML=mgr?`<div class="w"><h2>Sao lưu dữ liệu</h2><div class="c">Tải toàn bộ dữ liệu ${TABLES.length} bảng về một file JSON. File chứa lương và thông tin cá nhân: cất ở nơi riêng tư, không gửi qua chat, không đưa lên GitHub.<br>Không gồm tài khoản đăng nhập, file trong Storage, cấu trúc database và 3 bảng hệ thống.</div><button class="p" data-backup>Tải bản sao lưu</button><div data-log class="c">Lần sao lưu gần nhất trên máy này: ${esc(lastBackup()||'chưa có')}</div></div>`:'<div class="w"><div class="c">Chỉ HR ở chế độ quản lý được sao lưu.</div></div>'}
+function backupPage(){$('#hxh').innerHTML=mgr?`<div class="w"><h2>Sao lưu dữ liệu</h2><div class="c">Tải toàn bộ dữ liệu ${TABLES.length} bảng về một file JSON. File chứa lương và thông tin cá nhân: cất ở nơi riêng tư, không gửi qua chat, không đưa lên GitHub.<br>Không gồm tài khoản đăng nhập, file trong Storage, cấu trúc database và 3 bảng hệ thống.</div><button class="p" data-backup>Tải bản sao lưu</button><div data-log class="c">Lần sao lưu gần nhất trên máy này: ${esc(lastBackup()||'chưa có')}</div><div class="c">Nhắc sao lưu trên trang chủ: <select onchange="hx.bkEvery(this.value)">${[[7,'Mỗi 7 ngày'],[14,'Mỗi 14 ngày'],[30,'Mỗi 30 ngày'],[0,'Tắt nhắc']].map(([v,l])=>`<option value="${v}" ${bkEvery()==v?'selected':''}>${l}</option>`).join('')}</select></div></div>`:'<div class="w"><div class="c">Chỉ HR ở chế độ quản lý được sao lưu.</div></div>'}
 const lastBackup=()=>{try{return localStorage.getItem('hx_backup_at')}catch(e){return ''}};
+/* nhắc sao lưu định kỳ (chỉ trên trình duyệt này) */
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const bkEvery=()=>{const v=LS('hx_backup_every');return v==null?7:+v};
+window.hx=window.hx||{};Object.assign(window.hx,{bkEvery:v=>LS('hx_backup_every',v),bkLater:()=>{LS('hx_backup_snooze',Date.now()+864e5);draw()}});
+const bkBanner=()=>{const n=bkEvery();if(!hr()||!n||Date.now()<+LS('hx_backup_snooze'))return '';const ts=+LS('hx_backup_ts')||0,d=Math.floor((Date.now()-ts)/864e5);if(ts&&d<n)return '';
+ return `<div class="bk-remind"><i class="ti ti-database-export"></i><div><b>Đến lúc sao lưu dữ liệu</b><span>${ts?'Lần sao lưu gần nhất: '+d+' ngày trước':'Máy này chưa sao lưu lần nào'}</span></div><button class="p" onclick="go('hxBackup')">Sao lưu ngay</button><button onclick="hx.bkLater()">Nhắc sau</button></div>`};
+const _home=V.home;V.home=function(){return bkBanner()+_home.apply(this,arguments)};
 async function runBackup(btn){if(!mgr||!confirm('File sao lưu chứa dữ liệu nhạy cảm. Tải về máy này?'))return;btn.disabled=true;const log=$('#hxh [data-log]'),out={created_at:new Date().toISOString(),tables:{},errors:{}};
  for(let i=0;i<TABLES.length;i++){const tb=TABLES[i];log.textContent=`Đang tải ${i+1}/${TABLES.length}: ${tb}`;const all=[];
   for(;;){const {data,error,count}=await sb.from(tb).select('*',{count:'exact'}).range(all.length,all.length+999);
    if(error){out.errors[tb]=error.message;break}all.push(...data);if(!data.length||all.length>=count){if(all.length<count)out.errors[tb]='thiếu dòng';break}}
   out.tables[tb]=all}
  const bad=Object.keys(out.errors),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='hr-backup-'+new Date().toLocaleDateString('sv')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
- if(!bad.length){try{localStorage.setItem('hx_backup_at',new Date().toLocaleString('vi-VN'))}catch(e){}}
+ if(!bad.length){LS('hx_backup_ts',Date.now());try{localStorage.setItem('hx_backup_at',new Date().toLocaleString('vi-VN'))}catch(e){}}
  log.textContent=bad.length?'⚠️ Bản sao lưu CHƯA đầy đủ, lỗi ở: '+bad.join(', '):'✅ Đã tải đủ '+TABLES.length+' bảng.';btn.disabled=false}
 async function show(){if(tab==='backup'){if(!me)await init();mgr=admin&&MODE==='mg';if($('#hxh'))backupPage();return}
 if(tab==='smart'){if(!me)await init();mgr=admin&&MODE==='mg';if($('#hxh'))await smartPage();return}
@@ -9746,6 +9763,7 @@ function review(file,good,bad){
 window.hxImport={num,date,read,rowNo,review};
 })();
 </script>
+<style>.bk-remind{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--cd-solid,#fff);border:1px solid var(--bd);border-left:4px solid var(--ac);border-radius:14px;padding:12px 16px;margin:0 0 14px}.bk-remind>i{font-size:22px;color:var(--ac)}.bk-remind>div{flex:1;min-width:200px;display:flex;flex-direction:column}.bk-remind span{font-size:12.5px;color:var(--mu)}</style>
 <style>.imp-ov{position:fixed;inset:0;z-index:9999;background:rgba(10,20,40,.45);display:flex;align-items:center;justify-content:center;padding:16px}.imp-box{background:var(--cd-solid,#fff);color:var(--tx);border-radius:16px;padding:20px;width:min(560px,100%);max-height:85vh;display:flex;flex-direction:column;gap:6px;box-shadow:0 24px 60px rgba(0,0,0,.3)}.imp-box h3,.imp-box p{margin:0}.imp-list{overflow:auto;border:1px solid var(--bd);border-radius:10px;margin:6px 0}.imp-list>div{display:grid;grid-template-columns:80px minmax(0,1fr);gap:10px;padding:8px 12px;border-bottom:1px solid var(--bd);font-size:13px;overflow-wrap:anywhere}.imp-act{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}</style>
 </body>
 </html>
