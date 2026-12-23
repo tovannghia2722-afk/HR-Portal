@@ -1,6 +1,6 @@
 # HR PORTAL — TÓM TẮT DỰ ÁN CHO AI (đọc file này trước, đừng đọc lại toàn bộ index.html)
 
-> Bản build hiện tại: `2026-12-23.4` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
+> Bản build hiện tại: `2026-12-23.10` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
 
 ## 9. TIÊU CHUẨN SẢN PHẨM & KỸ THUẬT BẮT BUỘC (AI PHẢI ĐỌC TRƯỚC KHI SỬA)
 
@@ -612,3 +612,15 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 ## 2026-12-23.9 · Hướng dẫn quản trị + tiếng Anh giao diện trang biểu mẫu
 - `HUONG_DAN.md`: sao lưu và chạy SQL 18–21.
 - Thêm bản dịch nhãn/nút/hướng dẫn vào `VI_X`. Tên văn bản pháp lý và nội dung in ra cố ý giữ tiếng Việt.
+
+
+## 2026-12-23.10 · Universal Integration Hub (nền tảng giao diện)
+- Menu **Cài đặt → Trung tâm kết nối hệ thống**, route `integrationHub`, script `hx-integration-hub` trong `index.html`.
+- Thư viện 17 mẫu cho khối công, y tế, tài chính, HR, ERP/CRM, văn phòng, ký số, lưu trữ, database và connector tùy chỉnh.
+- Quản lý cấu hình connector theo từng phần mềm; metadata và nhật ký phi bí mật chỉ lưu localStorage của thiết bị.
+- Kiểm tra HTTPS public REST bằng GET, không cookie/credential, có timeout; chỉ là kiểm tra khả năng truy cập, chưa xác nhận nghiệp vụ hoặc quyền.
+- Trao đổi CSV/TSV/JSON/XML: xem trước, ánh xạ sang canonical entity, kiểm tra trường bắt buộc/khóa trùng, xuất JSON dry-run. Không ghi vào bảng HR.
+- Bảo mật: không lưu token/API key/private key; không kết nối database production từ trình duyệt; không gửi dữ liệu nhân sự ra ngoài.
+- OAuth/API key, SOAP, webhook có xác thực, SFTP, database, ký số và đồng bộ hai chiều thật cần Integration Gateway/Edge Function phía server, secret store, API/hợp đồng chính thức và kiểm thử quyền.
+- Không thêm SQL/migration, không thay đổi Supabase production. CI có `scripts/check-universal-integration-hub.cjs`.
+- Tài liệu kiến trúc và ranh giới triển khai: `UNIVERSAL_INTEGRATION_HUB.md`.
