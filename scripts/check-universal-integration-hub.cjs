@@ -12,6 +12,10 @@ const source = scriptMatch[1];
 new vm.Script(source, { filename: 'hx-integration-hub.js' });
 
 assert.match(html, /hr-build" content="2026-12-24\.1"/, 'Build version must be updated');
+assert.match(html, /rpt-trend/, 'Executive report must include redesigned trend chart');
+assert.match(html, /rpt-kpis/, 'Executive report must include KPI dashboard cards');
+assert.match(html, /rpt-panels/, 'Executive report must include responsive chart panels');
+assert.match(html, /rpt-alerts/, 'Executive report must include actionable control summaries');
 assert.ok(html.includes('.ih-hero .ih-eyebrow{font-family:var(--font)') && html.includes('font-weight:750;color:#fff'), 'Integration Hub brand eyebrow must use the HR Portal font and high-contrast white');
 assert.ok(html.includes('.ih-hero h2{font-family:var(--font)') && html.includes('letter-spacing:-.025em;color:#fff}'), 'Integration Hub title must use the HR Portal font and white brand color');
 assert.match(html, /\["integrationHub","Trung tâm kết nối hệ thống","Universal Integration Hub"\]/, 'Settings menu must expose Integration Hub');
