@@ -113,3 +113,14 @@
 - `maintenance_reset(text[])` is available to authenticated users and service_role only; its function body still enforces the HR role.
 - `team_calendar()` remains authenticated/service_role only; the concern is broad authenticated visibility, not anonymous access.
 - `handle_new_user()` still reads user-controlled Auth metadata, but the enabled `force_signup_role()` BEFORE INSERT guard appears to override it for unauthenticated/non-HR callers. Test the signup and HR provisioning paths in non-production before declaring this fully closed.
+
+## 9. Module/link integrity audit — 2026-12-24
+
+- Static route audit covered the management menu, central route registry, generated CRUD modules, document subviews, shared HR-record screens, and the Smart Workbench route picker.
+- Removed duplicate menu entries that pointed to the same route: the second “Approvals” entry and the duplicate annual PIT finalization entry. Their underlying screens and data were not removed.
+- Added a CI contract that checks every menu route and Smart Workbench route resolves to a registered screen, rejects duplicate menu route IDs, and keeps the HTML/runtime build markers synchronized.
+- The legal-code reference catalogue previously called a non-existent `hr_legal_code_catalog` table. It now stores its records in the existing HR-managed `law_docs` table under the isolated `group_key='hr_code_catalog'` namespace; the general legal-library screen excludes that namespace. No schema or production data was changed by this code update.
+- Live catalog inspection found `hr_ui_config` is not present in the current database. The industry feature-toggle screen therefore remains device-local; `21_feature_toggle.sql` exists in the repository but is not recorded as an applied migration. It was intentionally not executed because production schema/RLS changes require separate explicit approval.
+- The Universal Integration Hub still provides provider templates, file exchange, and safe gateway validation—not live synchronization to third-party systems. Real provider adapters were skipped where official API documentation, credentials, scopes, or authorized test accounts are unavailable. Do not represent these providers as connected.
+- The live `hx_records` table exists with RLS enabled and the current shared-record kinds; the corresponding routes remain registered. No employee records were read or exported during this audit.
+- No production SQL, DDL, data writes, RLS changes, ACL changes, or employee-data access were performed.
