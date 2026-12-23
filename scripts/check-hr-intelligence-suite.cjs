@@ -6,8 +6,8 @@ const vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8');
 const js=fs.readFileSync('hr-intelligence-suite.js','utf8');
 new vm.Script(js,{filename:'hr-intelligence-suite.js'});
-assert.match(html,/<meta name="hr-build" content="2026-12-24\.8">/);
-assert.match(html,/window\.HR_BUILD=['"]2026-12-24\.8['"]/);
+assert.match(html,/<meta name="hr-build" content="2026-12-24\.9">/);
+assert.match(html,/window\.HR_BUILD=['"]2026-12-24\.9['"]/);
 assert.match(html,/\["aiCommand","Trung tâm điều hành HR","HR command center"\]/);
 assert.match(html,/addView\(["']aiCommand["']/);
 assert.match(html,/src=["']\.\/hr-intelligence-suite\.js["']/);
@@ -17,6 +17,11 @@ for(const tab of ['command','workflow','quality','cases','documents','compliance
 assert.match(js,/window\.HRIntelligenceSuite/);
 assert.match(js,/aiCaseAdd/);
 assert.match(js,/aiWorkflowDraft/);
+assert.match(js,/aiWorkflowSave/);
+assert.match(js,/aiWorkflowExport/);
+assert.match(js,/ai-wf-steps/);
+assert.match(js,/execution_enabled:false/);
+
 assert.match(js,/aiPlan/);
 assert.match(js,/const bridges=\{/);
 assert.match(js,/employee_code/);
