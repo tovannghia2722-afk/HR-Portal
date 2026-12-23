@@ -8,7 +8,7 @@ assert.match(html,/hr-build" content="2026-12-24\.3"/,'Build marker must be curr
 assert.match(html,/hr-employee-directory-2026-12-24-3/,'Employee directory responsive styles must exist');
 assert.match(html,/V\.emp=function\(\)/,'Employee list route must remain registered');
 assert.match(html,/function empDirectoryFiltered\(\)/,'Directory filtering must be present');
-assert.match(html,/function empDirectorySearch\(value\)/,'Live search must be present');
+assert.match(html,/function empDirectorySearch\(v\)/,'Live search must be present');
 assert.match(html,/empd-mobile-cards/,'Dedicated mobile cards must be present');
 assert.match(html,/empd-table-wrap/,'Desktop data table must be present');
 assert.match(html,/bulkResetEmails\(false\)/,'Selected password reset workflow must remain available');
