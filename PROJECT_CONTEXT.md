@@ -608,3 +608,7 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - Route `backup` và `hxBackup` cùng một trang (`backupPage`). Bỏ khôi phục kiểu ghi đè; khôi phục chỉ thêm dòng còn thiếu, nhận cả file định dạng cũ.
 - Phạm vi: toàn bộ / chỉ cấu hình (15 bảng) / tự chọn. Chỉ bản đầy đủ mới tính vào nhắc sao lưu. Thẻ sao lưu trong Cài đặt mở trang này.
 - Đã test Chromium 1280 (VI)/390 (EN) với Supabase giả; chưa test dữ liệu thật.
+
+## 2026-12-23.9 · Hướng dẫn quản trị + tiếng Anh giao diện trang biểu mẫu
+- `HUONG_DAN.md`: sao lưu và chạy SQL 18–21.
+- Thêm bản dịch nhãn/nút/hướng dẫn vào `VI_X`. Tên văn bản pháp lý và nội dung in ra cố ý giữ tiếng Việt.
