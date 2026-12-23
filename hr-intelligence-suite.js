@@ -23,8 +23,22 @@ function compensation(){return panel('Phân tích đãi ngộ',row('Quỹ lươn
 function organization(){return panel('Quản trị tổ chức',row('Cơ cấu','Đơn vị, khoa/phòng, bộ phận và quan hệ báo cáo.','Thiết kế')+row('Danh mục vị trí','Mã vị trí, chức danh, mô tả và năng lực.','Thiết kế')+row('Định biên','Số lượng duyệt, sử dụng và còn trống.','Kiểm soát')+row('Lịch sử','Phiên bản sơ đồ và quyết định điều chỉnh.','Kiểm soát'))}
 function integrations(){return panel('Kết nối hệ thống',row('Universal Integration Hub','17 mẫu hệ thống và luồng import/export preview.','Đã có')+row('Integration Gateway','Cổng HR-only và kiểm tra connector.','Nền tảng')+row('Nhà cung cấp','Cần API docs, credentials, scopes và tài khoản thử nghiệm.','Chờ cấu hình'),'<div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="go(\'integrationHub\')">Mở Trung tâm kết nối</button></div>')+'<div class="hr-intel-note">Mẫu connector không đồng nghĩa đã có đồng bộ trực tiếp.</div>'}
 function roadmapView(){return '<div class="hr-intel-panel"><h3>Danh mục triển khai</h3><div style="overflow:auto"><table class="hr-intel-table"><thead><tr><th>Phân hệ</th><th>Trạng thái</th><th>Phạm vi</th></tr></thead><tbody>'+road.map(r=>'<tr><td><b>'+esc(r[0])+'</b></td><td><span class="hr-intel-pill">'+esc(r[1])+'</span></td><td>'+esc(r[2])+'</td></tr>').join('')+'</tbody></table></div></div>'}
+const bridges={
+ command:[['analytics','Dashboard'],['approvals','Phê duyệt'],['emp','Danh sách nhân sự'],['integrationHub','Trung tâm kết nối']],
+ workflow:[['onboarding','Checklist nhận việc'],['offboarding','Quy trình nghỉ việc'],['ctFlow','Vòng đời hợp đồng'],['approvals','Phê duyệt']],
+ quality:[['dossierQuality','Chất lượng hồ sơ'],['health','Kiểm tra hệ thống'],['hrAudit','Nhật ký HR']],
+ cases:[['hxTicket','Yêu cầu hỗ trợ'],['hxIncident','Báo cáo sự cố'],['approvals','Phê duyệt']],
+ documents:[['empDocs','Hồ sơ đính kèm'],['docScan','Quét tài liệu'],['archive','Lưu trữ hồ sơ'],['docReg','Sổ hợp đồng']],
+ compliance:[['law','Luật và tham số'],['insurance','Hồ sơ BHXH'],['hrAudit','Nhật ký HR'],['docPol','Quy chế nội bộ']],
+ planning:[['recPlan','Hoạch định nhân lực'],['departments','Phòng ban'],['org','Sơ đồ tổ chức']],
+ skills:[['ldComp','Thư viện năng lực'],['training','Đào tạo'],['performance','Đánh giá hiệu suất']],
+ compensation:[['grades','Thang bảng lương'],['salaryComponents','Cấu trúc lương'],['pay','Bảng lương'],['insurance','BHXH']],
+ organization:[['org','Sơ đồ tổ chức'],['departments','Phòng ban'],['empMaster','Danh sách tổng hợp']],
+ integrations:[['integrationHub','Trung tâm kết nối']]
+};
+const linksFor=k=>{const a=bridges[k]||[];return a.length?'<div class="hr-intel-panel"><h3>Liên kết đến phân hệ đang có</h3><div class="hr-intel-actions">'+a.map(x=>'<button class="hr-intel-btn" onclick="go(\''+x[0]+'\')">'+esc(x[1])+'</button>').join('')+'</div></div>':''};
 const views={command,workflow,quality,cases,documents,compliance,planning,skills,compensation,organization,integrations,roadmap:roadmapView};
-function render(){css();return '<div class="hr-intel"><div class="hr-intel-hero"><div style="font-size:10px;letter-spacing:.14em;font-weight:800;opacity:.8;margin-bottom:8px">HR INTELLIGENCE SUITE · PHASE 1</div><h2>Trung tâm điều hành nhân sự</h2><p>Điều hành, tự động hóa, kiểm soát chất lượng và hoạch định nhân lực trong một không gian thống nhất. Tác vụ nhạy cảm luôn cần HR xác nhận.</p></div><div class="hr-intel-tabs">'+tabs.map(t=>'<button class="hr-intel-tab '+(state.tab===t[0]?'active':'')+'" onclick="hx.aiTab(\''+t[0]+'\')"><i class="ti '+t[3]+'"></i> '+((typeof LANG!=='undefined'&&LANG==='en')?t[2]:t[1])+'</button>').join('')+'</div>'+views[state.tab]()+'<div style="font-size:10px;color:var(--mu);text-align:right">Read-only by default · Human approval required</div></div>'}
+function render(){css();return '<div class="hr-intel"><div class="hr-intel-hero"><div style="font-size:10px;letter-spacing:.14em;font-weight:800;opacity:.8;margin-bottom:8px">HR INTELLIGENCE SUITE · PHASE 1</div><h2>Trung tâm điều hành nhân sự</h2><p>Điều hành, tự động hóa, kiểm soát chất lượng và hoạch định nhân lực trong một không gian thống nhất. Tác vụ nhạy cảm luôn cần HR xác nhận.</p></div><div class="hr-intel-tabs">'+tabs.map(t=>'<button class="hr-intel-tab '+(state.tab===t[0]?'active':'')+'" onclick="hx.aiTab(\''+t[0]+'\')"><i class="ti '+t[3]+'"></i> '+((typeof LANG!=='undefined'&&LANG==='en')?t[2]:t[1])+'</button>').join('')+'</div>'+views[state.tab]()+linksFor(state.tab)+'<div style="font-size:10px;color:var(--mu);text-align:right">Read-only by default · Human approval required</div></div>'}
 window.HRIntelligenceSuite={render};
 window.hx=window.hx||{};
 Object.assign(window.hx,{
