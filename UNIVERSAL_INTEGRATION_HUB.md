@@ -1,0 +1,71 @@
+# Universal Integration Hub — HR Portal
+
+## Mục tiêu
+
+Universal Integration Hub là lớp điều phối tích hợp mở rộng cho HR Portal. Thiết kế theo mô hình adapter/connector độc lập để có thể bổ sung phần mềm cơ quan nhà nước, đơn vị công lập, bệnh viện, doanh nghiệp tư nhân, hệ thống nội bộ, SaaS và ứng dụng độc lập mà không viết lại HR core.
+
+Không có giao thức chung cho mọi nhà cung cấp. Mức tích hợp thực tế phụ thuộc API/SDK/tài liệu kỹ thuật, giấy phép, hợp đồng, tài khoản tổ chức, môi trường sandbox và quyền truy cập do chủ hệ thống bên ngoài cấp.
+
+## Kiến trúc mục tiêu
+
+1. **Connector Catalog** — danh mục mẫu theo ngành và giao thức; mỗi nhà cung cấp có connector riêng.
+2. **Connector Registry** — metadata phi bí mật: tên hệ thống, nhóm, giao thức, endpoint, chiều dữ liệu, lịch dự kiến và trạng thái.
+3. **Adapter Runtime (server-side)** — nơi thực thi OAuth2/OIDC, API key, mTLS/chứng thư số, SOAP, webhook, SFTP, database adapter và SDK.
+4. **Canonical Data Model** — chuẩn hóa các thực thể HR như employee, department, attendance, leave, payroll, contract và asset.
+5. **Mapping & Validation** — ánh xạ trường, kiểm tra dữ liệu bắt buộc, khóa định danh, trùng lặp và xung đột.
+6. **Orchestration** — lịch đồng bộ, event queue, retry có điều kiện, idempotency, checkpoint và xử lý dead-letter.
+7. **Monitoring & Audit** — trạng thái connector, lịch sử chạy, thời gian phản hồi, lỗi, đối soát và truy vết theo correlation ID.
+
+## Phần đã triển khai trong build 2026-12-23.10
+
+- Menu **Cài đặt → Trung tâm kết nối hệ thống** và route `integrationHub`.
+- Thư viện 17 mẫu khởi tạo cho dịch vụ công, BHXH/IVAN, thuế, eOffice, HIS, LIS/PACS/RIS, kế toán, ERP/CRM, HRM/Payroll, chấm công, ngân hàng, hóa đơn điện tử, ký số, workspace, lưu trữ, database và connector tùy chỉnh.
+- Tạo/sửa/xóa cấu hình connector; lưu metadata không bí mật trong localStorage của thiết bị.
+- Kiểm tra endpoint HTTPS công khai bằng GET, không gửi cookie hoặc thông tin xác thực; timeout 10 giây. Lỗi CORS/DNS/TLS không được diễn giải thành kết luận máy chủ ngoại tuyến.
+- Xem trước và ánh xạ CSV/TSV/JSON/XML sang bộ trường chuẩn cho nhân sự, phòng ban, chấm công, nghỉ phép, bảng lương, hợp đồng và tài sản.
+- Kiểm tra trường bắt buộc và khóa trùng; xuất JSON đã ánh xạ sau khi chạy thử.
+- Nhật ký cấu hình cục bộ tối đa 60 sự kiện; không lưu payload, nội dung file hoặc bí mật.
+- Kiểm thử tĩnh trong CI để bảo vệ route, script, HTTPS-only, GET-only và ranh giới không ghi trực tiếp vào Supabase.
+
+## Ranh giới triển khai hiện tại
+
+Đây là **lớp quản trị và chuẩn bị tích hợp phía giao diện**, chưa phải tuyên bố rằng 17 mẫu đã được kết nối trực tiếp đến nhà cung cấp. Các luồng OAuth/API key, SOAP, SFTP, database, webhook có xác thực, ký số và đồng bộ hai chiều thật vẫn cần adapter chạy phía server, API chính thức, secret store và cấp quyền của đối tác.
+
+Không thực hiện các việc sau trong trình duyệt:
+- Lưu access token, refresh token, API key, mật khẩu, private key hoặc chứng thư riêng.
+- Kết nối database production trực tiếp từ frontend.
+- Tự gửi dữ liệu hồ sơ, lương, CCCD, BHXH hoặc dữ liệu nhạy cảm ra ngoài.
+- Tự chạy đồng bộ hai chiều hoặc ghi dữ liệu vào bảng HR/Supabase.
+
+Việc xem trước file chỉ dùng bộ nhớ tạm của phiên hiện tại; cấu hình connector và log phi bí mật được lưu tại localStorage trên thiết bị. Đây không phải kho dùng chung giữa nhiều người dùng.
+
+## Yêu cầu bảo mật cho adapter phía server
+
+- Chỉ dùng HTTPS/TLS; kiểm tra chứng thư và hostname.
+- Secret Manager / Edge Function secrets hoặc kho bí mật tương đương; không hard-code trong HTML, GitHub, log hay client storage.
+- OAuth2 Authorization Code + PKCE cho ứng dụng người dùng khi phù hợp; client credential chỉ ở backend.
+- Tài khoản dịch vụ riêng, least privilege, ưu tiên read-only.
+- Allowlist host/egress và kiểm soát SSRF; không cho người dùng tùy ý gọi URL nội bộ từ server.
+- RLS và authorization phía server; tách quyền xem cấu hình, thử kết nối, đồng bộ, phê duyệt và đọc audit.
+- Idempotency key, external reference, checksum, version/ETag và conflict policy.
+- Hàng đợi retry có backoff; không retry lệnh ghi không idempotent nếu chưa có đối soát.
+- Log tối thiểu: correlation ID, connector ID, status, timing, action và error code; không log payload nhạy cảm.
+- Có dry-run, sandbox, giới hạn số bản ghi, đối soát trước/sau, kill switch và rollback.
+- Mỗi connector phải có test contract, test dữ liệu mẫu, kiểm tra quyền và hướng dẫn vận hành.
+
+## Lộ trình mở rộng
+
+1. Chuẩn hóa registry và metadata dùng chung (sau khi audit schema/RLS).
+2. Xây dựng server-side Integration Gateway và secret management.
+3. Phát triển adapter REST/OAuth2 và webhook cho nhà cung cấp có API.
+4. Phát triển adapter SOAP/XML, SFTP, chữ ký số, IVAN và các hệ thống y tế theo tài liệu đối tác.
+5. Bổ sung event queue, scheduler, idempotency, conflict resolution và reconciliation.
+6. Xây dựng sandbox theo từng connector, contract tests, monitoring và approval gates.
+7. Mở rộng connector marketplace theo nhu cầu từng tổ chức, ngành và nhà cung cấp.
+
+## Nguyên tắc tương thích
+
+- Không đổi/xóa route, hàm public, bảng hoặc luồng nghiệp vụ HR hiện có.
+- Không tạo migration SQL ở giai đoạn giao diện này.
+- Mọi thay đổi DB tương lai phải audit schema, grant, trigger, RPC và RLS trước; migration additive, có kiểm thử và rollback.
+- Connector lỗi phải cô lập, không làm hỏng HR core hoặc các connector khác.
