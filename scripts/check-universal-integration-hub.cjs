@@ -11,7 +11,11 @@ assert.ok(scriptMatch, 'Universal Integration Hub script must exist');
 const source = scriptMatch[1];
 new vm.Script(source, { filename: 'hx-integration-hub.js' });
 
-assert.match(html, /hr-build" content="2026-12-24\.1"/, 'Build version must be updated');
+assert.match(html, /hr-build" content="2026-12-24\.2"/, 'Build version must be updated');
+assert.match(html, /hr-unified-navigation-2026-12-24-2/, 'Unified responsive navigation styles must exist');
+assert.match(html, /class="mobile-nav-trigger"/, 'Mobile navigation trigger must exist');
+assert.match(html, /class="mobile-dock"/, 'Mobile quick-navigation dock must exist');
+assert.match(html, /window\.toggleMobileNav=function/, 'Mobile drawer must expose a toggle handler');
 assert.match(html, /rpt-trend/, 'Executive report must include redesigned trend chart');
 assert.match(html, /rpt-kpis/, 'Executive report must include KPI dashboard cards');
 assert.match(html, /rpt-panels/, 'Executive report must include responsive chart panels');
