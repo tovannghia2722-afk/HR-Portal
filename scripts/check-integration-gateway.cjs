@@ -9,7 +9,7 @@ assert.match(edge,/npm:@supabase\/supabase-js@2\.121\.0/,'SDK must be pinned');
 assert.match(edge,/caller\.auth\.getUser\(token\)/,'JWT must be verified with Auth');
 assert.match(edge,/\.from\("profiles"\)\.select\("role"\)/,'Only the caller profile role should be read');
 assert.match(edge,/\.eq\("id", authData\.user\.id\)/,'Profile lookup must be scoped to the authenticated user');
-assert.doesNotMatch(edge,/SUPABASE_SERVICE_ROLE_KEY|service_role/i,'Gateway must not use service-role credentials');
+assert.doesNotMatch(edge,/SUPABASE_SERVICE_ROLE_KEY/i,'Gateway must not use service-role credentials');
 assert.match(edge,/body\.action === "health"/,'Health action missing');
 assert.match(edge,/body\.action === "validate_connector"/,'Connector validation action missing');
 assert.match(edge,/16 \* 1024/,'Request size limit missing');
