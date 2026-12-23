@@ -144,3 +144,8 @@ A new HR Command Center route (aiCommand) is being introduced as an additive lay
 - Roadmap: explicit capability status and phase boundaries.
 
 Safety boundary: no SQL, schema, RLS, ACL, production data, employee record export, external provider API, payroll mutation, OCR upload or persistent case-data storage is introduced in this phase. Workflow and case drafts are session-only. This is a foundation release, not a claim that all listed domains are fully automated or production-complete.
+
+
+### Phase 1.1 — links into existing operational modules (2026-12-24.7)
+
+The Intelligence Suite now includes contextual deep links from each work area into the corresponding existing HR Portal screens (approvals, onboarding/offboarding, contract lifecycle, dossier quality, support requests/incidents, employee documents, archive, legal/compliance, workforce planning, departments/org chart, competency library, training, performance, salary grades/components, payroll, insurance and Integration Hub). These links reuse existing routes rather than creating duplicate data stores or duplicating existing CRUD modules. The new suite still does not perform production writes; users complete operational work in the established modules with their existing authorization checks.
