@@ -124,3 +124,23 @@
 - The Universal Integration Hub still provides provider templates, file exchange, and safe gateway validation—not live synchronization to third-party systems. Real provider adapters were skipped where official API documentation, credentials, scopes, or authorized test accounts are unavailable. Do not represent these providers as connected.
 - The live `hx_records` table exists with RLS enabled and the current shared-record kinds; the corresponding routes remain registered. No employee records were read or exported during this audit.
 - No production SQL, DDL, data writes, RLS changes, ACL changes, or employee-data access were performed.
+
+
+## 10. HR Intelligence Suite — Phase 1 (2026-12-24.6)
+
+A new HR Command Center route (aiCommand) is being introduced as an additive layer over existing modules. It groups 12 work areas:
+
+- Command Center: aggregate counts from data already loaded in the active app session and links to existing approvals, employee directory and Integration Hub.
+- Workflow Automation: five configurable workflow templates (contract expiry, onboarding, offboarding, credential expiry, pre-payroll review). Current phase creates in-memory drafts only; it does not execute server-side jobs, send messages or mutate HR records.
+- Data Quality Guardian: read-only, aggregate checks for missing/duplicate identifiers in the in-memory profile list. It does not display names or export records.
+- HR Case Management: non-persistent, in-memory case drafts with basic sensitive-data input warnings. Not a production case repository.
+- Document Intelligence: document intake / verification / retention checklist. No OCR upload or third-party processing is enabled.
+- Compliance Radar: human-reviewed checklist for contracts, insurance, PIT, data protection and legal versions.
+- Workforce Planning: manual scenario simulation for headcount and average monthly cost; no payroll records are read.
+- Skills Intelligence: configurable competency framework outline; no individual scoring.
+- Compensation Intelligence: planning checklist only; existing payroll remains the source of truth.
+- Organization Intelligence: organization / position design checklist; no production org records are changed.
+- Integrations: links to the existing Universal Integration Hub and states the API credential prerequisites.
+- Roadmap: explicit capability status and phase boundaries.
+
+Safety boundary: no SQL, schema, RLS, ACL, production data, employee record export, external provider API, payroll mutation, OCR upload or persistent case-data storage is introduced in this phase. Workflow and case drafts are session-only. This is a foundation release, not a claim that all listed domains are fully automated or production-complete.
