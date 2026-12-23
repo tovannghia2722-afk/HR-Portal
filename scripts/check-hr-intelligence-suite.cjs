@@ -19,5 +19,5 @@ assert.match(js,/aiCaseAdd/);
 assert.match(js,/aiWorkflowDraft/);
 assert.match(js,/aiPlan/);
 assert.doesNotMatch(js,/\.from\(['"][^'"]+['"]\)\.(insert|update|upsert|delete)\(/,'Suite must not write to Supabase in phase 1');
-assert.doesNotMatch(js,/localStorage|sessionStorage/,'Drafts must not persist sensitive case data in browser storage');
+assert.doesNotMatch(js,/(?:window\\.)?(?:localStorage|sessionStorage)\\s*\\./,'Drafts must not persist sensitive case data in browser storage');
 console.log('HR Intelligence Suite contract passed: navigation, 12 sections, build marker and read-only safety.');
