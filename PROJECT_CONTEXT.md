@@ -590,3 +590,10 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - `20_attendance_qr_only.sql`: TÙY CHỌN, CHƯA CHẠY; chủ dự án quyết định.
 - Đã thử: SQL 20 trên PGlite; khôi phục và khoảng cách bằng Chromium + Supabase giả. CHƯA thử trên Supabase thật.
 - Ngoài khả năng phiên này: project Supabase thử riêng, tích hợp ngân hàng/BHXH/thuế/chữ ký số. Còn lại: tiếng Anh bên trong các trang tiện ích, bật/tắt theo ngành, nhiều công ty.
+
+## 2026-12-23.6 · Tiếng Anh trang tiện ích + tính năng theo ngành
+- `VI_X` (trước `trStr`): bản dịch khớp nguyên đoạn, không thay từng phần. Chữ mới thêm vào đây. Câu mẫu ghi chú cố ý giữ tiếng Việt.
+- Sửa: `<option>` không có `value` nay giữ giá trị gốc khi dịch (trước đó bản EN lưu chữ tiếng Anh).
+- `<script id="hx-features">`: thẻ trong Cài đặt, ẩn tính năng theo ngành (chỉ ẩn menu). `21_feature_toggle.sql` CHƯA chạy; chưa chạy thì lưu trên từng máy.
+- Đã test: Chromium 1280/390 px (Supabase giả), PGlite cho RLS. Chưa test Supabase thật.
+- Còn lại: trang biểu mẫu/pháp lý (docHub, docGov…) vẫn tiếng Việt; trang cũ `backup` (Khôi phục) GHI ĐÈ dòng trùng id, khác `hxBackup` (chỉ thêm) — chờ chủ dự án quyết định; đa công ty, môi trường test, tích hợp ngân hàng/BHXH/thuế/chữ ký số cần việc ngoài phiên.
