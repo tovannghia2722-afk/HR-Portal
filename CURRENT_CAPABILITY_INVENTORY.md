@@ -154,3 +154,8 @@ The Intelligence Suite now includes contextual deep links from each work area in
 ### Phase 2 — expanded Data Quality Guardian (2026-12-24.8)
 
 The read-only profile metadata check now also aggregates missing and duplicate employee-code counts and missing department assignments from the in-memory profile set. It never renders employee names or individual codes, exports no records, and performs no database writes. Contract, attendance, payroll, insurance and document cross-checks remain planned until their data contracts and least-privilege query scope are separately audited.
+
+
+### Phase 3 — configurable workflow draft designer (2026-12-24.9)
+
+Workflow templates can now be turned into editable in-session drafts with a title, trigger type, owner role, SLA and ordered processing steps. Drafts can be reviewed and exported as JSON. They are deliberately not persisted or executed: no scheduler, email, approval mutation or HR-record write is enabled. Production automation will require a separately approved server-side execution design, permission review, idempotency/retry model and audit trail.
