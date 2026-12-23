@@ -597,3 +597,9 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - `<script id="hx-features">`: thẻ trong Cài đặt, ẩn tính năng theo ngành (chỉ ẩn menu). `21_feature_toggle.sql` CHƯA chạy; chưa chạy thì lưu trên từng máy.
 - Đã test: Chromium 1280/390 px (Supabase giả), PGlite cho RLS. Chưa test Supabase thật.
 - Còn lại: trang biểu mẫu/pháp lý (docHub, docGov…) vẫn tiếng Việt; trang cũ `backup` (Khôi phục) GHI ĐÈ dòng trùng id, khác `hxBackup` (chỉ thêm) — chờ chủ dự án quyết định; đa công ty, môi trường test, tích hợp ngân hàng/BHXH/thuế/chữ ký số cần việc ngoài phiên.
+
+## 2026-12-23.7 · Tính năng theo lĩnh vực + loại hình doanh nghiệp
+- `hx-features`: 19 lĩnh vực + 13 loại hình gợi ý ẩn mục (chỉ là gợi ý vận hành, không phải quy định pháp luật). Sửa gợi ý ở `IND`/`TYPE`, danh mục ở `F`.
+- Lưu trong `hr_ui_config.hidden` cùng `i:<lĩnh vực>`, `t:<loại hình>`; không cần đổi SQL 21.
+- `window.hxHidden` + `hxOff()` lọc menu nhóm, tab, ô tìm kiếm. Trang Hồ sơ công ty có nút dẫn sang thẻ này.
+- Đã test Chromium 1280 (VI)/390 (EN) với Supabase giả. Chưa test Supabase thật.

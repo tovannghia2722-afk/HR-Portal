@@ -12,7 +12,7 @@
      ║                                   công thức), "hx-law", "hx-payroll" ║
      ║  6/6 CÔNG VIỆC · OKR · LƯU TRỮ   : "hx-work","hx-extra","hx-extra2","hx-wire"║
      ╚══════════════════════════════════════════════════════════════════╝ -->
-<meta name="hr-build" content="2026-12-23.6">
+<meta name="hr-build" content="2026-12-23.7">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
@@ -4708,6 +4708,7 @@ const GR=[
 const SECN=[null,["NHÂN SỰ","PEOPLE"],["VẬN HÀNH","OPERATIONS"],["PHÁT TRIỂN","DEVELOP"],["HỆ THỐNG","SYSTEM"]];
 const SHARED=new Set(["hxSmart","hxTodo","hxText","hxConfirm","hxSupply","hxMeal","hxDash","hxTicket","hxBook","hxHand","hxIncident","hxReward","hxGps","hxSign","hxAsset","hxExp","hxScan","hxCert","hxCme","hxHealth","hxVacc","hxDuty","leave","pay","feedback","analytics","att","cal"]);
 const gname=g=>H(g.n[0],g.n[1]);
+const hxOff=r=>!!(window.hxHidden&&window.hxHidden.has(r)); /* mục bị tắt ở Cài đặt → Tính năng theo ngành */
 const grOf=r=>GR.find(g=>g.r.some(x=>x[0]===r));
 
 /* quản lý bấm vào mục dùng chung không bị nhảy sang phần Cá nhân */
@@ -4728,7 +4729,7 @@ side=function(){
   GR.forEach(g=>{
     if(g.sec!==last){last=g.sec;if(SECN[g.sec])h+=`<div class="sl g">${H(SECN[g.sec][0],SECN[g.sec][1])}</div>`}
     const act=g.r.some(x=>x[0]===T),b=g.badge?g.badge():0;
-    h+=`<button class="ni gm ${act?"on":""}" onclick="go('${g.r[0][0]}')" title="${X(g.r.map(x=>H(x[1],x[2])).join(" · "))}"><i class="ti ${g.ic}"></i><span>${X(gname(g))}</span>${b?`<em>${b>99?"99+":b}</em>`:""}</button>`;
+    const vr=g.r.filter(x=>!hxOff(x[0]));if(vr.length)h+=`<button class="ni gm ${act?"on":""}" onclick="go('${vr[0][0]}')" title="${X(vr.map(x=>H(x[1],x[2])).join(" · "))}"><i class="ti ${g.ic}"></i><span>${X(gname(g))}</span>${b?`<em>${b>99?"99+":b}</em>`:""}</button>`;
   });
   return h;
 };
@@ -4736,7 +4737,7 @@ const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u03
 BU.gsFind=function(q){
   const box=$("gs-r");if(!box)return;q=norm(q).trim();
   if(!q){box.style.display="none";return}
-  const res=[];GR.forEach(g=>g.r.forEach(x=>{const lab=H(x[1],x[2]);if(norm(lab+" "+gname(g)+" "+x[1]+" "+x[2]).includes(q))res.push([x[0],lab,gname(g)])}));
+  const res=[];GR.forEach(g=>g.r.forEach(x=>{const lab=H(x[1],x[2]);if(!hxOff(x[0])&&norm(lab+" "+gname(g)+" "+x[1]+" "+x[2]).includes(q))res.push([x[0],lab,gname(g)])}));
   box.innerHTML=res.slice(0,12).map(r=>`<button onclick="BU.gsGo('${r[0]}')">${X(r[1])}<small>${X(r[2])}</small></button>`).join("")||`<div class="mu" style="padding:8px 10px;font-size:12.5px">${H("Không thấy chức năng phù hợp","Nothing found")}</div>`;
   box.style.display="block";
 };
@@ -4749,7 +4750,7 @@ function addTabs(){
   const g=grOf(T);if(!g||g.r.length<2)return;
   const main=document.querySelector("main");if(!main||main.querySelector(".bu-tabs"))return;
   const bar=document.createElement("div");bar.className="bu-tabs";
-  bar.innerHTML=`<div class="bu-tabs-t"><i class="ti ${g.ic}"></i>${X(gname(g))}</div><div class="bu-tabs-b">${g.r.map(x=>`<button class="${x[0]===T?"on":""}" onclick="go('${x[0]}')">${X(H(x[1],x[2]))}</button>`).join("")}</div>`;
+  bar.innerHTML=`<div class="bu-tabs-t"><i class="ti ${g.ic}"></i>${X(gname(g))}</div><div class="bu-tabs-b">${g.r.filter(x=>!hxOff(x[0])).map(x=>`<button class="${x[0]===T?"on":""}" onclick="go('${x[0]}')">${X(H(x[1],x[2]))}</button>`).join("")}</div>`;
   main.insertBefore(bar,main.firstChild);
 }
 
@@ -8792,6 +8793,7 @@ function viewProfiles(){lazy('company_profiles');const rows=prof.rows(),act=acti
   setTimeout(()=>window.HXG.mount('profiles'),0);
   return `<div class="hx-wrap">${hero('ti-building-community','Hồ sơ cấu hình theo tổ chức','Lưu cấu hình HR theo mô hình tổ chức và các bộ nghiệp vụ cần dùng (công lập, y tế, giáo dục, doanh nghiệp, hiện trường…). Có thể xuất/nhập hồ sơ để tái sử dụng khi triển khai ở tổ chức khác.','')}${needSql('company_profiles')}
   ${note('blue','Hồ sơ chỉ chứa <b>cấu hình và metadata mô hình tổ chức</b>, không chứa dữ liệu nhân viên. Mỗi tổ chức tiếp tục dùng một dự án Supabase riêng cho dữ liệu nhân sự. Các bộ nghiệp vụ được chọn mới là thông tin cấu hình hồ sơ; chưa tự bật/tắt chức năng hoặc thay đổi quyền truy cập.') }
+  <p><button class="p" onclick="go('set')"><i class="ti ti-toggle-right"></i> Ẩn/hiện tính năng theo lĩnh vực & loại hình</button></p>
   ${window.HXG.box('profiles',{rows:()=>prof.rows().map(r=>({id:r.id,name:r.name,tax_code:(r.info||{}).tax_code||'',industry:(r.info||{}).industry||'',organization_type:({public_agency:LANG==='en'?'Government agency':'Cơ quan nhà nước',public_service:LANG==='en'?'Public service unit':'Đơn vị sự nghiệp công lập',private_company:LANG==='en'?'Private company':'Doanh nghiệp tư nhân',nonprofit:LANG==='en'?'Non-profit organization':'Tổ chức phi lợi nhuận',other:LANG==='en'?'Other model':'Mô hình khác'}[(r.info||{}).organization_type]||''),packs:(Array.isArray((r.info||{}).capability_packs)?(r.info||{}).capability_packs:[]).map(k=>({public_service:LANG==='en'?'Public service':'Công lập',healthcare:LANG==='en'?'Healthcare':'Y tế',education:LANG==='en'?'Education':'Giáo dục',enterprise:LANG==='en'?'Enterprise':'Doanh nghiệp',field_ops:LANG==='en'?'Field operations':'Hiện trường',nonprofit:LANG==='en'?'Non-profit':'Phi lợi nhuận'}[k]||k)).join(', '),region:(r.info||{}).region?'Vùng '+['','I','II','III','IV'][(r.info||{}).region]:'',size:(r.info||{}).size||'',saved:String(r.updated_at||r.created_at||'').slice(0,16).replace('T',' '),content:cnt(r.config||{}),act:String(r.id)===act?'Đang dùng':''})),pk:'id',fileName:'ho-so-cong-ty',sheet:'Ho so',tools:{formula:false,import:false},
    cols:[{k:'name',label:LANG==='en'?'Organization / profile':'Tổ chức / hồ sơ',wrap:1},{k:'act',label:LANG==='en'?'Status':'Trạng thái',type:'badge',badge:{'Đang dùng':'ok'}},{k:'organization_type',label:LANG==='en'?'Organization type':'Loại hình'},{k:'industry',label:LANG==='en'?'Industry':'Lĩnh vực'},{k:'packs',label:LANG==='en'?'Capability packs':'Bộ nghiệp vụ',wrap:1},{k:'tax_code',label:LANG==='en'?'Tax code':'MST'},{k:'region',label:LANG==='en'?'Region':'Vùng'},{k:'size',label:LANG==='en'?'Workforce size':'Quy mô',type:'num'},{k:'content',label:LANG==='en'?'Saved configuration':'Nội dung lưu',wrap:1},{k:'saved',label:LANG==='en'?'Saved at':'Lưu lúc'}],
    onAdd:isHR()?()=>openProfile(null):null,addLabel:'Lưu cấu hình hiện tại thành hồ sơ',
@@ -9500,7 +9502,7 @@ Object.assign(window.hx,{dvCopy:()=>{try{navigator.clipboard.writeText(GS);DV.ms
           else if(p){const w=document.createElement('div');w.className='tw-auto';p.insertBefore(w,t);w.appendChild(t)}}
         if(t.dataset.hxw)setTops(t)})};
     new MutationObserver(()=>{if(!q)q=requestAnimationFrame(fix)}).observe(document.body,{childList:true,subtree:true});fix()})();
-  window.HR_BUILD='2026-12-23.6';
+  window.HR_BUILD='2026-12-23.7';
 })();
 </script>
 <!-- [hx-records] Chức năng dùng chung mọi ngành: khối độc lập, cần 15_hospital_tools.sql -->
@@ -9863,25 +9865,79 @@ window.hxImport={num,date,read,rowNo,review};
 <script id="hx-features">
 /* Bật/tắt tính năng theo ngành: chỉ ẨN lối vào trên menu, không xóa dữ liệu, không thay phân quyền */
 (function(){
- const F=[['hxText','Ghép câu nhanh','Quick sentence builder'],['hxCert','Chứng chỉ hành nghề','Practising certificates'],['hxCme','Đào tạo liên tục','Continuing education'],['hxHealth','Khám sức khỏe','Health checks'],['hxVacc','Tiêm chủng','Vaccinations'],['hxDuty','Lịch trực','On-call schedule'],['hxIncident','Báo cáo sự cố','Incident reports'],['hxHand','Bàn giao công việc','Work handover'],['hxMeal','Đăng ký suất ăn','Meal registration'],['hxSupply','Văn phòng phẩm & vật tư','Stationery & supplies'],['hxBook','Đặt phòng & xe','Room & car booking'],['hxAsset','Tài sản cấp phát','Issued assets'],['hxGps','Chấm công GPS','GPS check-in'],['hxQr','Chấm công QR','QR check-in']];
- const PRE=[['Tất cả','All',[]],['Y tế','Healthcare',[]],['Giáo dục','Education',['hxCme','hxVacc','hxDuty','hxText']],['Sản xuất','Manufacturing',['hxCme','hxCert','hxText']],['Văn phòng','Office',['hxCme','hxCert','hxText','hxVacc','hxDuty']]];
+ /* [mã, tiếng Việt, English, các trang] – thiếu "trang" thì mã chính là trang */
+ const F=[
+  ['m_hire','Tuyển dụng','Recruitment',['recDash','recPlan','recJD','reqs','recSources','rc','recCriteria','interviews','recScore','offers']],
+  ['m_shift','Ca làm & phân ca','Shifts',['shifts','shiftassign','shiftSwaps']],
+  ['m_ot','Tăng ca','Overtime',['overtime']],
+  ['m_ld','Đào tạo & phát triển','Learning & development',['ldDash','ldNeeds','ldPlan','training','enrollments','ldAttend','ldComp','ldReq','ldAssess','ldGap','ldIDP','ldEval','ldAgree']],
+  ['m_perf','Đánh giá hiệu suất','Performance reviews',['rv','performance']],
+  ['m_okr','Mục tiêu OKR & công việc','OKR & tasks',['okr','tasklist','gantt','flow']],
+  ['m_survey','Khảo sát','Surveys',['surveys','surveyResponses']],
+  ['hxText','Ghép câu nhanh','Quick sentence builder'],['hxCert','Chứng chỉ hành nghề','Practising certificates'],['hxCme','Đào tạo liên tục','Continuing education'],['hxHealth','Khám sức khỏe','Health checks'],['hxVacc','Tiêm chủng','Vaccinations'],['hxDuty','Lịch trực','On-call schedule'],['hxIncident','Báo cáo sự cố','Incident reports'],['hxHand','Bàn giao công việc','Work handover'],['hxMeal','Đăng ký suất ăn','Meal registration'],['hxSupply','Văn phòng phẩm & vật tư','Stationery & supplies'],['hxBook','Đặt phòng & xe','Room & car booking'],['hxAsset','Tài sản cấp phát','Issued assets'],['hxGps','Chấm công GPS','GPS check-in'],['hxQr','Chấm công QR','QR check-in']];
+ /* gợi ý: danh sách tính năng ẨN. med = các mục đặc thù y tế */
+ const med=['hxCme','hxVacc','hxText'];
+ const IND=[
+  ['all','Đa ngành / chưa chọn','Mixed / not set',[]],
+  ['agri','Nông, lâm, thủy sản','Agriculture, forestry, fishery',[...med,'hxCert','hxBook','m_okr']],
+  ['mining','Khai khoáng','Mining',[...med]],
+  ['mfg','Công nghiệp chế biến, sản xuất','Manufacturing',[...med,'hxCert']],
+  ['utility','Điện, nước, môi trường','Utilities & environment',[...med]],
+  ['build','Xây dựng','Construction',[...med,'hxMeal','hxQr']],
+  ['retail','Bán buôn, bán lẻ','Wholesale & retail',[...med,'hxCert','hxDuty','hxBook']],
+  ['transport','Vận tải, kho bãi, logistics','Transport & logistics',[...med,'hxBook']],
+  ['hotel','Khách sạn, nhà hàng, du lịch','Hospitality & tourism',['hxCme','hxText','hxVacc','hxCert','hxBook']],
+  ['it','Công nghệ thông tin, truyền thông','IT & media',[...med,'hxCert','hxDuty','hxHealth','m_shift','hxMeal','hxQr']],
+  ['finance','Tài chính, ngân hàng, bảo hiểm','Finance & insurance',[...med,'hxDuty','hxMeal','m_shift']],
+  ['estate','Bất động sản','Real estate',[...med,'hxDuty','hxMeal','m_shift']],
+  ['consult','Tư vấn, luật, kế toán, thiết kế','Professional services',[...med,'hxDuty','hxMeal','m_shift']],
+  ['support','Dịch vụ bảo vệ, vệ sinh, cho thuê lao động','Security, cleaning & staffing',[...med,'hxBook','m_okr','hxMeal']],
+  ['public','Hành chính, cơ quan nhà nước','Public administration',[...med,'hxQr','hxGps']],
+  ['edu','Giáo dục, đào tạo','Education',[...med,'hxDuty','m_shift']],
+  ['health','Y tế, chăm sóc sức khỏe','Healthcare',[]],
+  ['culture','Văn hóa, giải trí, thể thao','Culture, arts & sport',[...med,'hxCert']],
+  ['other','Dịch vụ khác','Other services',[...med,'hxCert','hxDuty']]];
+ const TYPE=[
+  ['all','Chưa chọn','Not set',[]],
+  ['llc1','Công ty TNHH một thành viên','Single-member LLC',[]],
+  ['llc2','Công ty TNHH hai thành viên trở lên','Multi-member LLC',[]],
+  ['jsc','Công ty cổ phần','Joint-stock company',[]],
+  ['private','Doanh nghiệp tư nhân','Private enterprise',['m_okr','hxBook']],
+  ['partner','Công ty hợp danh','Partnership',['m_shift','hxMeal']],
+  ['household','Hộ kinh doanh','Household business',['m_hire','m_ld','m_perf','m_okr','m_survey','hxBook','hxSupply','hxHand','hxCme']],
+  ['coop','Hợp tác xã','Cooperative',['m_okr','hxBook']],
+  ['soe','Doanh nghiệp nhà nước','State-owned enterprise',[]],
+  ['fdi','Doanh nghiệp có vốn nước ngoài (FDI)','Foreign-invested (FDI)',[]],
+  ['branch','Chi nhánh / văn phòng đại diện','Branch / representative office',['m_hire','m_okr']],
+  ['unit','Đơn vị sự nghiệp công lập','Public service unit',[]],
+  ['agency','Cơ quan nhà nước','Government agency',['hxGps','hxQr']],
+  ['ngo','Tổ chức phi lợi nhuận','Non-profit',['m_shift','hxDuty']]];
  const KEY='hx_hidden_features';let hidden=[],shared=false,uid=null,msg='';
- const tx=(v,e)=>LANG==='en'?e:v,clean=a=>(Array.isArray(a)?a:[]).filter(k=>F.some(f=>f[0]===k));
+ let ind='all',typ='all';
+ const tx=(v,e)=>LANG==='en'?e:v;
+ function clean(a){a=Array.isArray(a)?a:[];const get=(p,L)=>{const x=a.find(k=>String(k).startsWith(p));return x&&L.some(o=>p+o[0]===x)?x.slice(p.length):'all'};ind=get('i:',IND);typ=get('t:',TYPE);return a.filter(k=>F.some(f=>f[0]===k))}
  function css(){let el=document.getElementById('hx-ft-css');if(!el){el=document.createElement('style');el.id='hx-ft-css';document.head.appendChild(el)}
-  el.textContent=hidden.map(k=>`[onclick*="go('${k}')"],[data-route="${k}"]{display:none!important}`).join('')}
+  const r=hidden.flatMap(k=>{const f=F.find(x=>x[0]===k);return f?f[3]||[k]:[]});
+  window.hxHidden=new Set(r);
+  el.textContent=r.map(k=>`[onclick*="go('${k}')"],[data-route="${k}"]{display:none!important}`).join('')}
  function local(){try{return clean(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch(e){return[]}}
  async function pull(){let r;try{r=await sb.from('hr_ui_config').select('hidden').eq('id',1).maybeSingle()}catch(e){r={error:e}}
-  shared=!r.error;hidden=shared?clean(r.data&&r.data.hidden):local();css()}
- setInterval(()=>{const id=typeof ME!='undefined'&&ME?ME.id:null;if(id!==uid){uid=id;hidden=[];css();if(id)pull()}},800);
- async function save(){const list=[...document.querySelectorAll('#hxft input[data-f]')].filter(c=>!c.checked).map(c=>c.dataset.f);
-  if(shared){const r=await sb.from('hr_ui_config').upsert({id:1,hidden:list,updated_at:new Date().toISOString()},{onConflict:'id'});
+  shared=!r.error;hidden=shared?clean(r.data&&r.data.hidden):local();css();if(hidden.length)draw()}
+ setInterval(()=>{const id=typeof ME!='undefined'&&ME?ME.id:null;if(id!==uid){uid=id;hidden=[];ind=typ='all';css();if(id)pull()}},800);
+ async function save(){const list=[...document.querySelectorAll('#hxft input[data-f]')].filter(c=>!c.checked).map(c=>c.dataset.f),si=document.getElementById('hxft-ind').value,st=document.getElementById('hxft-type').value;
+  const data=[...list,'i:'+si,'t:'+st];
+  if(shared){const r=await sb.from('hr_ui_config').upsert({id:1,hidden:data,updated_at:new Date().toISOString()},{onConflict:'id'});
    if(r.error)return alert(tx('Không lưu được: ','Could not save: ')+r.error.message);msg=tx('Đã lưu cho toàn công ty.','Saved for the whole company.')}
-  else{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){return alert(tx('Trình duyệt không cho lưu.','Browser storage is blocked.'))}msg=tx('Đã lưu trên máy này.','Saved on this device.')}
-  hidden=list;css();draw()}
- window.hxFeatures={save,preset(i){const off=PRE[i][2];document.querySelectorAll('#hxft input[data-f]').forEach(c=>c.checked=!off.includes(c.dataset.f))}};
- function card(){const m=msg;msg='';return `<div class="cd" id="hxft"><h2><i class="ti ti-toggle-right"></i> ${tx('Tính năng theo ngành','Features by industry')}</h2>
+  else{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){return alert(tx('Trình duyệt không cho lưu.','Browser storage is blocked.'))}msg=tx('Đã lưu trên máy này.','Saved on this device.')}
+  hidden=list;ind=si;typ=st;css();draw()}
+ function suggest(){const g=id=>document.getElementById(id).value,off=new Set([...IND.find(o=>o[0]===g('hxft-ind'))[3],...TYPE.find(o=>o[0]===g('hxft-type'))[3]]);
+  document.querySelectorAll('#hxft input[data-f]').forEach(c=>c.checked=!off.has(c.dataset.f))}
+ window.hxFeatures={save,suggest,all(){document.querySelectorAll('#hxft input[data-f]').forEach(c=>c.checked=true)}};
+ const sel=(id,label,L,v)=>`<label style="flex:1 1 240px;margin:0">${label}<select id="${id}" onchange="hxFeatures.suggest()" style="width:100%">${L.map(o=>`<option value="${o[0]}" ${o[0]===v?'selected':''}>${tx(o[1],o[2])}</option>`).join('')}</select></label>`;
+ function card(){const m=msg;msg='';return `<div class="cd" id="hxft"><h2><i class="ti ti-toggle-right"></i> ${tx('Tính năng theo ngành & loại hình','Features by industry & business type')}</h2>
   <p class="mu">${tx('Bỏ chọn để ẩn khỏi menu. Dữ liệu giữ nguyên; đây không phải phân quyền.','Untick to hide from the menu. Data is kept; this is not access control.')} ${shared?'':tx('Hiện chỉ lưu trên máy này (chạy 21_feature_toggle.sql để áp dụng toàn công ty).','Saved on this device only (run 21_feature_toggle.sql to apply company-wide).')}</p>
-  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">${PRE.map((p,i)=>`<button class="sm" onclick="hxFeatures.preset(${i})">${tx(p[0],p[1])}</button>`).join('')}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:6px">${sel('hxft-ind',tx('Lĩnh vực','Industry'),IND,ind)}${sel('hxft-type',tx('Loại hình','Business type'),TYPE,typ)}</div>
+  <p class="mu">${tx('Chọn xong, các ô bên dưới được gợi ý sẵn; chỉnh thêm nếu cần rồi bấm Lưu.','Choosing updates the ticks below as a suggestion; adjust, then Save.')} <button class="sm" onclick="hxFeatures.all()">${tx('Hiện tất cả','Show all')}</button></p>
   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:14px">${F.map(f=>`<label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-f="${f[0]}" style="width:auto;margin:0" ${hidden.includes(f[0])?'':'checked'}>${tx(f[1],f[2])}</label>`).join('')}</div>
   <button class="p" onclick="hxFeatures.save()">${tx('Lưu','Save')}</button> <span class="mu">${m}</span></div>`}
  const base=V.set;if(base)V.set=function(){const h=base.apply(this,arguments);return hr()?h+card():h};
