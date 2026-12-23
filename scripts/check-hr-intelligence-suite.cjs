@@ -1,0 +1,21 @@
+#!/usr/bin/env node
+'use strict';
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const html=fs.readFileSync('index.html','utf8');
+const js=fs.readFileSync('hr-intelligence-suite.js','utf8');
+assert.match(html,/<meta name="hr-build" content="2026-12-24\.6">/);
+assert.match(html,/window\.HR_BUILD=['"]2026-12-24\.6['"]/);
+assert.match(html,/\["aiCommand","Trung tâm điều hành HR","HR command center"\]/);
+assert.match(html,/addView\(["']aiCommand["']/);
+assert.match(html,/src=["']\.\/hr-intelligence-suite\.js["']/);
+for(const tab of ['command','workflow','quality','cases','documents','compliance','planning','skills','compensation','organization','integrations','roadmap']){
+  assert.match(js,new RegExp("['\"]"+tab+"['\"]"),'Missing suite section: '+tab);
+}
+assert.match(js,/window\.HRIntelligenceSuite/);
+assert.match(js,/aiCaseAdd/);
+assert.match(js,/aiWorkflowDraft/);
+assert.match(js,/aiPlan/);
+assert.doesNotMatch(js,/\.from\(['"][^'"]+['"]\)\.(insert|update|upsert|delete)\(/,'Suite must not write to Supabase in phase 1');
+assert.doesNotMatch(js,/localStorage|sessionStorage/,'Drafts must not persist sensitive case data in browser storage');
+console.log('HR Intelligence Suite contract passed: navigation, 12 sections, build marker and read-only safety.');
