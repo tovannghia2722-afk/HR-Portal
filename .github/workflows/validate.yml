@@ -42,5 +42,7 @@ jobs:
         run: node scripts/check-approval-rpcs-additive.cjs
       - name: Check approval SELECT JSONB guard
         run: node scripts/check-approval-read-policy.cjs
+      - name: Check profile update authorization guard
+        run: node scripts/check-profile-update-guard.cjs
       - name: Check trigger-only function ACL draft
         run: node scripts/check-trigger-acl-hardening.cjs
