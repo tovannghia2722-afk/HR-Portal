@@ -9967,24 +9967,24 @@ const SCHEMAS={
  asset:{label:['Tài sản','Asset'],required:['asset_code','asset_name'],fields:[['asset_code','Mã tài sản'],['asset_name','Tên tài sản'],['employee_code','Mã nhân viên'],['assigned_at','Ngày bàn giao'],['status','Trạng thái']]}
 };
 const CATALOG=[
- {id:'public-service',name:'Cổng dịch vụ công',category:'public',protocol:'REST API',auth:'server',desc:'Trao đổi hồ sơ, trạng thái và kết quả thủ tục nếu cổng cung cấp API hoặc chuẩn kết nối.'},
- {id:'social-insurance',name:'BHXH / IVAN',category:'public',protocol:'SOAP/XML',auth:'server',desc:'Hồ sơ lao động, tăng giảm, chế độ và giao dịch bảo hiểm qua kênh được cấp phép.'},
- {id:'e-tax',name:'Thuế điện tử',category:'public',protocol:'SOAP/XML',auth:'server',desc:'Dữ liệu kê khai, chứng từ và trạng thái xử lý thuế qua kênh được cấp phép.'},
- {id:'e-office',name:'Văn bản điện tử / eOffice',category:'public',protocol:'REST API',auth:'server',desc:'Văn bản đến/đi, luồng xử lý, hồ sơ và ký số liên thông.'},
- {id:'his',name:'Hệ thống quản lý bệnh viện (HIS)',category:'health',protocol:'REST API',auth:'server',desc:'Danh mục tổ chức, nhân lực, lịch trực và dữ liệu vận hành theo phạm vi được cấp quyền.'},
- {id:'lis-pacs',name:'LIS / PACS / RIS',category:'health',protocol:'SDK/Custom',auth:'server',desc:'Tích hợp xét nghiệm, hình ảnh và chẩn đoán theo chuẩn do nhà cung cấp hỗ trợ.'},
- {id:'accounting',name:'Phần mềm kế toán (MISA / FAST / BRAVO...)',category:'finance',protocol:'REST API',auth:'server',desc:'Đồng bộ bút toán lương, chi phí nhân sự, mã đơn vị và đối soát.'},
- {id:'erp-crm',name:'ERP / CRM / SCM',category:'business',protocol:'REST API',auth:'server',desc:'Kết nối dữ liệu tổ chức, dự án, chi phí, nhà cung cấp và quy trình doanh nghiệp.'},
- {id:'hrm-payroll',name:'HRM / HCM / Payroll',category:'hr',protocol:'REST API',auth:'server',desc:'Đồng bộ hồ sơ nhân sự, cấu trúc tổ chức, nghỉ phép và tiền lương theo quyền.'},
- {id:'attendance',name:'Chấm công / kiểm soát ra vào',category:'hr',protocol:'REST API',auth:'server',desc:'Nhận dữ liệu máy chấm công, thẻ từ hoặc hệ thống kiểm soát ra vào.'},
- {id:'banking',name:'Ngân hàng / chi lương',category:'finance',protocol:'File exchange',auth:'server',desc:'Trao đổi lệnh chi, sao kê và kết quả thanh toán qua kênh ngân hàng doanh nghiệp.'},
- {id:'einvoice',name:'Hóa đơn điện tử',category:'finance',protocol:'REST API',auth:'server',desc:'Đối soát hóa đơn, chứng từ và chi phí với nhà cung cấp.'},
- {id:'esign',name:'Chữ ký số / ký điện tử',category:'legal',protocol:'SDK/Custom',auth:'server',desc:'Gửi tài liệu ký, nhận trạng thái và lưu chứng cứ ký theo nhà cung cấp.'},
- {id:'workspace',name:'Microsoft 365 / Google Workspace',category:'office',protocol:'REST API',auth:'server',desc:'Email, lịch, danh bạ, tài liệu qua OAuth được cấp quyền.'},
- {id:'storage',name:'DMS / Cloud Storage / SFTP',category:'files',protocol:'SFTP',auth:'server',desc:'Trao đổi hồ sơ và tài liệu qua kho lưu trữ được phân quyền.'},
- {id:'database',name:'Database / Data Warehouse',category:'data',protocol:'Database',auth:'server',desc:'Kết nối qua adapter máy chủ; ưu tiên tài khoản chỉ đọc khi phù hợp.'},
+ {id:'public-service',name:'Cổng dịch vụ công',category:'public',protocol:'REST API',auth:'oauth',desc:'Trao đổi hồ sơ, trạng thái và kết quả thủ tục nếu cổng cung cấp API hoặc chuẩn kết nối.'},
+ {id:'social-insurance',name:'BHXH / IVAN',category:'public',protocol:'SOAP/XML',auth:'oauth',desc:'Hồ sơ lao động, tăng giảm, chế độ và giao dịch bảo hiểm qua kênh được cấp phép.'},
+ {id:'e-tax',name:'Thuế điện tử',category:'public',protocol:'SOAP/XML',auth:'oauth',desc:'Dữ liệu kê khai, chứng từ và trạng thái xử lý thuế qua kênh được cấp phép.'},
+ {id:'e-office',name:'Văn bản điện tử / eOffice',category:'public',protocol:'REST API',auth:'oauth',desc:'Văn bản đến/đi, luồng xử lý, hồ sơ và ký số liên thông.'},
+ {id:'his',name:'Hệ thống quản lý bệnh viện (HIS)',category:'health',protocol:'REST API',auth:'oauth',desc:'Danh mục tổ chức, nhân lực, lịch trực và dữ liệu vận hành theo phạm vi được cấp quyền.'},
+ {id:'lis-pacs',name:'LIS / PACS / RIS',category:'health',protocol:'SDK/Custom',auth:'oauth',desc:'Tích hợp xét nghiệm, hình ảnh và chẩn đoán theo chuẩn do nhà cung cấp hỗ trợ.'},
+ {id:'accounting',name:'Phần mềm kế toán (MISA / FAST / BRAVO...)',category:'finance',protocol:'REST API',auth:'oauth',desc:'Đồng bộ bút toán lương, chi phí nhân sự, mã đơn vị và đối soát.'},
+ {id:'erp-crm',name:'ERP / CRM / SCM',category:'business',protocol:'REST API',auth:'oauth',desc:'Kết nối dữ liệu tổ chức, dự án, chi phí, nhà cung cấp và quy trình doanh nghiệp.'},
+ {id:'hrm-payroll',name:'HRM / HCM / Payroll',category:'hr',protocol:'REST API',auth:'oauth',desc:'Đồng bộ hồ sơ nhân sự, cấu trúc tổ chức, nghỉ phép và tiền lương theo quyền.'},
+ {id:'attendance',name:'Chấm công / kiểm soát ra vào',category:'hr',protocol:'REST API',auth:'oauth',desc:'Nhận dữ liệu máy chấm công, thẻ từ hoặc hệ thống kiểm soát ra vào.'},
+ {id:'banking',name:'Ngân hàng / chi lương',category:'finance',protocol:'File exchange',auth:'oauth',desc:'Trao đổi lệnh chi, sao kê và kết quả thanh toán qua kênh ngân hàng doanh nghiệp.'},
+ {id:'einvoice',name:'Hóa đơn điện tử',category:'finance',protocol:'REST API',auth:'oauth',desc:'Đối soát hóa đơn, chứng từ và chi phí với nhà cung cấp.'},
+ {id:'esign',name:'Chữ ký số / ký điện tử',category:'legal',protocol:'SDK/Custom',auth:'oauth',desc:'Gửi tài liệu ký, nhận trạng thái và lưu chứng cứ ký theo nhà cung cấp.'},
+ {id:'workspace',name:'Microsoft 365 / Google Workspace',category:'office',protocol:'REST API',auth:'oauth',desc:'Email, lịch, danh bạ, tài liệu qua OAuth được cấp quyền.'},
+ {id:'storage',name:'DMS / Cloud Storage / SFTP',category:'files',protocol:'SFTP',auth:'oauth',desc:'Trao đổi hồ sơ và tài liệu qua kho lưu trữ được phân quyền.'},
+ {id:'database',name:'Database / Data Warehouse',category:'data',protocol:'Database',auth:'oauth',desc:'Kết nối qua adapter máy chủ; ưu tiên tài khoản chỉ đọc khi phù hợp.'},
  {id:'custom-rest',name:'REST API tùy chỉnh',category:'custom',protocol:'REST API',auth:'none',desc:'Khai báo endpoint HTTPS công khai để kiểm tra GET; kết nối có xác thực cần backend.'},
- {id:'custom-webhook',name:'Webhook / SDK / phần mềm nội bộ',category:'custom',protocol:'Webhook',auth:'server',desc:'Tạo cấu hình cho phần mềm riêng, hệ thống cũ hoặc ứng dụng nội bộ.'}
+ {id:'custom-webhook',name:'Webhook / SDK / phần mềm nội bộ',category:'custom',protocol:'Webhook',auth:'oauth',desc:'Tạo cấu hình cho phần mềm riêng, hệ thống cũ hoặc ứng dụng nội bộ.'}
 ];
 const CATEGORIES=[['all','Tất cả','All'],['public','Cơ quan nhà nước','Government'],['health','Y tế','Healthcare'],['finance','Tài chính – kế toán','Finance & accounting'],['hr','Nhân sự','HR systems'],['business','Quản trị doanh nghiệp','Business systems'],['office','Văn phòng','Office'],['legal','Pháp lý – ký số','Legal & e-sign'],['files','Tệp & lưu trữ','Files & storage'],['data','Dữ liệu','Data'],['custom','Tùy chỉnh','Custom']];
 const ALIASES={employee_code:['ma_nv','manv','employee_id','staff_code','code'],full_name:['ho_ten','hoten','name','employee_name','ten_nhan_vien'],email:['mail','email_address'],phone:['mobile','telephone','so_dien_thoai','sdt'],department:['phong_ban','department_name','unit'],position:['chuc_vu','job_title'],start_date:['ngay_vao_lam','join_date','hire_date'],work_date:['ngay','ngay_lam','date','attendance_date'],check_in:['gio_vao','checkin','time_in'],check_out:['gio_ra','checkout','time_out'],work_hours:['so_gio','hours','total_hours'],from_date:['tu_ngay','leave_from'],to_date:['den_ngay','leave_to'],pay_period:['ky_luong','period','month'],gross:['tong_thu_nhap','gross_salary'],net:['thuc_nhan','net_salary'],code:['ma_phong_ban','department_code'],name:['ten_phong_ban','department_name'],asset_code:['ma_tai_san'],asset_name:['ten_tai_san'],contract_no:['so_hop_dong']};
@@ -10041,7 +10041,14 @@ function renderExchange(){
 }
 function getMappedRows(){
  const required=SCHEMAS[I.entity].required,out=[],bad=[],seen=new Set();
- I.sourceRows.forEach((src,index)=>{const target={};I.sourceFields.forEach(key=>{const to=I.mapping[key];if(to)target[to]=src[key]});const missing=required.filter(k=>target[k]===undefined||target[k]===null||String(target[k]).trim()==='');let key='';if(I.entity==='employee')key=target.employee_code;else if(I.entity==='department')key=target.code;else if(I.entity==='attendance')key=[target.employee_code,target.work_date].join('|');else if(I.entity==='leave')key=[target.employee_code,target.from_date,target.to_date].join('|');else if(I.entity==='payroll')key=[target.employee_code,target.pay_period].join('|');else if(I.entity==='contract')key=target.contract_no;else if(I.entity==='asset')key=target.asset_code;const dup=!!key&&seen.has(String(key));if(key)seen.add(String(key));if(missing.length||dup)bad.push({row:index+1,missing:missing,duplicate:dup});else out.push(target)});
+ I.sourceRows.forEach((src,index)=>{
+  const target={};I.sourceFields.forEach(key=>{const to=I.mapping[key];if(to)target[to]=src[key]});
+  const missing=required.filter(k=>target[k]===undefined||target[k]===null||String(target[k]).trim()==='');
+  let parts=[];if(I.entity==='employee')parts=[target.employee_code];else if(I.entity==='department')parts=[target.code];else if(I.entity==='attendance')parts=[target.employee_code,target.work_date];else if(I.entity==='leave')parts=[target.employee_code,target.from_date,target.to_date];else if(I.entity==='payroll')parts=[target.employee_code,target.pay_period];else if(I.entity==='contract')parts=[target.contract_no];else if(I.entity==='asset')parts=[target.asset_code];
+  const key=parts.length&&parts.every(v=>v!==undefined&&v!==null&&String(v).trim()!=='')?parts.map(String).join('|'):'';
+  const dup=!!key&&seen.has(key);if(key)seen.add(key);
+  if(missing.length||dup)bad.push({row:index+1,missing:missing,duplicate:dup});else out.push(target);
+ });
  return {out:out,bad:bad,duplicates:bad.filter(x=>x.duplicate).length};
 }
 function renderSecurity(){
@@ -10106,7 +10113,7 @@ Object.assign(window.hx,{
  integrationUpload:uploadFile,
  integrationResetFile:()=>{I.fileName='';I.sourceRows=[];I.sourceFields=[];I.mapping={};I.output=[];I.invalid=[];I.duplicateCount=0;I.msg='';refresh()},
  integrationEntity:k=>{if(!SCHEMAS[k])return;I.entity=k;suggestMapping();I.output=[];I.invalid=[];I.duplicateCount=0;refresh()},
- integrationMap:(index,value)=>{const f=I.sourceFields[+index];if(f!==undefined){I.mapping[f]=value;I.output=[];I.invalid=[]}},
+ integrationMap:(index,value)=>{const f=I.sourceFields[+index];if(f===undefined)return;if(value&&Object.entries(I.mapping).some(([k,v])=>k!==f&&v===value)){message(tx('Trường đích này đã được ánh xạ từ trường nguồn khác.','This target field is already mapped from another source field.'),'warn');return refresh()}I.mapping[f]=value;I.output=[];I.invalid=[]},
  integrationTransform:()=>{if(!I.sourceRows.length)return;const r=getMappedRows();I.output=r.out;I.invalid=r.bad;I.duplicateCount=r.duplicates;log(tx('Chạy thử ánh xạ dữ liệu','Run data mapping preview'),I.fileName,'success',I.output.length+' valid / '+I.invalid.length+' invalid');message(tx('Chạy thử hoàn tất. Dữ liệu chỉ ở bộ nhớ tạm, chưa nhập HR Portal.','Preview completed. Data remains in temporary memory and was not imported.'),'good');refresh()},
  integrationExport:()=>{if(!I.output.length)return;const blob=new Blob([JSON.stringify({version:VERSION,entity:I.entity,generated_at:now(),records:I.output},null,2)],{type:'application/json;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hr-portal-mapped-'+I.entity+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);log(tx('Xuất dữ liệu đã ánh xạ','Export mapped data'),I.fileName,'success',I.output.length+' records');message(tx('Đã xuất JSON. Chưa ghi vào HR Portal.','JSON exported. Nothing was written to HR Portal.'),'good');refresh()},
  integrationClearLogs:()=>{if(!confirm(tx('Xóa nhật ký trên thiết bị này?','Clear logs on this device?')))return;I.logs=[];persist();message(tx('Đã xóa nhật ký.','Logs cleared.'),'good');refresh()}
