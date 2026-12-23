@@ -2852,7 +2852,7 @@ V.pay=function(){
 
 async function bulkResetEmails(all=false){
   if(!hr())return;
-  const chosen=all?P.filter(p=>String(p.id)!==String(ME.id)):Array.from(document.querySelectorAll('.hr-reset-select:checked')).map(x=>P.find(p=>String(p.id)===String(x.value))).filter(Boolean);
+  const chosen=all?P.filter(p=>String(p.id)!==String(ME.id)):Array.from(document.querySelectorAll('.hr-reset-select:checked')).map(x=>P.find(p=>String(p.id)===String(x.value))).filter(Boolean).filter((p,i,a)=>a.findIndex(x=>String(x.id)===String(p.id))===i);
   const targets=chosen.filter(p=>p.email&&String(p.email).includes('@'));
   if(!targets.length){alert(LANG==="en"?"Select at least one employee with a valid email first.":"Hãy chọn ít nhất một nhân viên có email hợp lệ.");return}
   const ask=LANG==="en"?`Approve and request password-reset emails for ${targets.length} employee(s)? Email delivery depends on Supabase SMTP and rate limits.`:`Duyệt và yêu cầu gửi email đặt lại mật khẩu cho ${targets.length} nhân viên? Việc gửi thư phụ thuộc SMTP Supabase và giới hạn gửi email.`;

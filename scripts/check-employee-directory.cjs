@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 'use strict';
 const fs=require('node:fs');
-const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync('index.html','utf8');
 assert.match(html,/hr-build" content="2026-12-24\.3"/,'Build marker must be current');
@@ -19,6 +18,7 @@ assert.match(html,/admAct\('/,'Existing account administration actions must rema
 assert.match(html,/upd\('profiles','id'/,'Existing role update action must remain available');
 assert.match(html,/go\('emp',\{user:/,'Employee profile navigation must remain available');
 assert.match(html,/empd-privacy/,'Permission and privacy note must be present');
+assert.match(html,/a\.findIndex\(x=>String\(x\.id\)===String\(p\.id\)\)===i/,'Selected employees must be deduplicated across responsive views');
 const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 for(let i=0;i<scripts.length;i++) if(scripts[i][1].trim()) new vm.Script(scripts[i][1],{filename:'inline-'+i+'.js'});
 console.log('Employee directory contract passed: responsive layouts, search/filter, existing employee actions, import, role controls and inline JS syntax.');
