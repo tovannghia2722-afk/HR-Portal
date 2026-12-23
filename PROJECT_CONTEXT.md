@@ -1,6 +1,6 @@
 # HR PORTAL — TÓM TẮT DỰ ÁN CHO AI (đọc file này trước, đừng đọc lại toàn bộ index.html)
 
-> Bản build hiện tại: `2026-12-23.3` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
+> Bản build hiện tại: `2026-12-23.4` · Một file `index.html` (~1,4 MB) + Supabase (Postgres/RLS/Auth) · UI tiếng Việt, có bản dịch Anh.
 
 ## 9. TIÊU CHUẨN SẢN PHẨM & KỸ THUẬT BẮT BUỘC (AI PHẢI ĐỌC TRƯỚC KHI SỬA)
 
@@ -583,3 +583,10 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 3. Khôi phục từ bản sao lưu đầy đủ (hiện `hxBackup` chỉ tải về).
 4. Bắt buộc chấm công tại chỗ (chỉ cho ghi công qua RPC QR/GPS) — cần quyết định nghiệp vụ.
 5. Tích hợp ngân hàng/BHXH/thuế, chữ ký số hợp pháp: cần dịch vụ bên ngoài, thường có phí.
+
+## 2026-12-23.4 (Claude) — khôi phục, khoảng cách GPS, khóa chấm công
+- `hxBackup`: khôi phục từ file JSON, chỉ thêm dòng còn thiếu (không ghi đè/xóa; bỏ qua audit_log, hr_audit_log và bảng không có khóa). Khôi phục vào database trống: phải chỉnh lại sequence, và một số bảng/trigger có thể từ chối.
+- `hxGps`: HR đặt vị trí cơ quan (localStorage `hx_office`, theo máy), hiện khoảng cách và ⚠️ ngoài 200 m. Chỉ để tham khảo, không chặn.
+- `20_attendance_qr_only.sql`: TÙY CHỌN, CHƯA CHẠY; chủ dự án quyết định.
+- Đã thử: SQL 20 trên PGlite; khôi phục và khoảng cách bằng Chromium + Supabase giả. CHƯA thử trên Supabase thật.
+- Ngoài khả năng phiên này: project Supabase thử riêng, tích hợp ngân hàng/BHXH/thuế/chữ ký số. Còn lại: tiếng Anh bên trong các trang tiện ích, bật/tắt theo ngành, nhiều công ty.

@@ -12,7 +12,7 @@
      ║                                   công thức), "hx-law", "hx-payroll" ║
      ║  6/6 CÔNG VIỆC · OKR · LƯU TRỮ   : "hx-work","hx-extra","hx-extra2","hx-wire"║
      ╚══════════════════════════════════════════════════════════════════╝ -->
-<meta name="hr-build" content="2026-12-23.3">
+<meta name="hr-build" content="2026-12-23.4">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
@@ -9498,7 +9498,7 @@ Object.assign(window.hx,{dvCopy:()=>{try{navigator.clipboard.writeText(GS);DV.ms
           else if(p){const w=document.createElement('div');w.className='tw-auto';p.insertBefore(w,t);w.appendChild(t)}}
         if(t.dataset.hxw)setTops(t)})};
     new MutationObserver(()=>{if(!q)q=requestAnimationFrame(fix)}).observe(document.body,{childList:true,subtree:true});fix()})();
-  window.HR_BUILD='2026-12-23.3';
+  window.HR_BUILD='2026-12-23.4';
 })();
 </script>
 <!-- [hx-records] Chức năng dùng chung mọi ngành: khối độc lập, cần 15_hospital_tools.sql -->
@@ -9603,7 +9603,7 @@ async function smartPage(){const box=$('#hxh');box.innerHTML='<div class="w">Đa
  +sec('🧩 Hồ sơ còn thiếu thông tin',pf,miss.map(([x,m])=>`${x.name}: thiếu ${m.join(', ')}`))
  +(mgr?`<div class="c"><b>👥 Nhân sự theo phòng ban (${act.length})</b>${Object.entries(dept).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<div>${esc(n)}: ${c}<div style="height:8px;border-radius:4px;background:#0a66d8;width:${c/top*100}%"></div></div>`).join('')}</div>`:'')+'</div>'}
 const TABLES='announcements,appr_flows,approval_requests,archive_records,asset_history,assets,assets_handover,attendance,attendance_adjustments,audit_log,candidate_offers,candidates,company_profiles,competency_scores,compliance_log,contract_addenda,contract_files,contract_flow,contract_templates,contracts,departments,diagrams,doc_records,doc_signatures,emp_fields,emp_master,employee_code_settings,employee_documents,employee_history,employee_surveys,feedback,feedback_360,feedback_anonymous,holidays,hr_audit_log,hr_code_assignments,hr_code_types,hr_document_format_profiles,hr_documents,hr_external_identifiers,hr_legal_documents,hr_legal_sync_runs,hx_records,insurance_cases,interviews,kpi_bonuses,labor_classification,law_checklist,law_docs,ld_agreements,ld_assessments,ld_attendance,ld_competencies,ld_evaluations,ld_idp,ld_job_competencies,ld_needs,ld_plans,leave_balances,leave_carryovers,leave_types,leaves,notifications,offboarding_tasks,okr_items,onboarding_tasks,overtime_records,pay_formulas,pay_inputs,payroll_adj,payroll_items,payroll_rules,payroll_runs,payroll_settings,performance_cycles,pit_certificates,pit_filings,pit_finalizations,pit_profiles,profiles,rec_criteria,rec_job_descriptions,rec_scorecards,rec_sources,rec_workforce_plans,recruitment_requests,reviews,salaries,salary_advances,salary_components,salary_grades,shift_assignments,shift_swap_requests,si_maternity_claims,si_sickness_claims,survey_responses,tasks,tax_dependents,timesheet_periods,training_courses,training_enrollments,variable_pay_rules,work_items,work_shifts,ws_cleanup_log,ws_comments,ws_docs,ws_events,ws_feed,ws_members,ws_messages,ws_notifs,ws_projects'.split(',');
-function backupPage(){$('#hxh').innerHTML=mgr?`<div class="w"><h2>Sao lưu dữ liệu</h2><div class="c">Tải toàn bộ dữ liệu ${TABLES.length} bảng về một file JSON. File chứa lương và thông tin cá nhân: cất ở nơi riêng tư, không gửi qua chat, không đưa lên GitHub.<br>Không gồm tài khoản đăng nhập, file trong Storage, cấu trúc database và 3 bảng hệ thống.</div><button class="p" data-backup>Tải bản sao lưu</button><div data-log class="c">Lần sao lưu gần nhất trên máy này: ${esc(lastBackup()||'chưa có')}</div><div class="c">Nhắc sao lưu trên trang chủ: <select onchange="hx.bkEvery(this.value)">${[[7,'Mỗi 7 ngày'],[14,'Mỗi 14 ngày'],[30,'Mỗi 30 ngày'],[0,'Tắt nhắc']].map(([v,l])=>`<option value="${v}" ${bkEvery()==v?'selected':''}>${l}</option>`).join('')}</select></div></div>`:'<div class="w"><div class="c">Chỉ HR ở chế độ quản lý được sao lưu.</div></div>'}
+function backupPage(){$('#hxh').innerHTML=mgr?`<div class="w"><h2>Sao lưu dữ liệu</h2><div class="c">Tải toàn bộ dữ liệu ${TABLES.length} bảng về một file JSON. File chứa lương và thông tin cá nhân: cất ở nơi riêng tư, không gửi qua chat, không đưa lên GitHub.<br>Không gồm tài khoản đăng nhập, file trong Storage, cấu trúc database và 3 bảng hệ thống.</div><button class="p" data-backup>Tải bản sao lưu</button> <label class="bk-file"><i class="ti ti-database-import"></i> Khôi phục từ file<input type="file" accept=".json" data-restore hidden></label><div class="c">Khôi phục chỉ <b>thêm lại dòng còn thiếu</b>, không ghi đè và không xóa. Dòng đã cố ý xóa sau ngày sao lưu cũng sẽ quay lại.</div><div data-log class="c">Lần sao lưu gần nhất trên máy này: ${esc(lastBackup()||'chưa có')}</div><div class="c">Nhắc sao lưu trên trang chủ: <select onchange="hx.bkEvery(this.value)">${[[7,'Mỗi 7 ngày'],[14,'Mỗi 14 ngày'],[30,'Mỗi 30 ngày'],[0,'Tắt nhắc']].map(([v,l])=>`<option value="${v}" ${bkEvery()==v?'selected':''}>${l}</option>`).join('')}</select></div></div>`:'<div class="w"><div class="c">Chỉ HR ở chế độ quản lý được sao lưu.</div></div>'}
 const lastBackup=()=>{try{return localStorage.getItem('hx_backup_at')}catch(e){return ''}};
 /* nhắc sao lưu định kỳ (chỉ trên trình duyệt này) */
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
@@ -9620,13 +9620,30 @@ async function runBackup(btn){if(!mgr||!confirm('File sao lưu chứa dữ liệ
  const bad=Object.keys(out.errors),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='hr-backup-'+new Date().toLocaleDateString('sv')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
  if(!bad.length){LS('hx_backup_ts',Date.now());try{localStorage.setItem('hx_backup_at',new Date().toLocaleString('vi-VN'))}catch(e){}}
  log.textContent=bad.length?'⚠️ Bản sao lưu CHƯA đầy đủ, lỗi ở: '+bad.join(', '):'✅ Đã tải đủ '+TABLES.length+' bảng.';btn.disabled=false}
+/* khôi phục: chỉ thêm dòng còn thiếu, không bao giờ ghi đè/xóa */
+const NO_RESTORE=['audit_log','hr_audit_log'],KEYED=['salaries','holidays','emp_master','payroll_adj','payroll_runs','pay_inputs'];
+async function runRestore(input){const f=input.files[0];input.value='';if(!f||!mgr)return;let j;try{j=JSON.parse(await f.text())}catch(e){return alert('File không đúng định dạng JSON.')}
+ const has=TABLES.filter(t=>!NO_RESTORE.includes(t)&&Array.isArray(j.tables&&j.tables[t])&&j.tables[t].length),names=has.filter(t=>KEYED.includes(t)||j.tables[t][0].id!=null),skip=has.filter(t=>!names.includes(t));
+ if(!names.length)return alert('File không có dữ liệu khôi phục được.');
+ const total=names.reduce((a,t)=>a+j.tables[t].length,0);
+ if(prompt('Bản sao lưu ngày '+String(j.created_at||'?').slice(0,10)+': '+names.length+' bảng, '+total+' dòng.\nChỉ thêm dòng còn thiếu. Gõ KHOIPHUC để tiếp tục.')!=='KHOIPHUC')return;
+ const log=$('#hxh [data-log]'),todo=new Map(names.map(t=>[t,j.tables[t]])),err={};let added=0;
+ const put=(t,rows)=>sb.from(t).upsert(rows,{ignoreDuplicates:true}).select();
+ for(let pass=0;pass<3&&todo.size;pass++)for(const [t,rows] of [...todo]){if(log)log.textContent='Lượt '+(pass+1)+': '+t;const failed=[];
+  for(let i=0;i<rows.length;i+=200){const part=rows.slice(i,i+200),r=await put(t,part);if(!r.error){added+=(r.data||[]).length;continue}
+   for(const row of part){const x=await put(t,[row]);if(x.error){failed.push(row);err[t]=x.error.message}else added+=(x.data||[]).length}}
+  if(failed.length)todo.set(t,failed);else{todo.delete(t);delete err[t]}}
+ const bad=[...todo].map(([t,r])=>t+': '+r.length+' dòng lỗi ('+err[t]+')');
+ if(log)log.innerHTML=esc('Đã thêm lại '+added+' dòng.')+(skip.length?'<br>'+esc('Bỏ qua (không có khóa an toàn): '+skip.join(', ')):'')+(bad.length?'<br>⚠️ '+bad.map(esc).join('<br>'):'');
+ alert(['Đã thêm lại '+added+' dòng.',skip.length?'Bỏ qua (không có khóa an toàn): '+skip.join(', '):'',bad.length?'⚠️ '+bad.join('\n'):''].filter(Boolean).join('\n'));await load()}
+document.addEventListener('change',e=>{if(e.target.matches('#hxh [data-restore]'))runRestore(e.target)});
 async function show(){if(tab==='backup'){if(!me)await init();mgr=admin&&MODE==='mg';if($('#hxh'))backupPage();return}
 if(tab==='smart'){if(!me)await init();mgr=admin&&MODE==='mg';if($('#hxh'))await smartPage();return}
 if(tab==='todo'){if(!me)await init();if($('#hxh'))todoPage();return}
 if(tab==='text'){if($('#hxh'))composer();return}const box=$('#hxh');if(!box)return;if(!me)await init();mgr=admin&&MODE==='mg';
  const can=mgr||mine.includes(tab);
  box.innerHTML=`<div class="w"><h2>${T[tab][0]}</h2>
- ${tab==='dash'?'':tab==='gps'?'<button class="p" data-gps>Chấm công tại đây</button>':can?`<form class="r">${mgr?`<select name="uid" multiple size="4" aria-label="Chọn một hoặc nhiều nhân viên">${people.map(p=>`<option value="${p.id}" ${p.id===me?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:''}${T[tab][1].map(field).join('')}<button class="p">Lưu</button><button type="button" data-refill>Điền như lần trước</button></form>`:''}${tab==='dash'?'':`<div class="r"><input data-q type="search" placeholder="Tìm nhanh…" style="flex:1"><input data-m type="month" aria-label="Lọc theo tháng">${ST.includes(tab)?`<select data-s aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option>${Object.entries(SN).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`:''}<button data-csv>Xuất CSV</button>${mgr&&ST.includes(tab)?'<button data-all>Hoàn tất mục đang hiện</button>':''}</div>`}<div id="hxh-l">Đang tải…</div></div>`;
+ ${tab==='dash'?'':tab==='gps'?'<button class="p" data-gps>Chấm công tại đây</button>'+(mgr?' <button data-office>Đặt vị trí máy này làm cơ quan</button><div class="c">'+(office()?'Đã đặt vị trí cơ quan trên máy này; quá 200 m sẽ đánh dấu ⚠️.':'Đặt vị trí cơ quan để thấy khoảng cách của từng lượt chấm công.')+'</div>':''):can?`<form class="r">${mgr?`<select name="uid" multiple size="4" aria-label="Chọn một hoặc nhiều nhân viên">${people.map(p=>`<option value="${p.id}" ${p.id===me?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:''}${T[tab][1].map(field).join('')}<button class="p">Lưu</button><button type="button" data-refill>Điền như lần trước</button></form>`:''}${tab==='dash'?'':`<div class="r"><input data-q type="search" placeholder="Tìm nhanh…" style="flex:1"><input data-m type="month" aria-label="Lọc theo tháng">${ST.includes(tab)?`<select data-s aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option>${Object.entries(SN).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`:''}<button data-csv>Xuất CSV</button>${mgr&&ST.includes(tab)?'<button data-all>Hoàn tất mục đang hiện</button>':''}</div>`}<div id="hxh-l">Đang tải…</div></div>`;
  if(tab==='dash')return dash();
  const k=tab;let q=sb.from('hx_records').select('*').eq('kind',k);if(!mgr)q=q.eq('user_id',me);const {data,error}=await q.order('id',{ascending:false}).limit(lim);
  if(k!==tab||!$('#hxh-l'))return;
@@ -9635,7 +9652,7 @@ if(tab==='text'){if($('#hxh'))composer();return}const box=$('#hxh');if(!box)retu
  $('#cme-h')?.remove();if(k==='cme'){const {data:all,error:e2}=await sb.from('hx_records').select('user_id,data').eq('kind','cme').limit(1000);if(k!==tab||!$('#hxh-l'))return;$('#cme-h')?.remove();const h=e2?'Không tính được tổng giờ':Object.entries(cmeSum((all||[]).filter(r=>mgr||r.user_id===me))).map(([u,n])=>`${who(u)}: <b>${n}</b>/120 giờ ${n>=120?'✅':'⚠️ còn thiếu '+(120-n)}`).join('<br>')||'Chưa có giờ nào trong 5 năm gần nhất';$('#hxh-l').insertAdjacentHTML('beforebegin',`<div class="c" id="cme-h">Tổng 5 năm gần nhất (TT 32/2023/TT-BYT)<br>${h}${(all||[]).length>=1000?'<br>⚠️ Chỉ tính 1000 bản ghi đầu':''}</div>`)}
  $('#hxh-l').innerHTML=data.map(r=>{const d=r.data;return `<div class="c" data-id="${r.id}" data-mm="${new Date(r.created_at).toLocaleDateString('sv').slice(0,7)}" data-ss="${d.st||'new'}"><b>${who(r.user_id)}</b> ${new Date(r.created_at).toLocaleString('vi-VN')}<br>
  ${T[k][1].filter(f=>f[2]!=='file'&&d[f[0]]).map(f=>`${f[1]}: ${esc(d[f[0]])}`).join('<br>')}
- ${k==='gps'?`<a target="_blank" rel="noopener" href="https://maps.google.com/?q=${+d.lat},${+d.lng}">Xem vị trí</a> (sai số ${+d.acc} m)`:''}
+ ${k==='gps'?`<a target="_blank" rel="noopener" href="https://maps.google.com/?q=${+d.lat},${+d.lng}">Xem vị trí</a> (sai số ${+d.acc} m)${far(d)}`:''}
  ${d.next&&Date.parse(d.next)<soon?'<br>⚠️ <b>Đến hạn hoặc quá hạn hẹn</b>':''}${k==='cert'&&d.exp&&Date.parse(d.exp)<soon?'<br>⚠️ <b>Hết hạn hoặc còn dưới 60 ngày</b>':''}
  ${String(d.img||'').startsWith('data:image/')?`<img src="${esc(d.img)}" alt=""><a download="scan-${r.id}.jpg" href="${esc(d.img)}">Tải ảnh</a>`:''}
  ${String(d.sig||'').startsWith('data:image/png')?`<br>Đã ký ${new Date(d.signed_at).toLocaleString('vi-VN')}<img src="${esc(d.sig)}" alt="Chữ ký">`:k==='sign'&&r.user_id===me?`<br><canvas width="300" height="120"></canvas><br><button class="p" data-sign="${r.id}">Ký xác nhận</button>`:''}
@@ -9645,6 +9662,8 @@ if(tab==='text'){if($('#hxh'))composer();return}const box=$('#hxh');if(!box)retu
  if(data.length===lim)$('#hxh-l').insertAdjacentHTML('beforeend','<button data-more>Xem thêm</button>');
  box.querySelectorAll('canvas').forEach(c=>{const x=c.getContext('2d');x.lineWidth=2;const at=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height]};
   c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...at(e))};c.onpointermove=e=>{if(e.buttons){x.lineTo(...at(e));x.stroke();c.dataset.ink=1}}})}
+const office=()=>{try{const v=JSON.parse(localStorage.getItem('hx_office'));return v&&isFinite(v[0])&&isFinite(v[1])?v:null}catch(e){return null}};
+const far=d=>{const o=office();if(!o)return '';const R=6371e3,r=x=>x*Math.PI/180,a=Math.sin(r(d.lat-o[0])/2)**2+Math.cos(r(o[0]))*Math.cos(r(d.lat))*Math.sin(r(d.lng-o[1])/2)**2,m=Math.round(2*R*Math.asin(Math.sqrt(a)));return ` · cách cơ quan <b>${m<1000?m+' m':(m/1000).toFixed(1)+' km'}</b>${m>200+Math.min(+d.acc||0,300)?' ⚠️ ngoài phạm vi':' ✅'}`};
 const add=async(uid,d)=>{const {error}=await sb.from('hx_records').insert({kind:tab,user_id:uid,data:d});if(error)throw error};
 document.addEventListener('submit',async e=>{const f=e.target;if(!f.closest('#hxh'))return;e.preventDefault();b=f.querySelector('button');b.disabled=true;
  try{const d=Object.fromEntries(new FormData(f)),ids=mgr?new FormData(f).getAll('uid'):[me];delete d.uid;if(!ids.length)throw new Error('Hãy chọn nhân viên.');if(ids.length>1&&!confirm('Lưu cho '+ids.length+' người?')){b.disabled=false;return}if(tab==='book'&&d.to<=d.from)throw new Error('Giờ kết thúc phải sau giờ bắt đầu.');if(tab==='scan')d.img=await shrink(f.img.files[0]);
@@ -9653,6 +9672,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!f.closest('#hx
   toast('Đã lưu');show()}catch(x){alert(x.message);b.disabled=false}});
 document.addEventListener('click',async e=>{const b=e.target.closest('#hxh button');if(!b)return;const a=b.dataset;
  if('backup' in a)await runBackup(b);
+ else if('office' in a){b.disabled=true;navigator.geolocation.getCurrentPosition(p=>{try{localStorage.setItem('hx_office',JSON.stringify([p.coords.latitude,p.coords.longitude]))}catch(e){}show()},x=>{alert('Không lấy được vị trí: '+x.message);b.disabled=false},{enableHighAccuracy:true,timeout:15000})}
  else if('refill' in a){const r=rows.find(x=>x.user_id===me)||rows[0];if(!r)return toast('Chưa có lần trước');for(const [k,,t] of T[tab][1]){const el=b.form.elements[k];if(el&&!['file','date'].includes(t))el.value=r.data[k]??''}}
  else if('all' in a){const list=[...document.querySelectorAll('#hxh-l .c')].filter(c=>!c.hidden&&['new','doing'].includes(c.dataset.ss));if(!list.length)return toast('Không có mục cần xử lý');if(!confirm('Đánh dấu hoàn tất '+list.length+' mục?'))return;b.disabled=true;let bad=0;for(const c of list){const {error}=await sb.rpc('hx_set_status',{p_id:+c.dataset.id,p_st:'done'});if(error)bad++}toast(bad?bad+' mục bị lỗi':'Đã hoàn tất');show()}
  else if('find' in a)palette();
@@ -9836,7 +9856,7 @@ function review(file,good,bad){
 window.hxImport={num,date,read,rowNo,review};
 })();
 </script>
-<style>.bk-remind{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--cd-solid,#fff);border:1px solid var(--bd);border-left:4px solid var(--ac);border-radius:14px;padding:12px 16px;margin:0 0 14px}.bk-remind>i{font-size:22px;color:var(--ac)}.bk-remind>div{flex:1;min-width:200px;display:flex;flex-direction:column}.bk-remind span{font-size:12.5px;color:var(--mu)}</style>
+<style>.bk-file{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--bd);border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;font-size:13px}.bk-remind{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--cd-solid,#fff);border:1px solid var(--bd);border-left:4px solid var(--ac);border-radius:14px;padding:12px 16px;margin:0 0 14px}.bk-remind>i{font-size:22px;color:var(--ac)}.bk-remind>div{flex:1;min-width:200px;display:flex;flex-direction:column}.bk-remind span{font-size:12.5px;color:var(--mu)}</style>
 <style>.imp-ov{position:fixed;inset:0;z-index:9999;background:rgba(10,20,40,.45);display:flex;align-items:center;justify-content:center;padding:16px}.imp-box{background:var(--cd-solid,#fff);color:var(--tx);border-radius:16px;padding:20px;width:min(560px,100%);max-height:85vh;display:flex;flex-direction:column;gap:6px;box-shadow:0 24px 60px rgba(0,0,0,.3)}.imp-box h3,.imp-box p{margin:0}.imp-list{overflow:auto;border:1px solid var(--bd);border-radius:10px;margin:6px 0}.imp-list>div{display:grid;grid-template-columns:80px minmax(0,1fr);gap:10px;padding:8px 12px;border-bottom:1px solid var(--bd);font-size:13px;overflow-wrap:anywhere}.imp-act{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}</style>
 </body>
 </html>
