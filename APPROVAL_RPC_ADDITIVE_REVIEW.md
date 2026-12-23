@@ -1,5 +1,7 @@
 # Approval RPC additive deployment review
 
+> The first section below records the initial pre-deployment catalog snapshot. The later **Post-deployment catalog reconciliation** section supersedes its statements about RPC absence and policy installation.
+
 Date: 2026-12-22. Evidence was collected through read-only Supabase catalog queries and repository source inspection.
 
 ## Confirmed live mismatch
@@ -30,3 +32,18 @@ Date: 2026-12-22. Evidence was collected through read-only Supabase catalog quer
 - Test concurrent decisions, duplicate clicks, rejection notes, HR override behavior and existing approval list rendering.
 - Confirm no other trusted integration performs direct non-HR INSERT/UPDATE on `appr_flows`.
 - The SQL has not been run on production or staging. Static tests are not live database integration tests.
+
+
+## Post-deployment catalog reconciliation — 2026-12-22
+
+A later read-only pass found that the live database now contains both RPC signatures and the restrictive policies described above:
+
+- `hx_approval_submit(text,text,numeric,text)` and `hx_approval_decide(bigint,boolean,text)` exist; both are SECURITY DEFINER, use an empty search_path, and are executable by authenticated/service_role only.
+- `appr_flows_submit_hr_guard_20261222` and `appr_flows_update_hr_guard_20261222` are present as RESTRICTIVE HR-only INSERT/UPDATE guards.
+- The old permissive UPDATE policy with `WITH CHECK true` remains. The restrictive guard is what prevents non-HR direct writes; do not remove or loosen it without a replacement.
+- No INSERT trigger or `hx_guard_appr_flow_insert()` function exists in the live catalog. The submit RPC itself builds the manager/HR chain from `profiles`; HR direct inserts remain governed by HR RLS permissions.
+- The current `appr_flows_read` policy still calls `jsonb_array_elements(steps)` without guarding the JSON type. A malformed value could break SELECT; this needs a compatibility-safe `ALTER POLICY` draft and regression test.
+- `hx_approval_decide` allows HR to act on the current pending step even when the HR user is not the step's named approver. This is an HR override path; decide whether override actions should require a note/reason and test it explicitly.
+- The table currently has zero approval rows. No request was created, and no runtime, concurrency or browser E2E test was performed.
+
+The live catalog matches the intended RPC/policy state, but Supabase migration history returned no recorded migrations. This review does not infer who applied the changes or by which mechanism.

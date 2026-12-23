@@ -7,55 +7,54 @@ Audit date: 2026-12-22. Source: read-only catalog queries and Supabase Security 
 - Public schema: 115 base tables.
 - RLS enabled: 115.
 - RLS disabled: 0.
-- RLS-enabled tables with zero policies: 9.
+- RLS-enabled tables with zero policies: 8.
 
-The nine zero-policy tables are:
+The eight zero-policy tables are:
 
 | Table | Initial handling |
 |---|---|
 | `app_settings` | Treat as server/configuration-sensitive; inspect Edge/RPC access before adding client policy. |
 | `hr_code_counters` | Keep server/RPC-only unless an authenticated UI dependency is proven. |
 | `password_otps` | Keep server/auth-flow-only; never add broad client access. |
-| `work_shifts` | Frontend directly selects this table for shift definitions; it currently has no RLS policies; add authenticated read and HR/Admin management policies in the separate unexecuted draft `12_work_shifts_rls.sql`. |
 | `ws_cleanup_log` | Operational log; no client policy proposed. |
 | `ws_comments` | HR-Social/workspace area; inspect connector and application dependencies before policy design. |
 | `ws_events` | HR-Social/workspace area; inspect connector and application dependencies before policy design. |
 | `ws_members` | HR-Social/workspace area; inspect connector and application dependencies before policy design. |
 | `ws_notifs` | HR-Social/workspace area; inspect connector and application dependencies before policy design. |
 
-All nine tables have RLS enabled. Zero policies therefore means default-deny for roles subject to RLS, not that the tables are publicly readable. Table grants exist for `anon` SELECT and authenticated CRUD on `work_shifts`, but the absence of policies prevents ordinary client access.
+All eight tables have RLS enabled. Zero policies therefore means default-deny for roles subject to RLS, not that the tables are publicly readable. `work_shifts` now has authenticated read and HR/Admin management policies.
 
 ## Work-shifts evidence and proposed policy
 
-- `public.work_shifts` has RLS enabled and no policies.
-- The authenticated role has SELECT/INSERT/UPDATE/DELETE table privileges; anon has SELECT privilege.
-- The frontend directly includes `sb.from("work_shifts").select("*")` and registers a CRUD module with `tb:"work_shifts"`.
-- Existing `public.hr_is_staff()` returns true for profiles with role `hr` or `admin`.
-- The proposed draft allows authenticated users to read shift definitions and HR/Admin to manage them. No anon policy is added, so anon remains denied by RLS.
-- The draft has not been applied. Confirm the desired visibility and test employee/manager/HR/admin behavior in non-production before deployment.
+- `public.work_shifts` has RLS enabled with `work_shifts_read_authenticated_20261222` (`SELECT` to authenticated, `USING true`) and `work_shifts_hr_manage_20261222` (`ALL` to authenticated, `hr_is_staff()` for USING/WITH CHECK).
+- The frontend directly selects this table for shift definitions and registers a CRUD module.
+- Current policy state allows all authenticated users to read shift definitions; only HR/Admin can manage them. No anon policy is present.
+- Verify employee/manager/HR/admin behavior in non-production; catalog presence alone does not prove UI behavior.
 
 ## Other high-priority findings
 
 ### Contracts
 
-The live catalog still contains the broad permissive `Allow all access to contracts` policy targeted to `public`, command `ALL`, with `USING (true)`. The new command-specific restrictive policy draft is in PR #3/main but has not been applied to Supabase. Until tested and applied, the live contract risk remains.
+The live catalog still contains the legacy broad permissive `Allow all access to contracts` policy targeted to `public`, command `ALL`, with `USING (true)`. However, restrictive policies are now present: deny all anon commands, allow authenticated SELECT only for the owner or HR, and require HR for authenticated INSERT/UPDATE/DELETE. The old permissive policies remain but are constrained by the restrictive policies. Runtime JWT tests are still required.
 
 ### Approval flows
 
-The live `appr_flows_update` policy is permissive for authenticated users, permits HR or a current-step approver in `USING`, and has `WITH CHECK (true)`. This allows an authorized current-step approver to submit a modified row that may rewrite later steps or approval state through direct table updates. The frontend now calls `hx_approval_submit` and `hx_approval_decide`, but read-only catalog inspection found neither function installed in the live database. The hardened SQL drafts remain unexecuted. Do not merge or deploy a partial approval migration; it must be designed and tested as one compatible unit.
+The live permissive `appr_flows_update` policy still permits HR or a current-step approver in `USING`, with `WITH CHECK true`. A restrictive HR-only UPDATE guard is now present and prevents non-HR direct updates. A restrictive HR-only INSERT guard is also present. Both RPCs, `hx_approval_submit(text,text,numeric,text)` and `hx_approval_decide(bigint,boolean,text)`, are installed with empty search_path and authenticated/service_role EXECUTE only. No approval rows currently exist, so runtime decision, concurrency and UI tests remain unverified. The SELECT policy still calls `jsonb_array_elements(steps)` without checking JSON type; malformed JSON could make reads fail and needs a compatibility-safe policy update.
 
 ### SECURITY DEFINER functions and Auth
 
-Supabase Security Issues reports:
-- 22 SECURITY DEFINER functions executable by anon.
-- 28 SECURITY DEFINER functions executable by authenticated.
+Supabase Security Issues latest snapshot reports:
+- 9 SECURITY DEFINER functions executable by anon.
+- 18 SECURITY DEFINER functions executable by authenticated.
 - Leaked-password protection is disabled.
+- 8 tables have RLS enabled but no policies.
+- 8 functions have mutable search_path; 146 multiple-permissive-policy findings are reported.
 
-The live catalog confirms `public.update_user_role(uuid,text)` is SECURITY DEFINER, callable by anon and authenticated, and its body updates `profiles.role` for the supplied user ID without an authorization check. The current frontend source does not call this RPC. Draft `10_security_hardening.sql` revokes client execution, but it remains unapplied.
+The live catalog confirms `public.update_user_role(uuid,text)` is SECURITY DEFINER and its body updates `profiles.role` for the supplied user ID without an authorization check. Its current ACL is restricted to `postgres` and `service_role`; it is no longer callable by anon/authenticated. Keep it server-only and do not re-grant client EXECUTE.
 
-`handle_new_user()` is a SECURITY DEFINER trigger function on `auth.users`; its current body trusts `raw_user_meta_data.role` when inserting a profile. Direct client EXECUTE is present in the catalog. Revoking client EXECUTE does not fix forged signup metadata: Auth signup settings and least-privilege profile provisioning still need a separate verified remediation.
+`handle_new_user()` is a SECURITY DEFINER trigger function on `auth.users`; its body copies `raw_user_meta_data.role`, but the live catalog also has an enabled `trg_force_signup_role` BEFORE INSERT trigger on `profiles`. Its `force_signup_role()` function sets role to `nv` when `auth.uid()` is null or caller is not HR/Admin. This appears to mitigate forged signup metadata. The function's ACL is restricted to postgres/service_role. Verify with a non-production signup test; direct EXECUTE revocation alone is not the mitigation.
 
-`team_calendar()` currently denies anon EXECUTE but allows authenticated EXECUTE and uses `search_path=public`. The current frontend calls it. Preserve the UI contract while reviewing returned leave details and function search-path safety.
+`team_calendar()` currently denies PUBLIC/anon EXECUTE but allows authenticated/service_role EXECUTE and uses `search_path=public`. The current frontend calls it. Preserve the UI contract while reviewing returned leave details and function search-path safety.
 
 ## Scope and limitations
 
@@ -64,3 +63,20 @@ The live catalog confirms `public.update_user_role(uuid,text)` is SECURITY DEFIN
 - Static source tests do not establish live RLS behavior.
 - No production or staging database change was made.
 - All proposed SQL must be validated against real JWT role contexts in non-production before approval.
+
+
+## Live reconciliation — 2026-12-22 (second read-only pass)
+
+- Live approval RPCs `hx_approval_submit` and `hx_approval_decide` are present. Their ACLs permit authenticated/service_role only; both are SECURITY DEFINER with an empty search_path.
+- Live restrictive approval policies are present: HR-only INSERT and UPDATE guards. The permissive legacy UPDATE policy with `WITH CHECK true` remains, but the restrictive guard blocks non-HR direct writes.
+- `appr_flows` currently contains zero rows. No synthetic approval was inserted, so decision and concurrency behavior remain untested.
+- The approval SELECT policy is still the original expression using `jsonb_array_elements(steps)` without a JSON-array type guard. This is a remaining compatibility issue for malformed rows.
+- Live contract restrictive policies and the work-shifts policies are present, matching the intended draft behavior.
+- Trigger-only ACLs and the legacy role RPC are restricted to postgres/service_role; maintenance reset and team calendar remain authenticated/service_role only. The enabled `trg_force_signup_role` trigger appears to neutralize user-supplied signup roles by forcing `nv` outside HR-authenticated inserts.
+- The latest Security Issues snapshot is a point-in-time advisory result. Migration history returned no recorded migrations; catalog state does not identify who applied a change or by which route.
+- No writes were performed during this reconciliation; no employee records or personal values were read.
+
+
+## Public recruitment RPC note — 2026-12-22
+
+`submit_application(...)` is a SECURITY DEFINER RPC executable by anon/authenticated/service_role. It checks a `form_key` stored in `app_settings` (RLS enabled, zero policies), then inserts or updates candidates by email. The key exists and is 16 characters long; its value was not read. The function body contains no visible rate-limit/CAPTCHA check, and the current `index.html` does not call it. Confirm the external consumer and key entropy before deciding whether anon access should remain. Do not revoke blindly because it may back a public recruitment form.

@@ -17,6 +17,8 @@ assert.doesNotMatch(sql, /^\s*(drop|delete\s+from|truncate|create\s+or\s+replace
 
 assert.match(html, /work_shifts/);
 assert.match(html, /tb:"work_shifts"/);
-assert.match(audit, /work_shifts[\s\S]*?no RLS policies/i);
+assert.match(audit, /work_shifts[\s\S]*?work_shifts_read_authenticated_20261222/i);
+assert.match(audit, /work_shifts_hr_manage_20261222/i);
+assert.match(audit, /only HR\/Admin can manage them/i);
 
-console.log('Work-shifts RLS static checks passed; SQL remains an unexecuted draft.');
+console.log('Work-shifts RLS contract passed; static source checks and live catalog documentation are aligned.');
