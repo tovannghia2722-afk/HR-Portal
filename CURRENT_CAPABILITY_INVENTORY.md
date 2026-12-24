@@ -248,3 +248,13 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - Queue insertion is idempotent per HR user and Vietnam-local calendar date. Delivery uses `FOR UPDATE SKIP LOCKED`, a bounded 100-row batch, 15-minute retries, a five-attempt ceiling and a `dead_letter` state. PostgreSQL inserts into the existing RLS-protected `notifications` table as the cron database owner; no service-role key, Vault secret or `pg_net` HTTP request is needed.
 - Changed only the existing `work_items_read` policy with `ALTER POLICY`: HR retains full visibility; employees see work assigned to them or created by them; managers can read work associated with users in their `manager_id` reporting tree. The existing `work_items_write` policy is unchanged.
 - The Task List and Gantt already read through Supabase RLS, so their visible rows now reflect the authorized scope. The Task Center remains HR-only.
+
+
+## Phase 13 — SECURITY DEFINER helper RPC least-privilege review (2026-12-24)
+
+- Re-audited live function ACLs and every RLS policy reference for the eight role/manager helper functions.
+- Confirmed all inspected policies that call these helpers target `authenticated`, with no anon/public policy consumer. The frontend calls them through database policy evaluation rather than direct RPC.
+- Prepared `22_rpc_helper_anon_acl_guard.sql`: preserve explicit `authenticated` and `service_role` EXECUTE; revoke anon and PUBLIC from the eight helper functions only.
+- Preserved the public `submit_application(...)` endpoint and every existing operational RPC; no function body, signature, trigger, policy, table or row is changed.
+- Added a static CI contract and included the migration in the additive-only SQL gate.
+- **Not applied to production.** Production ACL changes remain pending explicit approval and post-change role tests. The remaining authenticated SECURITY DEFINER findings, cross-employee `team_calendar()` projection, `maintenance_reset(text[])` guard testing, mutable search-path findings and leaked-password protection setting remain separate work items.
