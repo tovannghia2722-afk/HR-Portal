@@ -42,6 +42,6 @@ Deno.test("rejects IP literals, reserved DNS suffixes and URL fragments",()=>{
   for(const endpoint of endpoints) {
     let rejected=false;
     try { validateHttpsEndpoint(endpoint); } catch { rejected=true; }
-    if(!rejected) throw new Error(\`Expected endpoint to be rejected: \${endpoint}\`);
+    if(!rejected) throw new Error("Expected endpoint to be rejected: "+endpoint);
   }
 });
