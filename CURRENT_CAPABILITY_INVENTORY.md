@@ -173,3 +173,13 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 
 - Updated all cross-module regression contracts to the shared build marker after the workflow validation change.
 - The workflow-specific checks also assert the 1–50 step bound, per-step length limit, duplicate-title guard and absence of the removed textarea dependency.
+
+
+### Phase 6 — validated workflow JSON import (2026-12-24.15)
+
+- HR can import a version-1 JSON export as a new editable in-session workflow draft.
+- Import checks UTF-8 byte size (64 KB), schema version, execution-disabled flag, optional export timestamp, allowed fields, trigger, owner, numeric SLA, step count and step length.
+- Import rejects duplicate draft titles and caps in-session drafts at 100 to avoid ambiguous selection and unbounded memory growth.
+- Every imported workflow gets a fresh local ID; the source ID is never reused.
+- Rejected imports do not mutate drafts. Accepted imports remain session-only and are not scheduled or executed.
+- CI runs handler-level tests covering valid import, malformed schema, activation flag, duplicate names, byte limits, field bounds and no mutation on rejection.
