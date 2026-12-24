@@ -237,7 +237,7 @@ BEGIN
     SELECT schemaname, tablename, policyname, qual, with_check
     FROM pg_policies
     WHERE pg_catalog.concat_ws(' ', qual, with_check) ~*
-      '(hr_is_manager_of_v2|hr_is_manager_of|hr_is_staff|hr_portal_is_hr|hrx_is_hr|hrx_is_mgr|hrx_role|hx_is_hr|is_hr|is_mgr)\\('
+      '(hr_is_manager_of_v2|hr_is_manager_of|hr_is_staff|hr_portal_is_hr|hrx_is_hr|hrx_is_mgr|hrx_role|hx_is_hr|is_hr|is_mgr)\('
   LOOP
     rewritten_using := policy_row.qual;
     rewritten_check := policy_row.with_check;
@@ -255,17 +255,17 @@ BEGIN
       'is_mgr'
     ]
     LOOP
-      pattern := '(^|[^[:alnum:]_.])(public\\.)?' || helper_name || '\\(';
+      pattern := '(^|[^[:alnum:]_.])(public\.)?' || helper_name || '\(';
 
       IF rewritten_using IS NOT NULL THEN
         rewritten_using := pg_catalog.regexp_replace(
-          rewritten_using, pattern, E'\\1private.' || helper_name || '(', 'g'
+          rewritten_using, pattern, E'\1private.' || helper_name || '(', 'g'
         );
       END IF;
 
       IF rewritten_check IS NOT NULL THEN
         rewritten_check := pg_catalog.regexp_replace(
-          rewritten_check, pattern, E'\\1private.' || helper_name || '(', 'g'
+          rewritten_check, pattern, E'\1private.' || helper_name || '(', 'g'
         );
       END IF;
     END LOOP;
@@ -376,7 +376,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE pg_catalog.concat_ws(' ', qual, with_check) ~*
-      '(^|[^[:alnum:]_.])(public\\.)?(hr_is_manager_of_v2|hr_is_manager_of|hr_portal_is_hr|hrx_is_hr|hrx_is_mgr|hrx_role|hx_is_hr|is_hr|is_mgr)\\('
+      '(^|[^[:alnum:]_.])(public\.)?(hr_is_manager_of_v2|hr_is_manager_of|hr_portal_is_hr|hrx_is_hr|hrx_is_mgr|hrx_role|hx_is_hr|is_hr|is_mgr)\('
   ) THEN
     RAISE EXCEPTION 'At least one RLS policy still references a public helper wrapper';
   END IF;
