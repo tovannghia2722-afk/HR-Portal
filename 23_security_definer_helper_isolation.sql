@@ -259,13 +259,13 @@ BEGIN
 
       IF rewritten_using IS NOT NULL THEN
         rewritten_using := pg_catalog.regexp_replace(
-          rewritten_using, pattern, E'\1private.' || helper_name || '(', 'g'
+          rewritten_using, pattern, '\1private.' || helper_name || '(', 'g'
         );
       END IF;
 
       IF rewritten_check IS NOT NULL THEN
         rewritten_check := pg_catalog.regexp_replace(
-          rewritten_check, pattern, E'\1private.' || helper_name || '(', 'g'
+          rewritten_check, pattern, '\1private.' || helper_name || '(', 'g'
         );
       END IF;
     END LOOP;
