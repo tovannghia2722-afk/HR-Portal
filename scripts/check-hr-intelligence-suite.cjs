@@ -56,7 +56,6 @@ assert.match(js,/missingDept/);
 
 const bridgeTargets=['analytics','approvals','emp','integrationHub','onboarding','offboarding','ctFlow','dossierQuality','health','hrAudit','hxTicket','hxIncident','empDocs','docScan','archive','docReg','law','insurance','docPol','recPlan','departments','org','ldComp','training','performance','grades','salaryComponents','pay','empMaster'];
 const taskCenterTargets=['tasklist','approvals','leave','ctFlow','dossierQuality'];
-for(const key of taskCenterTargets) assert.ok(menu[1].includes('["'+key+'"'),'Task Center route must exist in menu: '+key);
 assert.match(js,/loadTaskCenterMetrics/);
 assert.match(js,/summarizeTaskCenter/);
 assert.match(js,/select\('id',\{count:'exact',head:true\}\)/);
@@ -71,6 +70,7 @@ assert.match(js,/Bản đồ bàn giao đa phân hệ/);
 
 const menu=html.match(/const GR=\[([\s\S]*?)\n\];/);
 assert.ok(menu,'Management menu registry must exist');
+for(const key of taskCenterTargets) assert.ok(menu[1].includes('["'+key+'"'),'Task Center route must exist in menu: '+key);
 for(const key of handoffTargets) assert.ok(menu[1].includes('["'+key+'"'),'Workflow handoff route must exist in menu: '+key);
 for(const key of bridgeTargets) assert.ok(menu[1].includes('["'+key+'"'),'Bridge target must exist in menu: '+key);
 
