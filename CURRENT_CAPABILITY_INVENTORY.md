@@ -160,3 +160,11 @@ The read-only profile metadata check now also aggregates missing and duplicate e
 
 Workflow templates can now be turned into editable in-session drafts with a title, trigger type, owner role, SLA and ordered processing steps. Drafts can be reviewed and exported as JSON. They are deliberately not persisted or executed: no scheduler, email, approval mutation or HR-record write is enabled. Production automation will require a separately approved server-side execution design, permission review, idempotency/retry model and audit trail.
 \n\n### Phase 4 — workflow designer usability controls (2026-12-24.10)\n\n- Workflow drafts now support adding, removing and reordering steps, with a 50-step cap and 160-character per-step limit.\n- Drafts can be duplicated and deleted with a confirmation prompt.\n- Existing title, trigger, owner, SLA validation and JSON export remain available.\n- Drafts remain in memory only; no browser persistence, database writes, notifications, approvals or scheduled execution were added.\n- Regression contract covers the new controls and synchronized build marker.\n
+
+### Phase 5 — validated workflow JSON import (2026-12-24.12)
+
+- HR can paste a previously exported version-1 workflow JSON and import it as a new editable draft.
+- Import validates JSON syntax, schema version, execution-disabled flag, title, trigger, owner role, SLA, and step count/length before accepting it.
+- Input is capped at 64 KB; imported drafts receive a fresh local ID to avoid collisions.
+- Import does not execute workflows, send notifications, create approvals, persist drafts or write to Supabase.
+- Existing export, editing, validation, duplicate/delete and step management remain available.
