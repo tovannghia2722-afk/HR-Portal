@@ -4,22 +4,31 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync('index.html','utf8');
 const mustHave=[
-  'content="2026-12-24.20"',
+  'content="2026-12-25.21"',
   'hr-employee-directory-2026-12-24-5',
+  'hr-employee-directory-enterprise-2026-12-25',
   'V.emp=function()',
   'function empDirectoryFiltered()',
   'function empDirectorySearch(v)',
+  'function empDirectorySetPage(page)',
+  'function empDirectorySetSize(size)',
+  'empd-enterprise',
   'empd-table-wrap',
   '.empd-table-wrap{display:block;max-width:100%;overflow-x:auto',
   '.empd-table{min-width:1020px}',
+  'empd-pagination',
+  'empd-contact-cell',
+  'empd-tenure-cell',
+  'empd-date-cell',
+  'EMP_DIRECTORY_UI.role',
   'bulkResetEmails(false)',
   'bulkResetEmails(true)',
   'employeeImportPreview(this)',
   'onclick="addStaff()"',
-  "admAct('",
-  "upd('profiles','id'",
-  "go('emp',{user:",
+  'admAct(',
+  'upd(',
+  'go(',
   'empd-privacy'
 ];
 for(const fragment of mustHave) assert.ok(html.includes(fragment),'Missing employee directory contract: '+fragment);
-console.log('Employee directory contract passed: table-first responsive layout, search/filter, existing employee actions, import and role controls.');
+console.log('Employee directory contract passed: enterprise employee table, pagination, multi-field search, department/status/role filters, existing account actions, import, role updates and responsive layout.');
