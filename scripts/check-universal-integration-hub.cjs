@@ -11,7 +11,7 @@ assert.ok(scriptMatch, 'Universal Integration Hub script must exist');
 const source = scriptMatch[1];
 new vm.Script(source, { filename: 'hx-integration-hub.js' });
 
-assert.match(html, /hr-build" content="2026-12-24\.13"/, 'Build version must be updated');
+assert.match(html, /hr-build" content="2026-12-24\.14"/, 'Build version must be updated');
 assert.match(html, /hr-unified-navigation-2026-12-24-2/, 'Unified responsive navigation styles must exist');
 assert.match(html, /class="mobile-nav-trigger"/, 'Mobile navigation trigger must exist');
 assert.match(html, /class="mobile-dock"/, 'Mobile quick-navigation dock must exist');
@@ -26,6 +26,11 @@ assert.match(html, /\["integrationHub","Trung tâm kết nối hệ thống","Un
 assert.match(source, /addView\('integrationHub'/, 'Integration Hub must register its route');
 assert.match(source, /u\.protocol!=='https:'/,
   'Connector endpoints must require HTTPS');
+
+assert.ok(source.includes("if(u.hash)"), 'Endpoint URL fragments must be rejected');
+assert.ok(source.includes("host.includes(':')") && source.includes("host.includes('.')"), 'IP literals and single-label hosts must be rejected');
+assert.ok(source.includes("reserved.some(s=>host.endsWith(s))"), 'Local and reserved DNS suffixes must be rejected');
+assert.ok(source.includes("host.split('.').some(label=>"), 'DNS label syntax and length must be validated');
 assert.match(source, /method:'GET'/, 'Browser endpoint probe must be GET-only');
 assert.match(source, /credentials:'omit'/, 'Browser endpoint probe must omit cookies');
 assert.match(source, /setTimeout\(\(\)=>ctl\.abort\(\),10000\)/,
