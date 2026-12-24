@@ -172,18 +172,22 @@ async function taskRowsOnly(table,columns,filter,orderKey,limit){
 async function loadTaskCenterDetails(today){
  const day=String(today||((typeof td==='string'&&td)||new Date().toISOString().slice(0,10))).slice(0,10),d30=taskShiftDate(day,30);
  const specs=[
-  ['approvals','appr_flows','id,kind,requester,status,created_at,step_idx',q=>q.eq('status','pending'),'created_at'],
-  ['leaves','leaves','id,user_id,from_date,to_date,status,created_at',q=>q.eq('status','Cho'),'created_at'],
-  ['contractsExpired','contracts','id,user_id,type,end_date,status',q=>q.lt('end_date',day),'end_date'],
-  ['contractsDue','contracts','id,user_id,type,end_date,status',q=>q.gte('end_date',day).lte('end_date',d30),'end_date'],
-  ['documents','employee_documents','id,user_id,due_date,status',q=>q.neq('status','verified'),'due_date'],
-  ['employeeTasks','tasks','id,user_id,kind,created_at',q=>q.or('done.eq.false,done.is.null'),'created_at']
+  ['approvals','appr_flows','kind,requester,created_at',q=>q.eq('status','pending'),'created_at'],
+  ['leaves','leaves','user_id,from_date,to_date,created_at',q=>q.eq('status','Cho'),'created_at'],
+  ['contractsExpired','contracts','user_id,type,end_date,status',q=>q.lt('end_date',day),'end_date'],
+  ['contractsDue','contracts','user_id,type,end_date,status',q=>q.gte('end_date',day).lte('end_date',d30),'end_date'],
+  ['documents','employee_documents','user_id,due_date,status',q=>q.neq('status','verified'),'due_date'],
+  ['employeeTasks','tasks','user_id,kind,created_at',q=>q.or('done.eq.false,done.is.null'),'created_at']
  ];
  const results=await Promise.all(specs.map(async s=>[s[0],await taskRowsOnly(s[1],s[2],s[3],s[4],50)]));
- const data=Object.fromEntries(results),ok=Object.values(data).some(x=>x.ok);
- return {asOf:day,approvals:data.approvals.ok?data.approvals.rows:[],leaves:data.leaves.ok?data.leaves.rows:[],
-  contractsExpired:data.contractsExpired.ok?data.contractsExpired.rows:[],contractsDue:data.contractsDue.ok?data.contractsDue.rows:[],
-  documents:data.documents.ok?data.documents.rows:[],employeeTasks:data.employeeTasks.ok?data.employeeTasks.rows:[],
+ const data=Object.fromEntries(results),ok=Object.values(data).some(x=>x.ok),safe=(key,map)=>data[key].ok?data[key].rows.map(map):[];
+ return {asOf:day,
+  approvals:safe('approvals',x=>({kind:['leave','contract','payroll','other'].includes(x.kind)?x.kind:'other',owner:x.owner,created_at:x.created_at})),
+  leaves:safe('leaves',x=>({owner:x.owner,from_date:x.from_date,to_date:x.to_date,created_at:x.created_at})),
+  contractsExpired:safe('contractsExpired',x=>({owner:taskCenterOwner(x.user_id),type:x.type,end_date:x.end_date,status:x.status})),
+  contractsDue:safe('contractsDue',x=>({owner:taskCenterOwner(x.user_id),type:x.type,end_date:x.end_date,status:x.status})),
+  documents:safe('documents',x=>({owner:taskCenterOwner(x.user_id),due_date:x.due_date,status:x.status})),
+  employeeTasks:safe('employeeTasks',x=>({owner:taskCenterOwner(x.user_id),kind:x.kind,created_at:x.created_at})),
   available:Object.keys(data).filter(k=>data[k].ok),unavailable:Object.keys(data).filter(k=>!data[k].ok),ok};
 }
 function taskDetailDate(date){
@@ -332,11 +336,11 @@ function taskCenter(){
  '<div class="hr-intel-kpi"><span>Yêu cầu chờ xử lý</span><b>'+k.waiting+'</b><small>Phê duyệt và nghỉ phép</small></div></div>'+
  panel('Điều phối và SLA tham khảo','<p>SLA là mục tiêu vận hành tạm tính do HR điều chỉnh trong phiên; không thay thế thời hạn pháp luật, quy chế hoặc SLA đã được phê duyệt.</p><div class="hr-intel-form"><label>SLA mục tiêu phê duyệt (ngày)<input type="number" min="1" max="30" value="'+tc.slaApprovals+'" onchange="hx.aiTaskSla(this.value)"></label><label>Ngày dữ liệu tổng hợp<input type="text" readonly value="'+esc(tc.metrics.asOf||'')+'"></label><label>Cập nhật gần nhất<input type="text" readonly value="'+esc(updated)+'"></label></div><div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="hx.aiTaskRefresh()">Làm mới số liệu</button><button class="hr-intel-btn" onclick="go(&quot;tasklist&quot;)">Mở bảng công việc</button><button class="hr-intel-btn" onclick="go(&quot;approvals&quot;)">Mở phê duyệt</button></div>')+
  panel('Gợi ý ưu tiên tiếp theo',suggestions||row('Chưa có gợi ý','Các nguồn hiện không phát hiện việc cần xử lý.','Tốt'))+
- panel('Hộp việc tập trung','<p>Lọc theo tín hiệu để mở phân hệ nguồn. Các nhóm có thể giao nhau. Không hiển thị tên, mã hồ sơ, ghi chú, UUID, lương hoặc nội dung đề nghị.</p><div class="hr-intel-actions">'+filters.map(f=>'<button class="hr-intel-btn '+(selected===f[0]?'primary':'')+'" onclick="hx.aiTaskFilter(&quot;'+f[0]+'&quot;)">'+f[1]+'</button>').join('')+'</div><div class="hr-intel-grid" style="grid-template-columns:repeat(auto-fit,minmax(245px,1fr));margin-top:12px">'+(cards.map(taskQueueCard).join('')||'<div class="hr-intel-note">Không có nhóm việc phù hợp bộ lọc hiện tại.</div>')+'</div>')+
+ panel('Hộp việc tập trung','<p>Lọc theo tín hiệu để mở phân hệ nguồn. Các nhóm có thể giao nhau. Không hiển thị mã hồ sơ, UUID, ghi chú, lương hoặc nội dung đề nghị; tên người phụ trách chỉ hiện theo hồ sơ HR đã được phân quyền.</p><div class="hr-intel-actions">'+filters.map(f=>'<button class="hr-intel-btn '+(selected===f[0]?'primary':'')+'" onclick="hx.aiTaskFilter(&quot;'+f[0]+'&quot;)">'+f[1]+'</button>').join('')+'</div><div class="hr-intel-grid" style="grid-template-columns:repeat(auto-fit,minmax(245px,1fr));margin-top:12px">'+(cards.map(taskQueueCard).join('')||'<div class="hr-intel-note">Không có nhóm việc phù hợp bộ lọc hiện tại.</div>')+'</div>')+
  taskCenterItemPanel(tc)+
  taskCenterDetailsPanel(tc)+
  (unavailable?'<div class="hr-intel-note">'+unavailable+' truy vấn nguồn chưa truy cập được. Dấu “—” nghĩa là chưa có số liệu, không phải bằng 0.</div>':'')+
- '<div class="hr-intel-note">Bảng này chỉ thực hiện truy vấn số đếm tổng hợp (count-only). Mọi thay đổi phân công, phê duyệt, hợp đồng, nghỉ phép và hồ sơ phải thực hiện trong phân hệ gốc theo quyền hiện có.</div>';
+ '<div class="hr-intel-note">Số liệu tổng hợp dùng truy vấn count-only; danh sách chi tiết chỉ nạp theo yêu cầu, tối giản trường và tuân theo RLS. Mọi thay đổi phân công, phê duyệt, hợp đồng, nghỉ phép và hồ sơ phải thực hiện trong phân hệ gốc theo quyền hiện có.</div>';
 }
 
 const bridges={
