@@ -54,6 +54,8 @@ jobs:
         run: node scripts/check-legacy-routes.cjs
       - name: Check Security Definer audit contract
         run: node scripts/check-security-audit.cjs
+      - name: Check RPC helper anonymous ACL guard
+        run: node scripts/check-rpc-anon-acl.cjs
       - name: Check dossier quality read-only contract
         run: node scripts/check-dossier-quality.cjs
       - name: Check company profile backward compatibility
