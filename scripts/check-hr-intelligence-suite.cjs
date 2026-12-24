@@ -58,7 +58,7 @@ const bridgeTargets=['analytics','approvals','emp','integrationHub','onboarding'
 const taskCenterTargets=['tasklist','approvals','leave','ctFlow','dossierQuality'];
 assert.match(js,/loadTaskCenterMetrics/);
 assert.match(js,/loadTaskCenterWorkItems/);
-assert.match(js,/\.select\('id,title,project,assignee,status,priority,start_date,end_date,progress'\)/);
+assert.match(js,/const columns='id,title,project,assignee,status,priority,start_date,end_date,progress'/);
 assert.match(js,/\.limit\(maxRows\)/);
 assert.match(js,/function filterTaskCenterItems/);
 assert.match(js,/taskCenterItemPanel/);
