@@ -275,3 +275,11 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - Converted `public.hr_is_staff()` to SECURITY INVOKER after verifying its trigger dependency and self-profile RLS/SELECT privilege.
 - Three SECURITY DEFINER parent functions retain their owner context; the existing invoker trigger still has authenticated EXECUTE.
 - Kept anon/PUBLIC denied and pinned the function search_path.
+
+## Phase 16 — Enterprise Employee Directory UI (2026-12-25)
+
+- Reworked the HR employee directory into a compact enterprise workforce table with a clearer hierarchy, blue-white visual language, summary metrics, contact and department cells, role/status tags, start date, tenure and salary columns.
+- Added working client-side pagination (10/20/50 rows), multi-field search across name/code/email/phone/department/position, department/status/role filters and sort by name/code/department/recent start date.
+- Preserved existing employee profile navigation, role update RPC path, account actions and their confirmation flow, password-reset bulk request actions, employee creation and Excel/CSV import preview.
+- Kept salary visibility and all record operations under the same existing authentication and authorization paths. No schema, RLS, employee records or payroll data were changed.
+- Added static CI coverage for the new UI contract and retained responsive horizontal table scrolling on narrow screens.
