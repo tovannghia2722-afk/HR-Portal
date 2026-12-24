@@ -18,3 +18,8 @@ Requests are JSON-only and limited to 16 KB. CORS allows the HR Portal GitHub Pa
 
 ## Current limits
 No provider calls, credential storage, connector persistence, database writes, background sync, queues, retries, idempotency or reconciliation are enabled. SFTP/database details must be configured later in a server-side secret store after owner approval.
+
+
+## Endpoint validation policy
+
+For HTTP-based connector metadata, the Gateway accepts HTTPS URLs only. Userinfo, fragments, secret-like query parameter names, IP-literal IPv4/IPv6 hosts, single-label hosts, and local/reserved DNS suffixes are rejected. Hostname labels and total length are validated. These checks do not resolve DNS or prove that a hostname points to a public address; any future server-side adapter must independently apply DNS/egress allowlists and SSRF defenses.
