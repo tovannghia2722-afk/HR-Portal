@@ -30,8 +30,8 @@ const tables={
 };
 const calls=[],failedTables=new Set();
 class Query{
- constructor(table){this.table=table;this.filters=[];this.columns='';this.options=null;this.maxRows=null;this.orderBy=null}
- select(columns,options){this.columns=columns;this.options=options||null;calls.push({table:this.table,columns,options:options||null,limit:null});if(options){assert.equal(columns,'id');assert.equal(options.head,true);assert.equal(options.count,'exact')}return this}
+ constructor(table){this.table=table;this.filters=[];this.columns='';this.options=null;this.maxRows=null;this.orderBy=[];this.rangeStart=0;this.rangeEnd=null}
+ select(columns,options){this.columns=columns;this.options=options||null;calls.push({table:this.table,columns,options:options||null,limit:null,range:null});if(options){assert.equal(columns,'id');assert.equal(options.head,true);assert.equal(options.count,'exact')}return this}
  eq(k,v){this.filters.push(r=>r[k]===v);return this}
  neq(k,v){this.filters.push(r=>r[k]!==null&&r[k]!==undefined&&r[k]!==v);return this}
  in(k,values){this.filters.push(r=>values.includes(r[k]));return this}
@@ -41,14 +41,16 @@ class Query{
  is(k,v){this.filters.push(r=>r[k]===v);return this}
  not(k,op,v){this.filters.push(r=>op==='is'&&v===null?r[k]!==null&&r[k]!==undefined:r[k]!==v);return this}
  or(expr){this.filters.push(r=>expr==='done.eq.false,done.is.null'?(r.done===false||r.done===null):false);return this}
- order(k,opts){this.orderBy={key:k,ascending:opts&&opts.ascending!==false,nullsFirst:!!(opts&&opts.nullsFirst)};return this}
+ order(k,opts){this.orderBy.push({key:k,ascending:opts&&opts.ascending!==false,nullsFirst:!!(opts&&opts.nullsFirst)});return this}
+ range(start,end){this.rangeStart=start;this.rangeEnd=end;const last=calls[calls.length-1];if(last&&last.table===this.table)last.range=[start,end];return this}
  limit(n){this.maxRows=n;const last=calls[calls.length-1];if(last&&last.table===this.table)last.limit=n;return this}
  then(resolve,reject){
   if(failedTables.has(this.table))return Promise.resolve({count:null,data:null,error:{message:'simulated RLS/table access failure'}}).then(resolve,reject);
   let rows=(tables[this.table]||[]).filter(r=>this.filters.every(f=>f(r)));
   if(this.options&&this.options.head)return Promise.resolve({count:rows.length,data:null,error:null}).then(resolve,reject);
-  if(this.orderBy){const {key,ascending,nullsFirst}=this.orderBy;rows=rows.slice().sort((a,b)=>{const av=a[key],bv=b[key];if(av==null&&bv==null)return 0;if(av==null)return nullsFirst?-1:1;if(bv==null)return nullsFirst?1:-1;return (String(av)<String(bv)?-1:String(av)>String(bv)?1:0)*(ascending?1:-1)})}
+  if(this.orderBy.length){rows=rows.slice().sort((a,b)=>{for(const rule of this.orderBy){const {key,ascending,nullsFirst}=rule,av=a[key],bv=b[key];if(av==null&&bv==null)continue;if(av==null)return nullsFirst?-1:1;if(bv==null)return nullsFirst?1:-1;const cmp=String(av)<String(bv)?-1:String(av)>String(bv)?1:0;if(cmp)return cmp*(ascending?1:-1)}return 0})}
   if(this.maxRows!==null)rows=rows.slice(0,this.maxRows);
+  if(this.rangeEnd!==null)rows=rows.slice(this.rangeStart,this.rangeEnd+1);
   const fields=this.columns.split(',').map(x=>x.trim()).filter(Boolean);
   const data=rows.map(row=>Object.fromEntries(fields.map(k=>[k,row[k]])));
   return Promise.resolve({count:null,data,error:null}).then(resolve,reject);
@@ -91,7 +93,9 @@ assert.equal(typeof api.summarizeTaskCenter,'function');
  const detailCall=calls[calls.length-1];
  assert.equal(detailCall.table,'work_items');
  assert.equal(detailCall.columns,'id,title,project,assignee,status,priority,start_date,end_date,progress');
- assert.equal(detailCall.limit,100);
+ assert.deepEqual(detailCall.range,[0,100]);
+ assert.equal(list.hasMore,false);
+ assert.equal(list.nextOffset,4);
  assert.ok(!/note|tags|created_by|email|phone|salary/i.test(detailCall.columns));
  assert.equal(api.filterTaskCenterItems(list.items,'mine','private-user-1','2026-12-24').length,1);
  assert.equal(api.filterTaskCenterItems(list.items,'unassigned',null,'2026-12-24').length,2);
@@ -99,6 +103,8 @@ assert.equal(typeof api.summarizeTaskCenter,'function');
  assert.equal(api.filterTaskCenterItems(list.items,'dueSoon',null,'2026-12-24').length,2);
  assert.equal(api.filterTaskCenterItems(list.items,'urgent',null,'2026-12-24').length,2);
  assert.equal(api.filterTaskCenterItems(list.items,'all',null,'2026-12-24').length,4);
+ assert.equal(api.filterTaskCenterItems(list.items,'all',null,'2026-12-24','bao cao').length,1);
+ assert.equal(api.filterTaskCenterItems(list.items,'all',null,'2026-12-24','c&b').length,1);
 
  failedTables.add('employee_documents');
  const restricted=await api.loadTaskCenterMetrics(2,'2026-12-24');
@@ -134,11 +140,32 @@ assert.equal(typeof api.summarizeTaskCenter,'function');
   employee_documents:'user_id,due_date,status',
   tasks:'user_id,kind,created_at'
  };
- assert.ok(detailCalls.every(c=>c.columns===allowed[c.table]&&c.limit===50));
+ assert.ok(detailCalls.every(c=>c.columns===allowed[c.table]&&JSON.stringify(c.range)==='[0,50]'));
+ assert.ok(!Object.values(details.hasMore).some(Boolean));
  assert.ok(detailCalls.every(c=>!/reason|reject_reason|attachment_url|document_name|storage_path|note|title|amount|steps|data|salary|phone/i.test(c.columns)));
  failedTables.add('leaves');
  const partial=await api.loadTaskCenterDetails('2026-12-24');
  assert.ok(partial.unavailable.includes('leaves'));
  assert.equal(partial.leaves.length,0);
- console.log('HR Smart Task Center tests passed: aggregate counts, scoped work-item list, RLS-scoped detail queues, minimal projections, 50-row caps, filters, privacy and unavailable-source handling.');
+
+ const savedWorkItems=tables.work_items;
+ tables.work_items=Array.from({length:205},(_,i)=>({id:1000+i,title:'Task '+i,project:'Ops',assignee:null,status:'todo',priority:'normal',end_date:'2026-12-30',start_date:'2026-12-24',progress:0}));
+ const page1=await api.loadTaskCenterWorkItems('2026-12-24',100,0);
+ const page2=await api.loadTaskCenterWorkItems('2026-12-24',100,100);
+ const page3=await api.loadTaskCenterWorkItems('2026-12-24',100,200);
+ assert.equal(page1.items.length,100);assert.equal(page1.hasMore,true);assert.equal(page1.nextOffset,100);
+ assert.equal(page2.items.length,100);assert.equal(page2.hasMore,true);assert.equal(page2.nextOffset,200);
+ assert.equal(page3.items.length,5);assert.equal(page3.hasMore,false);assert.equal(page3.nextOffset,205);
+ assert.equal(new Set(page1.items.concat(page2.items,page3.items).map(x=>x.id)).size,205);
+ tables.work_items=savedWorkItems;
+ const savedApprovals=tables.appr_flows;
+ tables.appr_flows=savedApprovals.concat(Array.from({length:55},(_,i)=>({id:100+i,kind:'other',requester:'private-user-1',status:'pending',created_at:'2026-12-24T12:00:00.000Z',title:'PRIVATE PAGED TITLE',amount:12345,data:{secret:true}})));
+ const firstApprovalPage=await api.loadTaskCenterDetails('2026-12-24');
+ assert.equal(firstApprovalPage.approvals.length,50);assert.equal(firstApprovalPage.hasMore.approvals,true);assert.equal(firstApprovalPage.nextOffsets.approvals,50);
+ const secondApprovalPage=await api.loadTaskCenterDetails('2026-12-24',firstApprovalPage.nextOffsets,['approvals']);
+ assert.equal(secondApprovalPage.approvals.length,7);assert.equal(secondApprovalPage.hasMore.approvals,false);assert.equal(secondApprovalPage.nextOffsets.approvals,57);
+ assert.ok(!JSON.stringify(secondApprovalPage).includes('PRIVATE'));
+ tables.appr_flows=savedApprovals;
+
+ console.log('HR Smart Task Center tests passed: aggregate counts, searchable and paginated task lists, paginated RLS-scoped detail queues, minimal projections, filters, privacy and unavailable-source handling.');
 })().catch(e=>{console.error(e);process.exitCode=1});
