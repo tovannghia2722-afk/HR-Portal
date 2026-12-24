@@ -228,3 +228,13 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - Source failures are surfaced separately and are not rendered as a confirmed empty queue.
 - The existing `work_items_read` policy remains a separate known database security issue: it has permissive SELECT `qual=true` for authenticated users. It was not altered by these phases; a least-privilege RLS change needs a complete impact assessment of the shared task board and route consumers.
 - No production SQL, DDL, data, RLS, ACL, Storage or employee-record mutations were performed.
+
+
+### Phase 11 — HR Smart Task Center: searchable, paginated queues (2026-12-24.20)
+
+- Replaced fixed first-page task/detail reads with bounded offset pagination using PostgREST range queries and deterministic secondary ID ordering.
+- The shared work-items inbox now loads up to 100 rows per page and can continue until the server reports no further rows; filters remain available while more rows are appended.
+- Added Vietnamese accent-insensitive quick search across task title, project/group, status and priority. Search is applied only to rows already loaded under the current signed-in session.
+- Each of the six RLS-scoped detail groups now loads 50 rows per page and exposes a single load-more action for groups with additional rows. A later-page failure remains visible without discarding rows already loaded from other sources.
+- Pagination state is session-only. Queries continue through the signed-in Supabase client under existing RLS; no service-role access or new personal-data fields were introduced.
+- No production SQL, DDL, RLS, ACL, Storage, notification, employee-record or workflow execution changes were performed.
