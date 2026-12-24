@@ -193,3 +193,15 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - CI verifies every handoff target exists in the management menu/route registry.
 - This phase provides guided navigation only. It does not claim live cross-module data synchronization, create approvals, write HR records, schedule workflows or invoke third-party providers.
 - No SQL, production data, RLS, ACL or employee-record access was changed.
+
+
+### Phase 8 — HR Smart Task Center (2026-12-24.17)
+
+- Added a new "Việc cần làm / Task Center" tab inside HR Intelligence Suite.
+- The central inbox uses aggregate-only Supabase count queries with \`select('id', {count:'exact', head:true})\` for current work items, approvals, leave requests, contract expiry, employee-document gaps/due dates and employee checklists.
+- The Task Center does not retrieve employee names, UUIDs, salary, private notes, approval content or individual document records.
+- Added overdue, due-soon, urgent/high priority and unassigned-work indicators; summary counts, completion percentage, configurable in-session approval target, deterministic next-step suggestions, source navigation and queue filters.
+- The approval SLA is an explicitly provisional operational target, not a legal deadline or an approved corporate policy. Source due dates remain distinct.
+- Actions such as assignment, approval, contract updates, leave decisions and dossier corrections remain in original authorized modules. This phase does not write to Supabase or duplicate records.
+- Failed/inaccessible source counts are marked unavailable rather than silently shown as zero. Cross-source counts can overlap and are labelled accordingly.
+- No SQL, production schema, production data, RLS, ACL, Storage or employee-record exports were changed.
