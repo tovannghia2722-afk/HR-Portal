@@ -205,3 +205,15 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - Actions such as assignment, approval, contract updates, leave decisions and dossier corrections remain in original authorized modules. This phase does not write to Supabase or duplicate records.
 - Failed/inaccessible source counts are marked unavailable rather than silently shown as zero. Cross-source counts can overlap and are labelled accordingly.
 - No SQL, production schema, production data, RLS, ACL, Storage or employee-record exports were changed.
+
+
+### Phase 9 — HR Smart Task Center: per-work-item inbox (2026-12-24.18)
+
+- Expanded the existing HR-only Task Center from aggregate signals into a read-only, per-work-item list sourced from the existing `work_items` table.
+- The detail query selects only `id, title, project, assignee, status, priority, start_date, end_date, progress`, filters to the existing active statuses, orders by due date, and caps the result at 100 rows.
+- It deliberately does not select task notes, tags, creator IDs, salary, employee codes, or unrelated employee profile fields. Assignee IDs are used only in memory to resolve a display name from the profile list already loaded for HR; IDs are not rendered.
+- Added filters for all tasks, assigned to the current HR user, unassigned, overdue, due within three days, and urgent/high priority. The list shows owner, priority, deadline, status and progress, with a direct link to the existing task module for edits.
+- No task is created, assigned, approved, or updated from the Task Center. Existing authorization and audit behavior in the source module remains the write path.
+- Detail-list failures remain visibly unavailable rather than appearing as an empty queue. The 100-row cap is explicit; the source module remains the complete list.
+- Live, read-only RLS audit found an existing permissive `work_items_read` SELECT policy with `qual=true` for the `authenticated` role. The Task Center itself remains HR-gated in the frontend, but that UI gate does not narrow direct API access. This pre-existing policy was not changed because the shared work board's intended employee visibility and all dependent screens must be assessed before altering RLS.
+- No production SQL, schema, RLS, ACL, Storage, or HR-record writes were performed.
