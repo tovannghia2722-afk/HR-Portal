@@ -115,3 +115,21 @@ A fresh read-only production catalog/advisor review was performed after Task Cen
 - The eight mutable/unpinned search-path findings are a separate function-definition review. This ACL-only migration does not claim to resolve them. Leaked-password protection is also still disabled in Supabase Auth settings.
 
 **Deployment status:** the migration is committed for review/CI only and has not been applied to Supabase production. No production ACL, schema, policy, function-body, trigger or data changes were made during this follow-up.
+
+
+## SECURITY DEFINER helper isolation — 2026-12-24
+
+A further catalog, function-body, trigger, privilege and policy dependency audit was completed:
+
+- Pinned all eight Search Path Mutable findings to \`pg_catalog, public, pg_temp\`. The live schema ACL confirms anon, authenticated, service_role and PUBLIC cannot CREATE objects in \`public\`; \`pg_temp\` is explicitly last.
+- Added ten private SECURITY DEFINER role/manager helpers and a scoped calendar source in the non-exposed \`private\` schema. Rewrote 166 existing RLS policy expressions in place to use these helpers, preserving every policy object, role, command and surrounding predicate.
+- The old public helper function objects remain in place. Direct API execution was revoked where no client dependency remains. \`hr_is_staff()\` remains available to authenticated because the existing SECURITY INVOKER trigger \`hx_records_status_guard\` calls it during row writes; anon/PUBLIC access is denied.
+- \`hr_generate_code(...)\` is no longer directly callable by authenticated users. The only database-function caller is \`hr_assign_code(...)\`, whose SECURITY DEFINER owner continues to call the internal generator.
+- \`update_my_profile(...)\` is now SECURITY INVOKER. Existing self/HR RLS policy and table/column UPDATE privileges were verified before changing it.
+- Replaced the all-team \`team_calendar()\` frontend source with \`team_calendar_scoped()\`, which returns all leave dates only to HR/admin; a manager receives department/reporting-line rows, and an employee receives only their own rows. The public wrapper is SECURITY INVOKER and delegates to the private scoped function.
+- The legacy \`team_calendar()\` remains callable temporarily so the live app continues working until the scoped frontend deploy succeeds. Migration 24 revokes old client EXECUTE only after Pages deployment.
+- Revoked authenticated execution from unused \`private.is_admin()\` before granting private schema USAGE for RLS policy evaluation; the Task Center queue worker functions remain uncallable by API roles.
+- The remaining authenticated SECURITY DEFINER business RPCs were reviewed and kept only where their body checks HR/admin, requester, current approver or record ownership. The public recruitment intake RPC remains intentionally public pending a separate rate-limit/CAPTCHA design.
+- Supabase organization plan is Free. Supabase documents leaked-password protection as Pro Plan and above; no paid upgrade was made and no Auth setting was changed. This feature remains blocked by the current subscription tier.
+
+**Deployment note:** migration 23 is independent of the frontend deployment; migration 24 must be applied only after the scoped frontend Pages workflow succeeds.
