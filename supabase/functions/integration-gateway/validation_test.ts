@@ -28,3 +28,20 @@ Deno.test("keeps incomplete connector metadata non-destructive",()=>{
   const r=validateConnector({name:"Internal HIS",catalog_id:"his",protocol:"rest_api",auth_mode:"oauth2",direction:"bidirectional",schedule:"daily"});
   if(!r.ok||r.state!=="requires_server_adapter"||!r.warnings.some(x=>x.includes("Add an HTTPS endpoint"))) throw new Error("Expected a server-adapter state with a missing-endpoint warning.");
 });
+
+Deno.test("rejects IP literals, reserved DNS suffixes and URL fragments",()=>{
+  const endpoints=[
+    "https://203.0.113.10",
+    "https://[2001:db8::1]",
+    "https://api.vendor.test",
+    "https://api.vendor.example",
+    "https://api.vendor.invalid",
+    "https://api.vendor.onion",
+    "https://api.vendor.com/#fragment",
+  ];
+  for(const endpoint of endpoints) {
+    let rejected=false;
+    try { validateHttpsEndpoint(endpoint); } catch { rejected=true; }
+    if(!rejected) throw new Error(\`Expected endpoint to be rejected: \${endpoint}\`);
+  }
+});
