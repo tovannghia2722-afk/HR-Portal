@@ -97,3 +97,21 @@ The live catalog contains `public.submit_application(text,text,text,text,text,te
 - The current `index.html` repository source does not call this RPC. An external form or integration may use it; that consumer has not been identified.
 
 Do not revoke anon EXECUTE until the owner confirms whether the public recruitment form is active. Before keeping it public, validate that the key is cryptographically random, add rate limiting/CAPTCHA at the public edge, and test duplicate-email behavior. No key value or candidate row data was read.
+
+
+## RPC helper ACL follow-up — 2026-12-24
+
+A fresh read-only production catalog/advisor review was performed after Task Center Phase 12:
+
+- Supabase Security Advisor reports 9 SECURITY DEFINER routines callable by `anon`, 21 callable by `authenticated`, and 8 functions with mutable/unpinned `search_path`. These are separate lint groups and some functions overlap between the first two groups.
+- The nine anonymous-callable routines comprise eight role/manager helper functions and the public recruitment intake RPC `submit_application(...)`.
+- The eight helper routines are `hr_is_manager_of(uuid)`, `hr_is_staff()`, `hr_portal_is_hr()`, `hrx_is_hr()`, `hrx_is_mgr()`, `hrx_role()`, `hx_is_hr()` and `is_mgr()`. The live ACL snapshot showed EXECUTE granted to PUBLIC, anon, authenticated and service_role for each.
+- A live `pg_policies` scan confirmed that policies referencing these helpers target only the `authenticated` role; none of the inspected policies targets anon/public. The application does not directly call these helpers as frontend RPCs; it relies on them through RLS policies and nested helper calls.
+- Added `22_rpc_helper_anon_acl_guard.sql` as a narrowly scoped ACL migration. It explicitly preserves EXECUTE for authenticated and service_role, then revokes anon and PUBLIC for the eight helper functions. It does not change function bodies, signatures, RLS policies, triggers, tables or rows.
+- `submit_application(...)` is intentionally excluded: it is the only current anonymous recruitment intake endpoint identified in this group. The current repository frontend does not call it, and its external consumer is still unknown. Its lack of visible rate-limit/CAPTCHA protection remains a separate follow-up; do not revoke its anonymous access until the public recruitment integration is identified.
+- The live `maintenance_reset(text[])` RPC remains authenticated-callable but checks for the HR role server-side. Its current UI requires backup acknowledgement and the exact word RESET; the SQL function also has a fixed table allow-list. It is a high-impact operation and needs dedicated HR-role testing, but it was not changed by this ACL-only migration.
+- `team_calendar()` is used by the current frontend and remains authenticated-callable. It returns names, leave dates and statuses across employees; audience minimization/redaction needs a separate UI-contract review.
+- Employee-code RPCs and approval/status/signature RPCs are used by the frontend and retain their own authorization checks. They were deliberately left unchanged.
+- The eight mutable/unpinned search-path findings are a separate function-definition review. This ACL-only migration does not claim to resolve them. Leaked-password protection is also still disabled in Supabase Auth settings.
+
+**Deployment status:** the migration is committed for review/CI only and has not been applied to Supabase production. No production ACL, schema, policy, function-body, trigger or data changes were made during this follow-up.
