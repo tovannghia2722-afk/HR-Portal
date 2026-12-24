@@ -55,7 +55,8 @@ class Query{
  }
 }
 const window={};
-const context={window,document:{getElementById:()=>null},sb:{from:t=>new Query(t)},TextEncoder,Date,Math,Map,Set,Object,String,Number,Array,JSON,Promise,console};
+const P=[{id:'private-user-1',name:'HR Tester One'},{id:'private-user-2',name:'HR Tester Two'}];
+const context={window,document:{getElementById:()=>null},sb:{from:t=>new Query(t)},P,TextEncoder,Date,Math,Map,Set,Object,String,Number,Array,JSON,Promise,console};
 vm.runInNewContext(source,context,{filename:'hr-intelligence-suite.js'});
 const api=window.HRIntelligenceSuite;
 assert.equal(typeof api.loadTaskCenterMetrics,'function');
@@ -107,6 +108,8 @@ assert.equal(typeof api.summarizeTaskCenter,'function');
  const privateFailure=await api.loadTaskCenterWorkItems('2026-12-24');
  assert.equal(privateFailure.ok,false);
  assert.deepEqual(JSON.parse(JSON.stringify(privateFailure.items)),[]);
+ failedTables.delete('employee_documents');
+ failedTables.delete('work_items');
  const details=await api.loadTaskCenterDetails('2026-12-24');
  assert.equal(details.ok,true);
  assert.equal(details.unavailable.length,0);
@@ -118,6 +121,8 @@ assert.equal(typeof api.summarizeTaskCenter,'function');
  assert.equal(details.contractsDue.length,2);
  assert.equal(details.documents.length,3);
  assert.equal(details.employeeTasks.length,2);
+ assert.ok(details.approvals.some(x=>x.owner==='HR Tester One'));
+ assert.ok(details.leaves.some(x=>x.owner==='HR Tester Two'));
  assert.ok(!JSON.stringify(details).includes('PRIVATE'));
  assert.ok(!JSON.stringify(details).includes('999'));
  const detailCalls=calls.slice(-6);
