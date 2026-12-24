@@ -30,6 +30,8 @@ jobs:
         run: node scripts/check-route-link-integrity.cjs
       - name: Check HR Intelligence Suite safety and navigation contract
         run: node scripts/check-hr-intelligence-suite.cjs
+      - name: Test HR Smart Task Center aggregate-only queue
+        run: node scripts/test-hr-smart-task-center.cjs
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
