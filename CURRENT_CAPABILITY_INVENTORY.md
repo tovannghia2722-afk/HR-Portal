@@ -205,3 +205,20 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - Actions such as assignment, approval, contract updates, leave decisions and dossier corrections remain in original authorized modules. This phase does not write to Supabase or duplicate records.
 - Failed/inaccessible source counts are marked unavailable rather than silently shown as zero. Cross-source counts can overlap and are labelled accordingly.
 - No SQL, production schema, production data, RLS, ACL, Storage or employee-record exports were changed.
+
+
+
+### Phase 9 — HR Smart Task Center Phase 2: actionable work-item details (2026-12-24.18)
+
+- Added an HR-only, read-only detail query for existing `work_items`, selecting only `id,title,project,assignee,status,priority,end_date,progress`, filtering to active states and limiting the result to 100 rows.
+- The query is subject to existing Supabase RLS policies. If it is denied or unavailable, the detail panel clearly reports that the list cannot be read; aggregate metrics remain separate.
+- The detail list shows task title, project, assigned owner (resolved from the already-loaded profile list where available), status, due signal, priority and progress. It does not select or render private notes, salary, email, employee documents or approval content; owner UUIDs are never rendered.
+- The “Mở” action focuses the matching existing row in the original Task List module. Assignment, status, dates and progress are still changed only through that module's existing save path and RLS checks.
+- The other five task-source groups remain aggregate-only until their individual table contracts, role access and row-level policies are reviewed independently. No broad cross-module record export was introduced.
+- No SQL, production schema, data, RLS, ACL, Storage, notification or scheduler changes were made.
+
+### Remaining automation boundary
+
+- Persistent workflow execution and scheduled reminders are not switched on. They require a separately reviewed queue/outbox schema, role-specific RLS policies, server-side idempotency/retry behavior, a trusted scheduler/worker, notification provider credentials and approved organizational SLA rules.
+- Existing workflow drafts remain non-executing. This release does not send email/SMS/push notifications, create automatic assignments or silently approve HR actions.
+- A live detail query returning no rows is still governed by the existing RLS scope; it is not evidence that there are no records outside that scope.
