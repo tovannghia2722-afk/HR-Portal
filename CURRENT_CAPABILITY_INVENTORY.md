@@ -268,3 +268,10 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - Restricted direct HR code generation to the internal \`hr_assign_code()\` caller, and changed self-profile updates to SECURITY INVOKER under existing RLS/column grants.
 - Added a scoped team-calendar endpoint and updated the frontend to use it; legacy calendar RPC lockdown is sequenced after Pages deploy.
 - Auth leaked-password protection is Pro-plan-and-above; this Supabase organization is currently Free. No plan/billing changes were made.
+
+
+## Phase 15 — HR role helper converted to SECURITY INVOKER (2026-12-24)
+
+- Converted `public.hr_is_staff()` to SECURITY INVOKER after verifying its trigger dependency and self-profile RLS/SELECT privilege.
+- Three SECURITY DEFINER parent functions retain their owner context; the existing invoker trigger still has authenticated EXECUTE.
+- Kept anon/PUBLIC denied and pinned the function search_path.
