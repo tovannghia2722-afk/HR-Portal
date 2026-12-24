@@ -28,7 +28,8 @@ assert.match(source, /u\.protocol!=='https:'/,
   'Connector endpoints must require HTTPS');
 
 assert.ok(source.includes("if(u.hash)"), 'Endpoint URL fragments must be rejected');
-assert.ok(source.includes("host.includes(':')") && source.includes("host.includes('.')"), 'IP literals and single-label hosts must be rejected');
+assert.ok(source.includes("host.includes(':')") && source.includes("const isIpv4=ip4.length===4"), 'IPv4/IPv6 literals must be rejected');
+assert.ok(source.includes("!host.includes('.')"), 'Single-label hosts must be rejected');
 assert.ok(source.includes("reserved.some(s=>host.endsWith(s))"), 'Local and reserved DNS suffixes must be rejected');
 assert.ok(source.includes("host.split('.').some(label=>"), 'DNS label syntax and length must be validated');
 assert.match(source, /method:'GET'/, 'Browser endpoint probe must be GET-only');
