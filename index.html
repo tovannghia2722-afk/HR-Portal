@@ -5321,11 +5321,11 @@ V.emp=function(){
     </div>
     <div class="emp-cap"><span>${T2("Nhân viên","Employee")}</span><span>${T2("Liên hệ","Contact")}</span><span>${T2("Vị trí","Position")}</span><span>${T2("Vai trò","Role")}</span><span>${T2("Lương","Salary")}</span><span></span></div>
     <ul class="emp-list">${rows}</ul>
-    <p class="emp-empty" id="emp-none" hidden>${T2("Không tìm thấy nhân viên phù hợp.","No matching employees.
-V.emp=empDirectoryEnterpriseView;
-")}</p>
+    <p class="emp-empty" id="emp-none" hidden>${T2("Không tìm thấy nhân viên phù hợp.","No matching employees.")}</p>
   </div>`;
 };
+V.emp=empDirectoryEnterpriseView;
+
 window.empPanel=id=>["emp-add","emp-imp"].forEach(x=>{const el=document.getElementById(x);if(el)el.hidden=x===id?!el.hidden:true});
 window.empFilter=()=>{
   const q=norm((document.getElementById("emp-q")||{}).value).trim(),d=(document.getElementById("emp-d")||{}).value||"",r=(document.getElementById("emp-r")||{}).value||"";
