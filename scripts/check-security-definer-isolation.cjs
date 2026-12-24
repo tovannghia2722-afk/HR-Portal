@@ -46,4 +46,6 @@ for (const sql of [migration, calendarAcl]) {
   assert.doesNotMatch(sql, /CREATE\s+OR\s+REPLACE|\bDROP\s+(?:POLICY|TRIGGER|FUNCTION|TABLE)|\bDELETE\s+FROM\b|\bTRUNCATE\b/i,
     'Migrations must not replace/drop objects or mutate rows');
 }
+assert.match(fs.readFileSync('25_hr_is_staff_invoker_guard.sql','utf8'), /ALTER FUNCTION public\\.hr_is_staff\\(\\) SECURITY INVOKER/i);
+assert.match(fs.readFileSync('25_hr_is_staff_invoker_guard.sql','utf8'), /GRANT EXECUTE ON FUNCTION public\\.hr_is_staff\\(\\) TO authenticated, service_role/i);
 console.log('SECURITY DEFINER isolation contract passed.');
