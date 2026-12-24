@@ -32,6 +32,8 @@ jobs:
         run: node scripts/check-hr-intelligence-suite.cjs
       - name: Test HR Smart Task Center aggregate-only queue
         run: node scripts/test-hr-smart-task-center.cjs
+      - name: Check HR Task Center automation and RLS contract
+        run: node scripts/check-hr-task-automation.cjs
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
