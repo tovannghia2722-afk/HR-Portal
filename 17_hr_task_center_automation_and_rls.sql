@@ -77,13 +77,13 @@ begin
   select count(*)::bigint into v_contract_expired
   from public.contracts
   where end_date < v_today
-    and pg_catalog.lower(pg_catalog.coalesce(status, '')) not in
+    and pg_catalog.lower(coalesce(status, '')) not in
       ('cancelled', 'canceled', 'terminated', 'inactive', 'expired', 'closed', 'draft');
 
   select count(*)::bigint into v_contract_due_30d
   from public.contracts
   where end_date between v_today and (v_today + 30)
-    and pg_catalog.lower(pg_catalog.coalesce(status, '')) not in
+    and pg_catalog.lower(coalesce(status, '')) not in
       ('cancelled', 'canceled', 'terminated', 'inactive', 'expired', 'closed', 'draft');
 
   select count(*)::bigint into v_documents_attention
@@ -137,8 +137,8 @@ begin
     v_content,
     pg_catalog.now()
   from public.profiles p
-  where pg_catalog.lower(pg_catalog.coalesce(p.role, '')) = 'hr'
-    and pg_catalog.lower(pg_catalog.coalesce(p.status, 'active')) = 'active'
+  where pg_catalog.lower(coalesce(p.role, '')) = 'hr'
+    and pg_catalog.lower(coalesce(p.status, 'active')) = 'active'
     and p.archived_at is null
   on conflict (event_key) do nothing;
 
