@@ -1,11 +1,11 @@
 (function(){
 'use strict';
-const state={tab:'command',cases:[],workflowDrafts:[],activeWorkflowId:null,workflowPreview:null,planning:{headcount:100,cost:12000000,growth:5}};
+const state={tab:'command',cases:[],workflowDrafts:[],activeWorkflowId:null,workflowPreview:null,planning:{headcount:100,cost:12000000,growth:5},taskCenter:{loading:false,loaded:false,metrics:null,filter:'all',slaApprovals:2,updatedAt:null}};
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=x=>Array.isArray(x)?x:[];
 const countProfiles=()=>{try{return typeof P!=='undefined'&&Array.isArray(P)?P.length:null}catch(_){return null}};
 const pending=()=>{try{return typeof L!=='undefined'&&Array.isArray(L)?L.filter(x=>x&&x.status==='Cho').length:null}catch(_){return null}};
-const tabs=[['command','Điều hành','Command','ti-dashboard'],['workflow','Tự động hóa','Automation','ti-route'],['quality','Chất lượng dữ liệu','Data quality','ti-shield-check'],['cases','Vụ việc HR','HR cases','ti-inbox'],['documents','Tài liệu','Documents','ti-file-search'],['compliance','Tuân thủ','Compliance','ti-scale'],['planning','Hoạch định','Workforce','ti-chart-bar'],['skills','Năng lực','Skills','ti-brain'],['compensation','Lương & phúc lợi','Compensation','ti-wallet'],['organization','Tổ chức','Organization','ti-sitemap'],['integrations','Kết nối','Integrations','ti-plug-connected'],['roadmap','Lộ trình','Roadmap','ti-map-2']];
+const tabs=[['taskcenter','Việc cần làm','Task Center','ti-clipboard-check'],['command','Điều hành','Command','ti-dashboard'],['workflow','Tự động hóa','Automation','ti-route'],['quality','Chất lượng dữ liệu','Data quality','ti-shield-check'],['cases','Vụ việc HR','HR cases','ti-inbox'],['documents','Tài liệu','Documents','ti-file-search'],['compliance','Tuân thủ','Compliance','ti-scale'],['planning','Hoạch định','Workforce','ti-chart-bar'],['skills','Năng lực','Skills','ti-brain'],['compensation','Lương & phúc lợi','Compensation','ti-wallet'],['organization','Tổ chức','Organization','ti-sitemap'],['integrations','Kết nối','Integrations','ti-plug-connected'],['roadmap','Lộ trình','Roadmap','ti-map-2']];
 const flows=[['contract','Nhắc hợp đồng sắp hết hạn','Rà soát hạn hợp đồng; HR xác nhận trước khi gửi thông báo.','Hàng ngày'],['onboard','Tiếp nhận nhân viên mới','Checklist hồ sơ, tài khoản, thiết bị và hội nhập.','Khi có nhân viên mới'],['offboard','Quy trình nghỉ việc','Checklist bàn giao, tài sản, chốt công/lương và lưu hồ sơ.','Khi có yêu cầu nghỉ việc'],['credential','Nhắc chứng chỉ/giấy phép','Theo dõi ngày hiệu lực và người phụ trách xác minh.','Hàng tuần'],['payroll','Kiểm tra trước khi chốt lương','Checklist công, phụ cấp, khấu trừ, BHXH, PIT và phê duyệt.','Trước kỳ chốt lương']];
 
 const workflowHandoffs=[
@@ -75,6 +75,134 @@ function compensation(){return panel('Phân tích đãi ngộ',row('Quỹ lươn
 function organization(){return panel('Quản trị tổ chức',row('Cơ cấu','Đơn vị, khoa/phòng, bộ phận và quan hệ báo cáo.','Thiết kế')+row('Danh mục vị trí','Mã vị trí, chức danh, mô tả và năng lực.','Thiết kế')+row('Định biên','Số lượng duyệt, sử dụng và còn trống.','Kiểm soát')+row('Lịch sử','Phiên bản sơ đồ và quyết định điều chỉnh.','Kiểm soát'))}
 function integrations(){return panel('Kết nối hệ thống',row('Universal Integration Hub','17 mẫu hệ thống và luồng import/export preview.','Đã có')+row('Integration Gateway','Cổng HR-only và kiểm tra connector.','Nền tảng')+row('Nhà cung cấp','Cần API docs, credentials, scopes và tài khoản thử nghiệm.','Chờ cấu hình'),'<div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="go(\'integrationHub\')">Mở Trung tâm kết nối</button></div>')+'<div class="hr-intel-note">Mẫu connector không đồng nghĩa đã có đồng bộ trực tiếp.</div>'}
 function roadmapView(){return '<div class="hr-intel-panel"><h3>Danh mục triển khai</h3><div style="overflow:auto"><table class="hr-intel-table"><thead><tr><th>Phân hệ</th><th>Trạng thái</th><th>Phạm vi</th></tr></thead><tbody>'+road.map(r=>'<tr><td><b>'+esc(r[0])+'</b></td><td><span class="hr-intel-pill">'+esc(r[1])+'</span></td><td>'+esc(r[2])+'</td></tr>').join('')+'</tbody></table></div></div>'}
+
+const TASK_ACTIVE_STATUSES=['todo','doing','review','paused'];
+function taskShiftDate(date,delta){
+ const d=new Date(String(date)+'T12:00:00');
+ if(!Number.isFinite(d.getTime()))return String(date||'');
+ d.setDate(d.getDate()+delta);
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function taskStartOfDay(date){
+ const p=String(date).slice(0,10).split('-').map(Number);
+ return new Date(p[0],p[1]-1,p[2],0,0,0,0).toISOString();
+}
+async function taskCountOnly(table,filter){
+ try{
+  if(typeof sb==='undefined'||!sb||typeof sb.from!=='function')return {ok:false,count:null};
+  let q=sb.from(table).select('id',{count:'exact',head:true});
+  if(filter)q=filter(q)||q;
+  const r=await q;
+  if(!r||r.error)return {ok:false,count:null};
+  return {ok:true,count:Number.isFinite(Number(r.count))?Number(r.count):0};
+ }catch(_){return {ok:false,count:null}}
+}
+async function loadTaskCenterMetrics(slaDays,today){
+ const day=String(today||((typeof td==='string'&&td)||new Date().toISOString().slice(0,10))).slice(0,10);
+ const sla=Math.max(1,Math.min(30,Number.isInteger(Number(slaDays))?Number(slaDays):2));
+ const d3=taskShiftDate(day,3),d7=taskShiftDate(day,7),d14=taskShiftDate(day,14),d30=taskShiftDate(day,30),cutoff=taskStartOfDay(taskShiftDate(day,-sla));
+ const specs=[
+  ['workOpen','work_items',q=>q.in('status',TASK_ACTIVE_STATUSES)],
+  ['workOverdue','work_items',q=>q.in('status',TASK_ACTIVE_STATUSES).lt('end_date',day)],
+  ['workDueSoon','work_items',q=>q.in('status',TASK_ACTIVE_STATUSES).gte('end_date',day).lte('end_date',d3)],
+  ['workUrgent','work_items',q=>q.in('status',TASK_ACTIVE_STATUSES).in('priority',['urgent','high'])],
+  ['workUnassigned','work_items',q=>q.in('status',TASK_ACTIVE_STATUSES).is('assignee',null)],
+  ['workDone','work_items',q=>q.eq('status','done')],
+  ['approvalPending','appr_flows',q=>q.eq('status','pending')],
+  ['approvalOverdue','appr_flows',q=>q.eq('status','pending').lt('created_at',cutoff)],
+  ['leavePending','leaves',q=>q.eq('status','Cho')],
+  ['contractDue30','contracts',q=>q.gte('end_date',day).lte('end_date',d30)],
+  ['contractDue7','contracts',q=>q.gte('end_date',day).lte('end_date',d7)],
+  ['contractExpired','contracts',q=>q.lt('end_date',day)],
+  ['documentMissing','employee_documents',q=>q.eq('status','missing')],
+  ['documentExpired','employee_documents',q=>q.eq('status','expired')],
+  ['documentPastDue','employee_documents',q=>q.lt('due_date',day).neq('status','verified')],
+  ['documentDueSoon','employee_documents',q=>q.gte('due_date',day).lte('due_date',d14).neq('status','verified')],
+  ['employeeTaskOpen','tasks',q=>q.or('done.eq.false,done.is.null')]
+ ];
+ const rows=await Promise.all(specs.map(async s=>[s[0],await taskCountOnly(s[1],s[2])]));
+ const byKey=Object.fromEntries(rows),get=k=>byKey[k]&&byKey[k].ok?byKey[k].count:null;
+ return {
+  asOf:day,slaApprovals:sla,
+  work:{open:get('workOpen'),overdue:get('workOverdue'),dueSoon:get('workDueSoon'),urgent:get('workUrgent'),unassigned:get('workUnassigned'),done:get('workDone')},
+  approvals:{pending:get('approvalPending'),overdue:get('approvalOverdue')},
+  leaves:{pending:get('leavePending')},
+  contracts:{due30:get('contractDue30'),due7:get('contractDue7'),expired:get('contractExpired')},
+  documents:{missing:get('documentMissing'),expired:get('documentExpired'),pastDue:get('documentPastDue'),dueSoon:get('documentDueSoon')},
+  employeeTasks:{open:get('employeeTaskOpen')},
+  unavailable:Object.keys(byKey).filter(k=>!byKey[k].ok)
+ };
+}
+function summarizeTaskCenter(m){
+ m=m||{};
+ const n=v=>Number.isFinite(v)?v:0,has=v=>v!==null&&v!==undefined;
+ const w=m.work||{},a=m.approvals||{},l=m.leaves||{},c=m.contracts||{},d=m.documents||{},e=m.employeeTasks||{};
+ const workLate=n(w.overdue),workNear=n(w.dueSoon),workHot=n(w.urgent),unassigned=n(w.unassigned);
+ const approvalLate=n(a.overdue),approvalOpen=n(a.pending),leaveOpen=n(l.pending);
+ const contractLate=n(c.expired),contractSoon=n(c.due7),contractOpen=n(c.due30);
+ const docOpen=has(d.missing)&&has(d.expired)?n(d.missing)+n(d.expired):null;
+ const docLate=n(d.pastDue),docSoon=n(d.dueSoon),checklistOpen=n(e.open);
+ const priority=(ok,hot,late,soon,open)=>!ok?'Chưa đồng bộ':hot>0?'Khẩn':late>0?'Cao':soon>0?'Sắp hạn':open>0?'Bình thường':'Theo dõi';
+ const queues=[
+  {key:'approvals',title:'Phê duyệt nhiều cấp',route:'approvals',routeLabel:'Mở phê duyệt',owner:'Người duyệt hiện hành theo chuỗi phân quyền',next:'Mở hàng đợi, kiểm tra bước đang chờ và xử lý theo quyền hiện có.',open:has(a.pending)?approvalOpen:null,overdue:has(a.overdue)?approvalLate:null,dueSoon:0,unassigned:null,priority:priority(has(a.pending),0,approvalLate,0,approvalOpen),available:has(a.pending),meta:'SLA nội bộ tham khảo: '+(m.slaApprovals||2)+' ngày'},
+  {key:'work',title:'Công việc được giao',route:'tasklist',routeLabel:'Mở bảng công việc',owner:'Theo trạng thái phân công trong bảng công việc',next:'Ưu tiên việc quá hạn, rà soát việc chưa phân công và cập nhật tiến độ tại bảng gốc.',open:has(w.open)?n(w.open):null,overdue:has(w.overdue)?workLate:null,dueSoon:has(w.dueSoon)?workNear:null,unassigned:has(w.unassigned)?unassigned:null,priority:priority(has(w.open),workHot,workLate,workNear,n(w.open)),available:has(w.open),meta:'Chưa phân công: '+(has(w.unassigned)?unassigned:'—')},
+  {key:'leave',title:'Đề nghị nghỉ phép',route:'leave',routeLabel:'Mở nghỉ phép',owner:'Quản lý / HR theo luồng hiện tại',next:'Rà soát yêu cầu đang chờ, đối chiếu lịch và quy định trước khi phê duyệt.',open:has(l.pending)?leaveOpen:null,overdue:null,dueSoon:null,unassigned:null,priority:priority(has(l.pending),0,0,0,leaveOpen),available:has(l.pending),meta:'Đếm trạng thái chờ theo nguồn hiện có'},
+  {key:'contracts',title:'Hợp đồng cần rà soát',route:'ctFlow',routeLabel:'Mở vòng đời hợp đồng',owner:'HR / người phụ trách hợp đồng',next:'Kiểm tra hợp đồng hết hạn hoặc sắp đến hạn, phụ lục và phương án gia hạn.',open:has(c.due30)&&has(c.expired)?contractOpen+contractLate:null,overdue:has(c.expired)?contractLate:null,dueSoon:has(c.due7)?contractSoon:null,unassigned:null,priority:priority(has(c.due30)&&has(c.expired),0,contractLate,contractSoon,contractOpen+contractLate),available:has(c.due30)&&has(c.expired),meta:'Cửa sổ 30 ngày; ưu tiên mốc 7 ngày'},
+  {key:'documents',title:'Hồ sơ cần bổ sung / đối chiếu',route:'dossierQuality',routeLabel:'Mở chất lượng hồ sơ',owner:'HR / đầu mối quản lý hồ sơ',next:'Kiểm tra hồ sơ thiếu, trạng thái hết hạn và hạn bổ sung trong màn hình chất lượng hồ sơ.',open:docOpen,overdue:has(d.pastDue)?docLate:null,dueSoon:has(d.dueSoon)?docSoon:null,unassigned:null,priority:priority(has(docOpen),0,docLate,docSoon,n(docOpen)),available:has(d.missing)&&has(d.expired),meta:'Tín hiệu ngày hạn có thể trùng trạng thái hồ sơ'},
+  {key:'employeeTasks',title:'Checklist công việc nhân sự',route:'tasklist',routeLabel:'Mở bảng công việc',owner:'HR phối hợp bộ phận tiếp nhận / bàn giao',next:'Theo dõi checklist còn mở và cập nhật tại phân hệ nguồn.',open:has(e.open)?checklistOpen:null,overdue:null,dueSoon:null,unassigned:null,priority:priority(has(e.open),0,0,0,checklistOpen),available:has(e.open),meta:'Checklist từ danh sách công việc hiện có'}
+ ];
+ const rank={'Khẩn':0,'Cao':1,'Sắp hạn':2,'Bình thường':3,'Theo dõi':4,'Chưa đồng bộ':5};
+ queues.sort((x,y)=>(rank[x.priority]??6)-(rank[y.priority]??6)||n(y.open)-n(x.open));
+ const overdueSignals=[w.overdue,a.overdue,c.expired,d.pastDue].filter(has).reduce((x,y)=>x+n(y),0);
+ const waiting=[a.pending,l.pending].filter(has).reduce((x,y)=>x+n(y),0);
+ const openSignals=queues.filter(q=>q.available).reduce((x,q)=>x+n(q.open),0);
+ const sourcesWithWork=queues.filter(q=>q.available&&n(q.open)>0).length;
+ const done=n(w.done),open=has(w.open)?n(w.open):0,completion=done+open?Math.round(done/(done+open)*100):0;
+ const suggestions=[];
+ if(approvalLate>0)suggestions.push({level:'Khẩn',text:approvalLate+' yêu cầu phê duyệt vượt SLA mục tiêu tham khảo.',route:'approvals'});
+ if(contractLate>0)suggestions.push({level:'Khẩn',text:contractLate+' hợp đồng đã qua ngày hết hạn cần HR kiểm tra.',route:'ctFlow'});
+ if(workLate>0)suggestions.push({level:'Cao',text:workLate+' công việc đã quá hạn. Mở bảng gốc để xử lý và cập nhật tiến độ.',route:'tasklist'});
+ if(docLate>0||n(d.expired)>0)suggestions.push({level:'Cao',text:(docLate+n(d.expired))+' tín hiệu hồ sơ cần kiểm tra hạn hoặc trạng thái xác minh.',route:'dossierQuality'});
+ if(contractSoon>0)suggestions.push({level:'Cao',text:contractSoon+' hợp đồng nằm trong cửa sổ 7 ngày. Rà soát phương án gia hạn.',route:'ctFlow'});
+ if(unassigned>0)suggestions.push({level:'Bình thường',text:unassigned+' công việc chưa có người phụ trách.',route:'tasklist'});
+ if(!suggestions.length)suggestions.push({level:'Theo dõi',text:'Chưa có tín hiệu ưu tiên từ các nguồn đã truy cập. Tiếp tục rà soát theo lịch.',route:'tasklist'});
+ return {queues,suggestions,kpis:{sourcesWithWork,openSignals,overdueSignals,waiting,unassigned:has(w.unassigned)?unassigned:null,completion}};
+}
+function startTaskCenterLoad(){
+ const tc=state.taskCenter;if(tc.loading)return;
+ tc.loading=true;
+ loadTaskCenterMetrics(tc.slaApprovals,typeof td==='string'?td:undefined).then(m=>{tc.metrics=m;tc.updatedAt=new Date().toISOString()}).catch(()=>{tc.metrics=null}).finally(()=>{tc.loading=false;tc.loaded=true;if(state.tab==='taskcenter')draw()});
+}
+function taskQueueCard(q){
+ const signals=[];
+ if(q.overdue!==null)signals.push(row('Quá hạn / vượt SLA',String(q.overdue),'Trễ'));
+ if(q.dueSoon!==null)signals.push(row('Sắp đến hạn',String(q.dueSoon),'Gần hạn'));
+ if(q.unassigned!==null)signals.push(row('Chưa phân công',String(q.unassigned),'Điều phối'));
+ if(q.meta)signals.push(row('Phạm vi',q.meta,'Nguồn'));
+ const status=q.available?'Đã đọc số đếm tổng hợp':'Nguồn chưa truy cập được';
+ return panel(esc(q.title),'<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px"><div><small style="color:var(--mu)">VIỆC / TÍN HIỆU</small><div style="font-size:28px;font-weight:800;line-height:1.1;margin-top:4px">'+esc(q.available?String(q.open):'—')+'</div></div><span class="hr-intel-pill">'+esc(q.priority)+'</span></div>'+signals.join('')+row('Đầu mối xử lý',q.owner)+row('Bước tiếp theo',q.next)+row('Nguồn dữ liệu',status),'<div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="go(&quot;'+q.route+'&quot;)">'+esc(q.routeLabel)+'</button></div>');
+}
+function taskCenter(){
+ const tc=state.taskCenter;if(!tc.loaded&&!tc.loading)startTaskCenterLoad();
+ if(!tc.metrics)return panel('HR Smart Task Center',tc.loading?'<p>Đang tổng hợp số đếm từ các phân hệ được cấp quyền…</p>':'<p>Chưa có dữ liệu tổng hợp. Bấm cập nhật để thử lại.</p>','<div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="hx.aiTaskRefresh()">Cập nhật nguồn việc</button></div>');
+ const model=summarizeTaskCenter(tc.metrics),k=model.kpis,filters=[['all','Tất cả'],['open','Có việc'],['overdue','Quá hạn'],['dueSoon','Sắp đến hạn'],['unassigned','Chưa phân công']],selected=tc.filter||'all';
+ const cards=model.queues.filter(q=>selected==='all'||(selected==='open'&&q.available&&Number(q.open)>0)||(selected==='overdue'&&Number(q.overdue)>0)||(selected==='dueSoon'&&Number(q.dueSoon)>0)||(selected==='unassigned'&&Number(q.unassigned)>0));
+ const suggestions=model.suggestions.map(s=>row(s.text,s.level,'Gợi ý')).join('');
+ const updated=tc.updatedAt?new Date(tc.updatedAt).toLocaleString('vi-VN'):'—',unavailable=(tc.metrics.unavailable||[]).length;
+ return '<div class="hr-intel-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr))">'+
+ '<div class="hr-intel-kpi"><span>Nguồn đang có việc</span><b>'+k.sourcesWithWork+'</b><small>Trong 6 nhóm nghiệp vụ</small></div>'+
+ '<div class="hr-intel-kpi"><span>Lượt việc theo nguồn</span><b>'+k.openSignals+'</b><small>Các nguồn có thể trùng cùng một việc</small></div>'+
+ '<div class="hr-intel-kpi"><span>Tín hiệu trễ hạn</span><b>'+k.overdueSignals+'</b><small>Quá hạn hoặc vượt SLA mục tiêu</small></div>'+
+ '<div class="hr-intel-kpi"><span>Chưa phân công</span><b>'+(k.unassigned===null?'—':k.unassigned)+'</b><small>Trong bảng công việc dùng chung</small></div>'+
+ '<div class="hr-intel-kpi"><span>Hoàn thành công việc</span><b>'+k.completion+'%</b><small>Chỉ tính bảng công việc dùng chung</small></div>'+
+ '<div class="hr-intel-kpi"><span>Yêu cầu chờ xử lý</span><b>'+k.waiting+'</b><small>Phê duyệt và nghỉ phép</small></div></div>'+
+ panel('Điều phối và SLA tham khảo','<p>SLA là mục tiêu vận hành tạm tính do HR điều chỉnh trong phiên; không thay thế thời hạn pháp luật, quy chế hoặc SLA đã được phê duyệt.</p><div class="hr-intel-form"><label>SLA mục tiêu phê duyệt (ngày)<input type="number" min="1" max="30" value="'+tc.slaApprovals+'" onchange="hx.aiTaskSla(this.value)"></label><label>Ngày dữ liệu tổng hợp<input type="text" readonly value="'+esc(tc.metrics.asOf||'')+'"></label><label>Cập nhật gần nhất<input type="text" readonly value="'+esc(updated)+'"></label></div><div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="hx.aiTaskRefresh()">Làm mới số liệu</button><button class="hr-intel-btn" onclick="go(&quot;tasklist&quot;)">Mở bảng công việc</button><button class="hr-intel-btn" onclick="go(&quot;approvals&quot;)">Mở phê duyệt</button></div>')+
+ panel('Gợi ý ưu tiên tiếp theo',suggestions||row('Chưa có gợi ý','Các nguồn hiện không phát hiện việc cần xử lý.','Tốt'))+
+ panel('Hộp việc tập trung','<p>Lọc theo tín hiệu để mở phân hệ nguồn. Các nhóm có thể giao nhau. Không hiển thị tên, mã hồ sơ, ghi chú, UUID, lương hoặc nội dung đề nghị.</p><div class="hr-intel-actions">'+filters.map(f=>'<button class="hr-intel-btn '+(selected===f[0]?'primary':'')+'" onclick="hx.aiTaskFilter(&quot;'+f[0]+'&quot;)">'+f[1]+'</button>').join('')+'</div><div class="hr-intel-grid" style="grid-template-columns:repeat(auto-fit,minmax(245px,1fr));margin-top:12px">'+(cards.map(taskQueueCard).join('')||'<div class="hr-intel-note">Không có nhóm việc phù hợp bộ lọc hiện tại.</div>')+'</div>')+
+ (unavailable?'<div class="hr-intel-note">'+unavailable+' truy vấn nguồn chưa truy cập được. Dấu “—” nghĩa là chưa có số liệu, không phải bằng 0.</div>':'')+
+ '<div class="hr-intel-note">Bảng này chỉ thực hiện truy vấn số đếm tổng hợp (count-only). Mọi thay đổi phân công, phê duyệt, hợp đồng, nghỉ phép và hồ sơ phải thực hiện trong phân hệ gốc theo quyền hiện có.</div>';
+}
+
 const bridges={
  command:[['analytics','Dashboard'],['approvals','Phê duyệt'],['emp','Danh sách nhân sự'],['integrationHub','Trung tâm kết nối']],
  workflow:[['onboarding','Checklist nhận việc'],['offboarding','Quy trình nghỉ việc'],['ctFlow','Vòng đời hợp đồng'],['approvals','Phê duyệt']],
@@ -86,12 +214,13 @@ const bridges={
  skills:[['ldComp','Thư viện năng lực'],['training','Đào tạo'],['performance','Đánh giá hiệu suất']],
  compensation:[['grades','Thang bảng lương'],['salaryComponents','Cấu trúc lương'],['pay','Bảng lương'],['insurance','BHXH']],
  organization:[['org','Sơ đồ tổ chức'],['departments','Phòng ban'],['empMaster','Danh sách tổng hợp']],
- integrations:[['integrationHub','Trung tâm kết nối']]
+ integrations:[['integrationHub','Trung tâm kết nối']],
+ taskcenter:[['tasklist','Danh sách công việc'],['approvals','Phê duyệt'],['leave','Nghỉ phép'],['ctFlow','Vòng đời hợp đồng'],['dossierQuality','Chất lượng hồ sơ']]
 };
 const linksFor=k=>{const a=bridges[k]||[];return a.length?'<div class="hr-intel-panel"><h3>Liên kết đến phân hệ đang có</h3><div class="hr-intel-actions">'+a.map(x=>'<button class="hr-intel-btn" onclick="go(\''+x[0]+'\')">'+esc(x[1])+'</button>').join('')+'</div></div>':''};
-const views={command,workflow,quality,cases,documents,compliance,planning,skills,compensation,organization,integrations,roadmap:roadmapView};
+const views={taskcenter:taskCenter,command,workflow,quality,cases,documents,compliance,planning,skills,compensation,organization,integrations,roadmap:roadmapView};
 function render(){css();return '<div class="hr-intel"><div class="hr-intel-hero"><div style="font-size:10px;letter-spacing:.14em;font-weight:800;opacity:.8;margin-bottom:8px">HR INTELLIGENCE SUITE · PHASE 1</div><h2>Trung tâm điều hành nhân sự</h2><p>Điều hành, tự động hóa, kiểm soát chất lượng và hoạch định nhân lực trong một không gian thống nhất. Tác vụ nhạy cảm luôn cần HR xác nhận.</p></div><div class="hr-intel-tabs">'+tabs.map(t=>'<button class="hr-intel-tab '+(state.tab===t[0]?'active':'')+'" onclick="hx.aiTab(\''+t[0]+'\')"><i class="ti '+t[3]+'"></i> '+((typeof LANG!=='undefined'&&LANG==='en')?t[2]:t[1])+'</button>').join('')+'</div>'+views[state.tab]()+linksFor(state.tab)+'<div style="font-size:10px;color:var(--mu);text-align:right">Read-only by default · Human approval required</div></div>'}
-window.HRIntelligenceSuite={render};
+window.HRIntelligenceSuite={render,loadTaskCenterMetrics,summarizeTaskCenter};
 window.hx=window.hx||{};
 Object.assign(window.hx,{
  aiTab:k=>{if(views[k])state.tab=k;draw()},
@@ -115,6 +244,9 @@ Object.assign(window.hx,{
 
  aiCaseAdd:()=>{const type=$('ai-case-type')?.value||'Khác',priority=$('ai-case-priority')?.value||'Bình thường',ref=($('ai-case-ref')?.value||'').trim(),desc=($('ai-case-desc')?.value||'').trim();if(!desc){alert('Nhập mô tả ngắn trước khi tạo phiếu.');return}if(/CCCD|CMND|tài khoản ngân hàng|số tài khoản|bệnh án|chẩn đoán/i.test(desc)){alert('Không nhập dữ liệu cá nhân hoặc dữ liệu nhạy cảm.');return}state.cases.unshift({type,priority,ref,desc});draw()},
  aiPlan:(k,v)=>{if(!['headcount','cost','growth'].includes(k))return;const n=Number(v);if(Number.isFinite(n))state.planning[k]=Math.max(k==='growth'?-100:0,Math.min(k==='cost'?1e9:k==='growth'?300:100000,n));},
+ aiTaskRefresh:()=>{const tc=state.taskCenter;tc.loaded=false;tc.metrics=null;startTaskCenterLoad()},
+ aiTaskFilter:k=>{if(['all','open','overdue','dueSoon','unassigned'].includes(k)){state.taskCenter.filter=k;draw()}},
+ aiTaskSla:v=>{const n=Number(v);if(!Number.isInteger(n)||n<1||n>30)return;state.taskCenter.slaApprovals=n;state.taskCenter.loaded=false;state.taskCenter.metrics=null;startTaskCenterLoad()},
  aiPlanApply:()=>draw()
 });
 })();
