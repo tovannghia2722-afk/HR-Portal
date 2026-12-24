@@ -167,3 +167,9 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - Duplicate draft titles are rejected to make workflow selection unambiguous.
 - Drafts remain in-memory; no persistence, scheduling, notifications or HR-record writes were introduced.
 - Regression assertions cover the new validation rules.
+
+
+### Workflow validation CI marker sync (2026-12-24.13)
+
+- Updated all cross-module regression contracts to the shared build marker after the workflow validation change.
+- The workflow-specific checks also assert the 1–50 step bound, per-step length limit, duplicate-title guard and absence of the removed textarea dependency.
