@@ -46,6 +46,8 @@ jobs:
         run: node scripts/test-workflow-json-import.cjs
       - name: Test HR Smart Task Center aggregation and actions
         run: node scripts/test-hr-smart-task-center.cjs
+      - name: Test HR Smart Task Center aggregation and actions
+        run: node scripts/test-hr-smart-task-center.cjs
       - name: Enforce additive-only SQL migrations
         run: node scripts/check-additive-migrations.cjs
       - name: Protect existing route and view IDs
