@@ -11,7 +11,7 @@ assert.ok(scriptMatch, 'Universal Integration Hub script must exist');
 const source = scriptMatch[1];
 new vm.Script(source, { filename: 'hx-integration-hub.js' });
 
-assert.match(html, /hr-build" content="2026-12-24\.17"/, 'Build version must be updated');
+assert.match(html, /hr-build" content="2026-12-24\.18"/, 'Build version must be updated');
 assert.match(html, /hr-unified-navigation-2026-12-24-2/, 'Unified responsive navigation styles must exist');
 assert.match(html, /class="mobile-nav-trigger"/, 'Mobile navigation trigger must exist');
 assert.match(html, /class="mobile-dock"/, 'Mobile quick-navigation dock must exist');
