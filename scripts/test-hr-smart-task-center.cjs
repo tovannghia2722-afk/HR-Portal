@@ -6,12 +6,12 @@ const assert=require('node:assert/strict');
 const source=fs.readFileSync('hr-intelligence-suite.js','utf8');
 const tables={
  work_items:[
-  {status:'todo',priority:'urgent',end_date:'2026-12-22',assignee:null},
-  {status:'doing',priority:'normal',end_date:'2026-12-26',assignee:'private-user-1'},
-  {status:'review',priority:'high',end_date:'2026-12-27',assignee:null},
-  {status:'paused',priority:'low',end_date:null,assignee:'private-user-2'},
-  {status:'done',priority:'urgent',end_date:'2026-12-20',assignee:null},
-  {status:'cancel',priority:'high',end_date:'2026-12-23',assignee:null}
+  {id:1,title:'Đối chiếu công tháng',project:'C&B',status:'todo',priority:'urgent',end_date:'2026-12-22',start_date:'2026-12-20',progress:20,assignee:null,note:'PRIVATE NOTE',tags:'PRIVATE TAG'},
+  {id:2,title:'Chuẩn bị báo cáo nhân sự',project:'HR',status:'doing',priority:'normal',end_date:'2026-12-26',start_date:'2026-12-23',progress:60,assignee:'private-user-1',note:'PRIVATE NOTE'},
+  {id:3,title:'Rà soát hồ sơ',project:'People',status:'review',priority:'high',end_date:'2026-12-27',start_date:'2026-12-21',progress:80,assignee:null,note:'PRIVATE NOTE'},
+  {id:4,title:'Cập nhật quy trình',project:'Operations',status:'paused',priority:'low',end_date:null,start_date:null,progress:0,assignee:'private-user-2',note:'PRIVATE NOTE'},
+  {id:5,title:'Việc đã xong',project:'HR',status:'done',priority:'urgent',end_date:'2026-12-20',progress:100,assignee:null},
+  {id:6,title:'Việc đã hủy',project:'HR',status:'cancel',priority:'high',end_date:'2026-12-23',progress:0,assignee:null}
  ],
  appr_flows:[
   {status:'pending',created_at:'2026-12-20T06:00:00.000Z'},
@@ -30,8 +30,8 @@ const tables={
 };
 const calls=[],failedTables=new Set();
 class Query{
- constructor(table){this.table=table;this.filters=[]}
- select(columns,options){calls.push({table:this.table,columns,options});assert.equal(columns,'id');assert.equal(options.head,true);assert.equal(options.count,'exact');return this}
+ constructor(table){this.table=table;this.filters=[];this.columns='';this.options=null;this.maxRows=null;this.orderBy=null}
+ select(columns,options){this.columns=columns;this.options=options||null;calls.push({table:this.table,columns,options:options||null,limit:null});if(options){assert.equal(columns,'id');assert.equal(options.head,true);assert.equal(options.count,'exact')}return this}
  eq(k,v){this.filters.push(r=>r[k]===v);return this}
  neq(k,v){this.filters.push(r=>r[k]!==null&&r[k]!==undefined&&r[k]!==v);return this}
  in(k,values){this.filters.push(r=>values.includes(r[k]));return this}
@@ -40,10 +40,17 @@ class Query{
  lte(k,v){this.filters.push(r=>r[k]!==null&&r[k]!==undefined&&String(r[k])<=String(v));return this}
  is(k,v){this.filters.push(r=>r[k]===v);return this}
  or(expr){this.filters.push(r=>expr==='done.eq.false,done.is.null'?(r.done===false||r.done===null):false);return this}
+ order(k,opts){this.orderBy={key:k,ascending:opts&&opts.ascending!==false,nullsFirst:!!(opts&&opts.nullsFirst)};return this}
+ limit(n){this.maxRows=n;const last=calls[calls.length-1];if(last&&last.table===this.table)last.limit=n;return this}
  then(resolve,reject){
   if(failedTables.has(this.table))return Promise.resolve({count:null,data:null,error:{message:'simulated RLS/table access failure'}}).then(resolve,reject);
-  const count=(tables[this.table]||[]).filter(r=>this.filters.every(f=>f(r))).length;
-  return Promise.resolve({count,data:null,error:null}).then(resolve,reject);
+  let rows=(tables[this.table]||[]).filter(r=>this.filters.every(f=>f(r)));
+  if(this.options&&this.options.head)return Promise.resolve({count:rows.length,data:null,error:null}).then(resolve,reject);
+  if(this.orderBy){const {key,ascending,nullsFirst}=this.orderBy;rows=rows.slice().sort((a,b)=>{const av=a[key],bv=b[key];if(av==null&&bv==null)return 0;if(av==null)return nullsFirst?-1:1;if(bv==null)return nullsFirst?1:-1;return (String(av)<String(bv)?-1:String(av)>String(bv)?1:0)*(ascending?1:-1)})}
+  if(this.maxRows!==null)rows=rows.slice(0,this.maxRows);
+  const fields=this.columns.split(',').map(x=>x.trim()).filter(Boolean);
+  const data=rows.map(row=>Object.fromEntries(fields.map(k=>[k,row[k]])));
+  return Promise.resolve({count:null,data,error:null}).then(resolve,reject);
  }
 }
 const window={};
@@ -51,6 +58,8 @@ const context={window,document:{getElementById:()=>null},sb:{from:t=>new Query(t
 vm.runInNewContext(source,context,{filename:'hr-intelligence-suite.js'});
 const api=window.HRIntelligenceSuite;
 assert.equal(typeof api.loadTaskCenterMetrics,'function');
+assert.equal(typeof api.loadTaskCenterWorkItems,'function');
+assert.equal(typeof api.filterTaskCenterItems,'function');
 assert.equal(typeof api.summarizeTaskCenter,'function');
 (async()=>{
  const m=await api.loadTaskCenterMetrics(2,'2026-12-24');
@@ -62,7 +71,7 @@ assert.equal(typeof api.summarizeTaskCenter,'function');
  assert.deepEqual(JSON.parse(JSON.stringify(m.employeeTasks)),{open:2});
  assert.equal(m.unavailable.length,0);
  assert.equal(calls.length,17);
- assert.ok(calls.every(c=>c.columns==='id'&&c.options.head===true&&c.options.count==='exact'));
+ assert.ok(calls.every(c=>c.columns==='id'&&c.options&&c.options.head===true&&c.options.count==='exact'));
  const model=api.summarizeTaskCenter(m);
  assert.equal(model.kpis.sourcesWithWork,6);
  assert.equal(model.kpis.unassigned,2);
@@ -70,9 +79,32 @@ assert.equal(typeof api.summarizeTaskCenter,'function');
  assert.ok(model.suggestions.some(x=>x.route==='tasklist'));
  assert.ok(!JSON.stringify(model).includes('private-user-1'));
  assert.ok(!JSON.stringify(model).includes('private-user-2'));
+
+ const list=await api.loadTaskCenterWorkItems('2026-12-24');
+ assert.equal(list.ok,true);
+ assert.equal(list.items.length,4);
+ assert.equal(list.items[0].title,'Đối chiếu công tháng');
+ assert.equal(list.items[0].progress,20);
+ assert.ok(list.items.every(x=>!Object.hasOwn(x,'note')&&!Object.hasOwn(x,'tags')&&!Object.hasOwn(x,'created_by')));
+ const detailCall=calls[calls.length-1];
+ assert.equal(detailCall.table,'work_items');
+ assert.equal(detailCall.columns,'id,title,project,assignee,status,priority,start_date,end_date,progress');
+ assert.equal(detailCall.limit,100);
+ assert.ok(!/note|tags|created_by|email|phone|salary/i.test(detailCall.columns));
+ assert.equal(api.filterTaskCenterItems(list.items,'mine','private-user-1','2026-12-24').length,1);
+ assert.equal(api.filterTaskCenterItems(list.items,'unassigned',null,'2026-12-24').length,2);
+ assert.equal(api.filterTaskCenterItems(list.items,'overdue',null,'2026-12-24').length,1);
+ assert.equal(api.filterTaskCenterItems(list.items,'dueSoon',null,'2026-12-24').length,2);
+ assert.equal(api.filterTaskCenterItems(list.items,'urgent',null,'2026-12-24').length,2);
+ assert.equal(api.filterTaskCenterItems(list.items,'all',null,'2026-12-24').length,4);
+
  failedTables.add('employee_documents');
  const restricted=await api.loadTaskCenterMetrics(2,'2026-12-24');
  assert.equal(restricted.documents.missing,null);
  assert.ok(restricted.unavailable.includes('documentMissing'));
- console.log('HR Smart Task Center tests passed: aggregate-only counts, 17 source filters, SLA aging, priorities, recommendations, privacy and unavailable-source handling.');
+ failedTables.add('work_items');
+ const privateFailure=await api.loadTaskCenterWorkItems('2026-12-24');
+ assert.equal(privateFailure.ok,false);
+ assert.deepEqual(JSON.parse(JSON.stringify(privateFailure.items)),[]);
+ console.log('HR Smart Task Center tests passed: aggregate-only counts, scoped detail projection, 100-row cap, filters, privacy, priorities and unavailable-source handling.');
 })().catch(e=>{console.error(e);process.exitCode=1});
