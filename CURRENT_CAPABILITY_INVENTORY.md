@@ -1,6 +1,6 @@
 # HR Portal — Current Capability Inventory (read-only baseline)
 
-> Snapshot from the feature branch and read-only Supabase catalog inspection. This is an inventory, not a declaration that every module is production-ready. The database catalog reported 115 public tables with RLS enabled; Supabase migration history returned no recorded migrations in the inspected project. Existing tables and policies must be reconciled before schema changes.
+> Snapshot from the feature branch and read-only Supabase catalog inspection, refreshed 2026-12-24. This is an inventory, not a declaration that every module is production-ready. The initial baseline reported 115 public tables with RLS enabled; the live migration history now includes 10 previously applied migrations, plus the Task Center automation migration documented below. Existing tables and policies must be reconciled before any further schema changes.
 
 ## 1. Existing shared HR capabilities
 
@@ -238,3 +238,13 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - Each of the six RLS-scoped detail groups now loads 50 rows per page and exposes a single load-more action for groups with additional rows. A later-page failure remains visible without discarding rows already loaded from other sources.
 - Pagination state is session-only. Queries continue through the signed-in Supabase client under existing RLS; no service-role access or new personal-data fields were introduced.
 - No production SQL, DDL, RLS, ACL, Storage, notification, employee-record or workflow execution changes were performed.
+
+
+### Phase 12 — HR Task Center daily digest, durable outbox and work-item RLS (2026-12-24)
+
+- Installed Supabase Cron (`pg_cron`) and scheduled an aggregate HR digest at 08:00 Asia/Ho_Chi_Minh daily; a separate worker drains the queue every five minutes.
+- Added a non-exposed `private.hr_task_notification_queue` with RLS enabled and no grants to API roles. It stores only the HR recipient UUID, a dedupe key, category, aggregate message, delivery state, attempt count and sanitized SQLSTATE on failures.
+- The daily digest is generated from count-only aggregates across work items, approvals, pending leave, contract dates, employee-document status and onboarding/offboarding checklists. It is sent only to active HR profiles and contains no employee names, record IDs, leave reasons, document names/paths, approval payloads or salary data.
+- Queue insertion is idempotent per HR user and Vietnam-local calendar date. Delivery uses `FOR UPDATE SKIP LOCKED`, a bounded 100-row batch, 15-minute retries, a five-attempt ceiling and a `dead_letter` state. PostgreSQL inserts into the existing RLS-protected `notifications` table as the cron database owner; no service-role key, Vault secret or `pg_net` HTTP request is needed.
+- Changed only the existing `work_items_read` policy with `ALTER POLICY`: HR retains full visibility; employees see work assigned to them or created by them; managers can read work associated with users in their `manager_id` reporting tree. The existing `work_items_write` policy is unchanged.
+- The Task List and Gantt already read through Supabase RLS, so their visible rows now reflect the authorized scope. The Task Center remains HR-only.
