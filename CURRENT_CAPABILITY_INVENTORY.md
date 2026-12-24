@@ -275,3 +275,11 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - Converted `public.hr_is_staff()` to SECURITY INVOKER after verifying its trigger dependency and self-profile RLS/SELECT privilege.
 - Three SECURITY DEFINER parent functions retain their owner context; the existing invoker trigger still has authenticated EXECUTE.
 - Kept anon/PUBLIC denied and pinned the function search_path.
+
+
+## Phase 16 — Employee directory enterprise UI activation (2026-12-25)
+
+- Restored the newer table-first employee directory renderer as the active `V.emp` implementation. A later legacy list renderer had been overwriting it at runtime.
+- Kept profile detail navigation, role update control, account lock/unlock/delete confirmation path, selected/all password-reset email workflow, employee creation form, and import preview workflow.
+- Added an HR-only export action for the filtered employee directory. It exports only fields already represented in the directory; XLSX is used when the existing client library is available, with an Excel-compatible CSV fallback.
+- Refined responsive blue/white enterprise styling for the hero, KPI cards, filters, action bar and employee table. No schema, RLS, ACL, employee records or payroll data were changed.
