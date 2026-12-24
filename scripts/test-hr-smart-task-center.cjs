@@ -14,19 +14,19 @@ const tables={
   {id:6,title:'Việc đã hủy',project:'HR',status:'cancel',priority:'high',end_date:'2026-12-23',progress:0,assignee:null}
  ],
  appr_flows:[
-  {status:'pending',created_at:'2026-12-20T06:00:00.000Z'},
-  {status:'pending',created_at:'2026-12-23T06:00:00.000Z'},
-  {status:'approved',created_at:'2026-12-19T06:00:00.000Z'}
+  {id:11,kind:'leave',requester:'private-user-1',status:'pending',created_at:'2026-12-20T06:00:00.000Z',step_idx:0,title:'PRIVATE APPROVAL TITLE',amount:999,data:{secret:true},steps:[{user:'x'}]},
+  {id:12,kind:'other',requester:'private-user-2',status:'pending',created_at:'2026-12-23T06:00:00.000Z',step_idx:1,title:'PRIVATE APPROVAL TITLE',amount:999,data:{secret:true},steps:[{user:'x'}]},
+  {id:13,kind:'other',requester:'private-user-2',status:'approved',created_at:'2026-12-19T06:00:00.000Z',step_idx:0}
  ],
- leaves:[{status:'Cho'},{status:'Cho'},{status:'Đã duyệt'}],
- contracts:[{end_date:'2026-12-27'},{end_date:'2027-01-05'},{end_date:'2026-12-01'}],
+ leaves:[{id:21,user_id:'private-user-1',from_date:'2026-12-25',to_date:'2026-12-26',status:'Cho',created_at:'2026-12-20T00:00:00Z',reason:'PRIVATE LEAVE REASON',reject_reason:'PRIVATE',attachment_url:'private-url'},{id:22,user_id:'private-user-2',from_date:'2026-12-28',to_date:'2026-12-29',status:'Cho',created_at:'2026-12-21T00:00:00Z',reason:'PRIVATE LEAVE REASON'},{id:23,user_id:'private-user-2',from_date:'2026-12-01',to_date:'2026-12-01',status:'Đã duyệt'}],
+ contracts:[{id:31,user_id:'private-user-1',type:'Thử việc',end_date:'2026-12-27',status:'Active'},{id:32,user_id:'private-user-2',type:'Xác định thời hạn',end_date:'2027-01-05',status:'Active'},{id:33,user_id:'private-user-1',type:'Cộng tác viên',end_date:'2026-12-01',status:'Expired'}],
  employee_documents:[
-  {status:'missing',due_date:null},
-  {status:'expired',due_date:'2026-12-20'},
-  {status:'verified',due_date:'2026-12-23'},
-  {status:'draft',due_date:'2026-12-30'}
+  {id:41,user_id:'private-user-1',status:'missing',due_date:null,document_name:'PRIVATE DOCUMENT NAME',storage_path:'private/path',note:'PRIVATE DOC NOTE'},
+  {id:42,user_id:'private-user-2',status:'expired',due_date:'2026-12-20',document_name:'PRIVATE DOCUMENT NAME',storage_path:'private/path',note:'PRIVATE DOC NOTE'},
+  {id:43,user_id:'private-user-1',status:'verified',due_date:'2026-12-23'},
+  {id:44,user_id:'private-user-2',status:'pending',due_date:'2026-12-30',document_name:'PRIVATE DOCUMENT NAME'}
  ],
- tasks:[{done:false},{done:null},{done:true}]
+ tasks:[{id:51,user_id:'private-user-1',kind:'Nhận việc',done:false,created_at:'2026-12-20T00:00:00Z',title:'PRIVATE TASK TITLE',note:'PRIVATE TASK NOTE'},{id:52,user_id:'private-user-2',kind:'Nghỉ việc',done:null,created_at:'2026-12-21T00:00:00Z',title:'PRIVATE TASK TITLE'},{id:53,user_id:'private-user-2',kind:'Nhận việc',done:true,created_at:'2026-12-19T00:00:00Z'}]
 };
 const calls=[],failedTables=new Set();
 class Query{
@@ -39,6 +39,7 @@ class Query{
  gte(k,v){this.filters.push(r=>r[k]!==null&&r[k]!==undefined&&String(r[k])>=String(v));return this}
  lte(k,v){this.filters.push(r=>r[k]!==null&&r[k]!==undefined&&String(r[k])<=String(v));return this}
  is(k,v){this.filters.push(r=>r[k]===v);return this}
+ not(k,op,v){this.filters.push(r=>op==='is'&&v===null?r[k]!==null&&r[k]!==undefined:r[k]!==v);return this}
  or(expr){this.filters.push(r=>expr==='done.eq.false,done.is.null'?(r.done===false||r.done===null):false);return this}
  order(k,opts){this.orderBy={key:k,ascending:opts&&opts.ascending!==false,nullsFirst:!!(opts&&opts.nullsFirst)};return this}
  limit(n){this.maxRows=n;const last=calls[calls.length-1];if(last&&last.table===this.table)last.limit=n;return this}
@@ -106,5 +107,31 @@ assert.equal(typeof api.summarizeTaskCenter,'function');
  const privateFailure=await api.loadTaskCenterWorkItems('2026-12-24');
  assert.equal(privateFailure.ok,false);
  assert.deepEqual(JSON.parse(JSON.stringify(privateFailure.items)),[]);
- console.log('HR Smart Task Center tests passed: aggregate-only counts, scoped detail projection, 100-row cap, filters, privacy, priorities and unavailable-source handling.');
+ const details=await api.loadTaskCenterDetails('2026-12-24');
+ assert.equal(details.ok,true);
+ assert.equal(details.unavailable.length,0);
+ assert.equal(details.approvals.length,2);
+ assert.equal(details.leaves.length,2);
+ assert.equal(details.contractsExpired.length,1);
+ assert.equal(details.contractsDue.length,2);
+ assert.equal(details.documents.length,3);
+ assert.equal(details.employeeTasks.length,2);
+ assert.ok(!JSON.stringify(details).includes('PRIVATE'));
+ assert.ok(!JSON.stringify(details).includes('999'));
+ const detailCalls=calls.slice(-6);
+ assert.deepEqual(detailCalls.map(x=>x.table).sort(),['appr_flows','contracts','contracts','employee_documents','leaves','tasks'].sort());
+ const allowed={
+  appr_flows:'id,kind,requester,status,created_at,step_idx',
+  leaves:'id,user_id,from_date,to_date,status,created_at',
+  contracts:'id,user_id,type,end_date,status',
+  employee_documents:'id,user_id,due_date,status',
+  tasks:'id,user_id,kind,created_at'
+ };
+ assert.ok(detailCalls.every(c=>c.columns===allowed[c.table]&&c.limit===50));
+ assert.ok(detailCalls.every(c=>!/reason|reject_reason|attachment_url|document_name|storage_path|note|title|amount|steps|data|salary|phone/i.test(c.columns)));
+ failedTables.add('leaves');
+ const partial=await api.loadTaskCenterDetails('2026-12-24');
+ assert.ok(partial.unavailable.includes('leaves'));
+ assert.equal(partial.leaves.length,0);
+ console.log('HR Smart Task Center tests passed: aggregate counts, scoped work-item list, RLS-scoped detail queues, minimal projections, 50-row caps, filters, privacy and unavailable-source handling.');
 })().catch(e=>{console.error(e);process.exitCode=1});
