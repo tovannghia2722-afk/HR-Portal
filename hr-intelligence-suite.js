@@ -182,8 +182,8 @@ async function loadTaskCenterDetails(today){
  const results=await Promise.all(specs.map(async s=>[s[0],await taskRowsOnly(s[1],s[2],s[3],s[4],50)]));
  const data=Object.fromEntries(results),ok=Object.values(data).some(x=>x.ok),safe=(key,map)=>data[key].ok?data[key].rows.map(map):[];
  return {asOf:day,
-  approvals:safe('approvals',x=>({kind:['leave','contract','payroll','other'].includes(x.kind)?x.kind:'other',owner:x.owner,created_at:x.created_at})),
-  leaves:safe('leaves',x=>({owner:x.owner,from_date:x.from_date,to_date:x.to_date,created_at:x.created_at})),
+  approvals:safe('approvals',x=>({kind:['leave','contract','payroll','other'].includes(x.kind)?x.kind:'other',owner:taskCenterOwner(x.requester),created_at:x.created_at})),
+  leaves:safe('leaves',x=>({owner:taskCenterOwner(x.user_id),from_date:x.from_date,to_date:x.to_date,created_at:x.created_at})),
   contractsExpired:safe('contractsExpired',x=>({owner:taskCenterOwner(x.user_id),type:x.type,end_date:x.end_date,status:x.status})),
   contractsDue:safe('contractsDue',x=>({owner:taskCenterOwner(x.user_id),type:x.type,end_date:x.end_date,status:x.status})),
   documents:safe('documents',x=>({owner:taskCenterOwner(x.user_id),due_date:x.due_date,status:x.status})),
@@ -206,8 +206,8 @@ function taskCenterDetailsPanel(tc){
  if(!tc.detailsLoaded&&!tc.detailsLoading)return panel('Danh sách hồ sơ và yêu cầu đang chờ','<p>Nạp danh sách tối giản từ các phân hệ mà quyền HR hiện tại được phép đọc. Chỉ tải tối đa 50 dòng mỗi nhóm và không lấy lý do nghỉ, tên tài liệu, ghi chú, nội dung phê duyệt hoặc JSON nghiệp vụ.</p>','<div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="hx.aiTaskDetailsRefresh()">Tải chi tiết các phân hệ</button></div>');
  if(tc.detailsLoading)return panel('Danh sách hồ sơ và yêu cầu đang chờ','<p>Đang tải dữ liệu đã giới hạn trường và số dòng…</p>');
  const d=tc.details||{},approvalKinds={leave:'Yêu cầu nghỉ phép',contract:'Yêu cầu hợp đồng',payroll:'Yêu cầu tiền lương',other:'Yêu cầu nghiệp vụ'};
- const approvals=arr(d.approvals).map(x=>'<tr><td>'+esc(approvalKinds[x.kind]||'Yêu cầu nghiệp vụ')+'</td><td>'+esc(taskCenterOwner(x.requester))+'</td><td>'+esc(taskDetailDate(x.created_at))+'</td><td>Đang chờ</td></tr>');
- const leaves=arr(d.leaves).map(x=>'<tr><td>'+esc(taskCenterOwner(x.user_id))+'</td><td>'+esc(taskDetailDate(x.from_date))+' – '+esc(taskDetailDate(x.to_date))+'</td><td>'+esc(taskDetailDate(x.created_at))+'</td><td>Đang chờ</td></tr>');
+ const approvals=arr(d.approvals).map(x=>'<tr><td>'+esc(approvalKinds[x.kind]||'Yêu cầu nghiệp vụ')+'</td><td>'+esc(x.owner)+'</td><td>'+esc(taskDetailDate(x.created_at))+'</td><td>Đang chờ</td></tr>');
+ const leaves=arr(d.leaves).map(x=>'<tr><td>'+esc(x.owner)+'</td><td>'+esc(taskDetailDate(x.from_date))+' – '+esc(taskDetailDate(x.to_date))+'</td><td>'+esc(taskDetailDate(x.created_at))+'</td><td>Đang chờ</td></tr>');
  const contracts=(rows)=>arr(rows).map(x=>{
   const type=['Thử việc','Xác định thời hạn','Không xác định thời hạn','Cộng tác viên'].includes(x.type)?x.type:'Hợp đồng';
   return '<tr><td>'+esc(taskCenterOwner(x.user_id))+'</td><td>'+esc(type)+'</td><td>'+esc(taskDetailDate(x.end_date))+'</td><td>'+esc(x.status||'—')+'</td></tr>';
