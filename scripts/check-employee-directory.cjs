@@ -7,6 +7,9 @@ const mustHave=[
   'content="2026-12-24.20"',
   'hr-employee-directory-2026-12-24-5',
   'V.emp=function()',
+  'const HR_EMPLOYEE_DIRECTORY_ENTERPRISE=V.emp;',
+  'V.emp=HR_EMPLOYEE_DIRECTORY_ENTERPRISE;',
+  'empDirectoryExport()',
   'function empDirectoryFiltered()',
   'function empDirectorySearch(v)',
   'empd-table-wrap',
@@ -22,4 +25,4 @@ const mustHave=[
   'empd-privacy'
 ];
 for(const fragment of mustHave) assert.ok(html.includes(fragment),'Missing employee directory contract: '+fragment);
-console.log('Employee directory contract passed: table-first responsive layout, search/filter, existing employee actions, import and role controls.');
+console.log('Employee directory contract passed: active enterprise renderer, responsive table, search/filter, export, employee actions, import and role controls.');
