@@ -133,3 +133,11 @@ A further catalog, function-body, trigger, privilege and policy dependency audit
 - Supabase organization plan is Free. Supabase documents leaked-password protection as Pro Plan and above; no paid upgrade was made and no Auth setting was changed. This feature remains blocked by the current subscription tier.
 
 **Deployment note:** migration 23 is independent of the frontend deployment; migration 24 must be applied only after the scoped frontend Pages workflow succeeds.
+
+
+## Follow-up — `hr_is_staff()` converted to SECURITY INVOKER (2026-12-24)
+
+- A dependency review confirmed the only invoker-trigger use is `hx_records_status_guard()`; authenticated callers have SELECT privilege on `profiles` and a self-row SELECT policy, so the helper can read only the caller's own role when invoked by that trigger.
+- Three other function-body callers (`force_signup_role()`, `hx_set_status()`, and `prevent_self_role_escalation()`) are SECURITY DEFINER and continue to invoke the helper in their trusted owner context.
+- Migration `25_hr_is_staff_invoker_guard.sql` changes the public helper to SECURITY INVOKER, pins its search_path, keeps authenticated/service_role EXECUTE for the trigger path and revokes anon/PUBLIC.
+- This removes the remaining helper-only authenticated SECURITY DEFINER warning without weakening role checks or changing the existing trigger object.
