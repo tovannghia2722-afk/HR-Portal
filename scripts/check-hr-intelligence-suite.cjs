@@ -31,6 +31,9 @@ assert.match(js,/Kết quả kiểm tra bản nháp/);
 assert.match(js,/Có bước trùng nội dung/);
 assert.doesNotMatch(js,/ai-wf-steps/,'Saving a workflow must preserve its managed step list');
 assert.match(js,/Mỗi quy trình tối đa 50 bước/);
+assert.match(js,/d\.steps\.length>50/);
+assert.match(js,/d\.steps\.some\(x=>!String\(x\)\.trim\(\)\|\|String\(x\)\.length>160\)/);
+assert.match(js,/Tên quy trình đã được sử dụng/);
 
 assert.match(js,/aiPlan/);
 assert.match(js,/const bridges=\{/);
