@@ -258,3 +258,13 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - Preserved the public `submit_application(...)` endpoint and every existing operational RPC; no function body, signature, trigger, policy, table or row is changed.
 - Added a static CI contract and included the migration in the additive-only SQL gate.
 - **Not applied to production.** Production ACL changes remain pending explicit approval and post-change role tests. The remaining authenticated SECURITY DEFINER findings, cross-employee `team_calendar()` projection, `maintenance_reset(text[])` guard testing, mutable search-path findings and leaked-password protection setting remain separate work items.
+
+
+## Phase 14 — SECURITY DEFINER isolation and Auth hardening review (2026-12-24)
+
+- Pinned all eight Search Path Mutable findings to a trusted explicit search path.
+- Added private SECURITY DEFINER RLS helpers and changed 166 policy expressions in place, without dropping/recreating policy objects.
+- Revoked direct client execution from public helper wrappers where no trigger/client dependency remains; preserved authenticated execution of \`hr_is_staff()\` for its existing invoker trigger dependency.
+- Restricted direct HR code generation to the internal \`hr_assign_code()\` caller, and changed self-profile updates to SECURITY INVOKER under existing RLS/column grants.
+- Added a scoped team-calendar endpoint and updated the frontend to use it; legacy calendar RPC lockdown is sequenced after Pages deploy.
+- Auth leaked-password protection is Pro-plan-and-above; this Supabase organization is currently Free. No plan/billing changes were made.
