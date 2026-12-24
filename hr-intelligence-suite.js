@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const state={tab:'command',cases:[],workflowDrafts:[],activeWorkflowId:null,workflowPreview:null,planning:{headcount:100,cost:12000000,growth:5},taskCenter:{loading:false,loaded:false,metrics:null,filter:'all',slaApprovals:2,updatedAt:null}};
+const state={tab:'command',cases:[],workflowDrafts:[],activeWorkflowId:null,workflowPreview:null,planning:{headcount:100,cost:12000000,growth:5},taskCenter:{loading:false,loaded:false,metrics:null,filter:'all',slaApprovals:2,updatedAt:null,items:[],itemsOk:false,itemsLoading:false,itemFilter:'all'}};
 const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arr=x=>Array.isArray(x)?x:[];
 const countProfiles=()=>{try{return typeof P!=='undefined'&&Array.isArray(P)?P.length:null}catch(_){return null}};
@@ -97,6 +97,66 @@ async function taskCountOnly(table,filter){
   return {ok:true,count:Number.isFinite(Number(r.count))?Number(r.count):0};
  }catch(_){return {ok:false,count:null}}
 }
+async function loadTaskCenterWorkItems(today,limit){
+ try{
+  if(typeof sb==='undefined'||!sb||typeof sb.from!=='function')return {ok:false,items:[]};
+  const maxRows=Math.max(1,Math.min(100,Number.isInteger(Number(limit))?Number(limit):100));
+  const columns='id,title,project,assignee,status,priority,start_date,end_date,progress';
+  const r=await sb.from('work_items').select(columns).in('status',TASK_ACTIVE_STATUSES).order('end_date',{ascending:true,nullsFirst:false}).limit(maxRows);
+  if(!r||r.error||!Array.isArray(r.data))return {ok:false,items:[]};
+  const items=r.data.map(x=>({
+   id:x&&x.id!=null?String(x.id):'',
+   title:String(x&&x.title||'').trim().slice(0,200),
+   project:String(x&&x.project||'').trim().slice(0,100),
+   assignee:x&&x.assignee!=null&&String(x.assignee).trim()?String(x.assignee):null,
+   status:String(x&&x.status||'todo'),
+   priority:String(x&&x.priority||'normal'),
+   startDate:x&&x.start_date?String(x.start_date).slice(0,10):'',
+   endDate:x&&x.end_date?String(x.end_date).slice(0,10):'',
+   progress:Number.isFinite(Number(x&&x.progress))?Math.max(0,Math.min(100,Math.round(Number(x.progress)))):0
+  })).filter(x=>x.id&&x.title);
+  return {ok:true,items};
+ }catch(_){return {ok:false,items:[]}}
+}
+function filterTaskCenterItems(items,filter,currentUserId,today){
+ const day=String(today||((typeof td==='string'&&td)||new Date().toISOString().slice(0,10))).slice(0,10),soon=taskShiftDate(day,3),uid=String(currentUserId||'');
+ return arr(items).filter(x=>{
+  if(filter==='mine')return !!uid&&String(x.assignee||'')===uid;
+  if(filter==='unassigned')return !x.assignee;
+  if(filter==='overdue')return !!x.endDate&&x.endDate<day;
+  if(filter==='dueSoon')return !!x.endDate&&x.endDate>=day&&x.endDate<=soon;
+  if(filter==='urgent')return ['urgent','high'].includes(String(x.priority||'').toLowerCase());
+  return true;
+ });
+}
+function taskCenterOwner(assignee){
+ if(!assignee)return 'Chưa phân công';
+ try{
+  const people=typeof P!=='undefined'&&Array.isArray(P)?P:[];
+  const p=people.find(x=>x&&String(x.id)===String(assignee));
+  return p&&p.name?String(p.name):'Người được giao';
+ }catch(_){return 'Người được giao'}
+}
+function taskCenterDueLabel(date,today){
+ if(!date)return 'Chưa đặt hạn';
+ const day=String(today||((typeof td==='string'&&td)||new Date().toISOString().slice(0,10))).slice(0,10);
+ const toUtc=x=>{const p=String(x).slice(0,10).split('-').map(Number);return Date.UTC(p[0],p[1]-1,p[2])};
+ const diff=Math.round((toUtc(date)-toUtc(day))/86400000);
+ if(!Number.isFinite(diff))return 'Chưa đặt hạn';
+ if(diff<0)return 'Quá hạn '+Math.abs(diff)+' ngày';
+ if(diff===0)return 'Hạn hôm nay';
+ if(diff<=3)return 'Còn '+diff+' ngày';
+ const p=String(date).slice(0,10).split('-');
+ return 'Hạn '+p[2]+'/'+p[1]+'/'+p[0];
+}
+function taskCenterItemPanel(tc){
+ const filters=[['all','Tất cả'],['mine','Việc của tôi'],['unassigned','Chưa phân công'],['overdue','Quá hạn'],['dueSoon','Trong 3 ngày'],['urgent','Ưu tiên cao']];
+ const selected=tc.itemFilter||'all',items=filterTaskCenterItems(tc.items,selected,typeof ME!=='undefined'&&ME?ME.id:null,tc.metrics&&tc.metrics.asOf);
+ const priorityLabel={urgent:'Khẩn cấp',high:'Cao',normal:'Thông thường',low:'Thấp'};
+ const statusLabel={todo:'Chưa bắt đầu',doing:'Đang thực hiện',review:'Chờ kiểm tra',paused:'Tạm dừng'};
+ const body=tc.itemsLoading?'<p>Đang tải danh sách công việc…</p>':!tc.itemsOk?'<div class="hr-intel-note">Chưa thể đọc danh sách chi tiết. Số đếm tổng hợp ở phía trên vẫn được giữ riêng; hãy thử cập nhật lại hoặc mở bảng công việc gốc.</div>':!items.length?'<div class="hr-intel-note">Không có công việc phù hợp với bộ lọc hiện tại.</div>':'<div style="overflow:auto"><table class="hr-intel-table"><thead><tr><th>Công việc / nhóm</th><th>Người phụ trách</th><th>Ưu tiên</th><th>Hạn xử lý</th><th>Trạng thái</th><th>Tiến độ</th></tr></thead><tbody>'+items.map(x=>'<tr><td><b>'+esc(x.title)+'</b><small style="display:block;color:var(--mu)">'+esc(x.project||'Chưa gắn nhóm / dự án')+'</small></td><td>'+esc(taskCenterOwner(x.assignee))+'</td><td>'+esc(priorityLabel[x.priority]||'Thông thường')+'</td><td>'+esc(taskCenterDueLabel(x.endDate,tc.metrics&&tc.metrics.asOf))+'</td><td>'+esc(statusLabel[x.status]||x.status)+'</td><td><b>'+x.progress+'%</b><div style="height:5px;background:var(--bd);border-radius:9px;overflow:hidden;margin-top:5px"><i style="display:block;height:100%;width:'+x.progress+'%;background:var(--ac);border-radius:9px"></i></div></td></tr>').join('')+'</tbody></table></div>';
+ return panel('Danh sách công việc chi tiết','<p>Hộp việc hiển thị tối đa 100 công việc đang mở, sắp theo hạn xử lý. Chỉ lấy tiêu đề, nhóm, người được giao, mức ưu tiên, ngày và tiến độ; không tải ghi chú, nhãn hoặc nội dung riêng tư.</p><div class="hr-intel-actions">'+filters.map(f=>'<button class="hr-intel-btn '+(selected===f[0]?'primary':'')+'" onclick="hx.aiTaskItemFilter(&quot;'+f[0]+'&quot;)">'+f[1]+'</button>').join('')+'</div><div style="font-size:11px;color:var(--mu);margin:8px 0">'+(tc.itemsOk?items.length+' công việc phù hợp · '+tc.items.length+' bản ghi tối đa được nạp':'Danh sách chi tiết chưa khả dụng')+'</div>'+body,'<div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="go(&quot;tasklist&quot;)">Mở bảng công việc để cập nhật</button></div>');
+}
 async function loadTaskCenterMetrics(slaDays,today){
  const day=String(today||((typeof td==='string'&&td)||new Date().toISOString().slice(0,10))).slice(0,10);
  const sla=Math.max(1,Math.min(30,Number.isInteger(Number(slaDays))?Number(slaDays):2));
@@ -170,8 +230,12 @@ function summarizeTaskCenter(m){
 }
 function startTaskCenterLoad(){
  const tc=state.taskCenter;if(tc.loading)return;
- tc.loading=true;
- loadTaskCenterMetrics(tc.slaApprovals,typeof td==='string'?td:undefined).then(m=>{tc.metrics=m;tc.updatedAt=new Date().toISOString()}).catch(()=>{tc.metrics=null}).finally(()=>{tc.loading=false;tc.loaded=true;if(state.tab==='taskcenter')draw()});
+ tc.loading=true;tc.itemsLoading=true;
+ Promise.all([loadTaskCenterMetrics(tc.slaApprovals,typeof td==='string'?td:undefined),loadTaskCenterWorkItems(typeof td==='string'?td:undefined,100)]).then(([m,list])=>{
+  tc.metrics=m;tc.items=list.items;tc.itemsOk=list.ok;tc.updatedAt=new Date().toISOString();
+ }).catch(()=>{tc.metrics=null;tc.items=[];tc.itemsOk=false}).finally(()=>{
+  tc.loading=false;tc.itemsLoading=false;tc.loaded=true;if(state.tab==='taskcenter')draw()
+ });
 }
 function taskQueueCard(q){
  const signals=[];
@@ -199,6 +263,7 @@ function taskCenter(){
  panel('Điều phối và SLA tham khảo','<p>SLA là mục tiêu vận hành tạm tính do HR điều chỉnh trong phiên; không thay thế thời hạn pháp luật, quy chế hoặc SLA đã được phê duyệt.</p><div class="hr-intel-form"><label>SLA mục tiêu phê duyệt (ngày)<input type="number" min="1" max="30" value="'+tc.slaApprovals+'" onchange="hx.aiTaskSla(this.value)"></label><label>Ngày dữ liệu tổng hợp<input type="text" readonly value="'+esc(tc.metrics.asOf||'')+'"></label><label>Cập nhật gần nhất<input type="text" readonly value="'+esc(updated)+'"></label></div><div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="hx.aiTaskRefresh()">Làm mới số liệu</button><button class="hr-intel-btn" onclick="go(&quot;tasklist&quot;)">Mở bảng công việc</button><button class="hr-intel-btn" onclick="go(&quot;approvals&quot;)">Mở phê duyệt</button></div>')+
  panel('Gợi ý ưu tiên tiếp theo',suggestions||row('Chưa có gợi ý','Các nguồn hiện không phát hiện việc cần xử lý.','Tốt'))+
  panel('Hộp việc tập trung','<p>Lọc theo tín hiệu để mở phân hệ nguồn. Các nhóm có thể giao nhau. Không hiển thị tên, mã hồ sơ, ghi chú, UUID, lương hoặc nội dung đề nghị.</p><div class="hr-intel-actions">'+filters.map(f=>'<button class="hr-intel-btn '+(selected===f[0]?'primary':'')+'" onclick="hx.aiTaskFilter(&quot;'+f[0]+'&quot;)">'+f[1]+'</button>').join('')+'</div><div class="hr-intel-grid" style="grid-template-columns:repeat(auto-fit,minmax(245px,1fr));margin-top:12px">'+(cards.map(taskQueueCard).join('')||'<div class="hr-intel-note">Không có nhóm việc phù hợp bộ lọc hiện tại.</div>')+'</div>')+
+ taskCenterItemPanel(tc)+
  (unavailable?'<div class="hr-intel-note">'+unavailable+' truy vấn nguồn chưa truy cập được. Dấu “—” nghĩa là chưa có số liệu, không phải bằng 0.</div>':'')+
  '<div class="hr-intel-note">Bảng này chỉ thực hiện truy vấn số đếm tổng hợp (count-only). Mọi thay đổi phân công, phê duyệt, hợp đồng, nghỉ phép và hồ sơ phải thực hiện trong phân hệ gốc theo quyền hiện có.</div>';
 }
@@ -220,7 +285,7 @@ const bridges={
 const linksFor=k=>{const a=bridges[k]||[];return a.length?'<div class="hr-intel-panel"><h3>Liên kết đến phân hệ đang có</h3><div class="hr-intel-actions">'+a.map(x=>'<button class="hr-intel-btn" onclick="go(\''+x[0]+'\')">'+esc(x[1])+'</button>').join('')+'</div></div>':''};
 const views={taskcenter:taskCenter,command,workflow,quality,cases,documents,compliance,planning,skills,compensation,organization,integrations,roadmap:roadmapView};
 function render(){css();return '<div class="hr-intel"><div class="hr-intel-hero"><div style="font-size:10px;letter-spacing:.14em;font-weight:800;opacity:.8;margin-bottom:8px">HR INTELLIGENCE SUITE · PHASE 1</div><h2>Trung tâm điều hành nhân sự</h2><p>Điều hành, tự động hóa, kiểm soát chất lượng và hoạch định nhân lực trong một không gian thống nhất. Tác vụ nhạy cảm luôn cần HR xác nhận.</p></div><div class="hr-intel-tabs">'+tabs.map(t=>'<button class="hr-intel-tab '+(state.tab===t[0]?'active':'')+'" onclick="hx.aiTab(\''+t[0]+'\')"><i class="ti '+t[3]+'"></i> '+((typeof LANG!=='undefined'&&LANG==='en')?t[2]:t[1])+'</button>').join('')+'</div>'+views[state.tab]()+linksFor(state.tab)+'<div style="font-size:10px;color:var(--mu);text-align:right">Read-only by default · Human approval required</div></div>'}
-window.HRIntelligenceSuite={render,loadTaskCenterMetrics,summarizeTaskCenter};
+window.HRIntelligenceSuite={render,loadTaskCenterMetrics,loadTaskCenterWorkItems,filterTaskCenterItems,summarizeTaskCenter};
 window.hx=window.hx||{};
 Object.assign(window.hx,{
  aiTab:k=>{if(views[k])state.tab=k;draw()},
@@ -246,6 +311,7 @@ Object.assign(window.hx,{
  aiPlan:(k,v)=>{if(!['headcount','cost','growth'].includes(k))return;const n=Number(v);if(Number.isFinite(n))state.planning[k]=Math.max(k==='growth'?-100:0,Math.min(k==='cost'?1e9:k==='growth'?300:100000,n));},
  aiTaskRefresh:()=>{const tc=state.taskCenter;tc.loaded=false;tc.metrics=null;startTaskCenterLoad()},
  aiTaskFilter:k=>{if(['all','open','overdue','dueSoon','unassigned'].includes(k)){state.taskCenter.filter=k;draw()}},
+ aiTaskItemFilter:k=>{if(['all','mine','unassigned','overdue','dueSoon','urgent'].includes(k)){state.taskCenter.itemFilter=k;draw()}},
  aiTaskSla:v=>{const n=Number(v);if(!Number.isInteger(n)||n<1||n>30)return;state.taskCenter.slaApprovals=n;state.taskCenter.loaded=false;state.taskCenter.metrics=null;startTaskCenterLoad()},
  aiPlanApply:()=>draw()
 });
