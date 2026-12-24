@@ -5049,6 +5049,11 @@ const _draw2=draw;
 draw=function(){_draw2();try{addTabs();tuneTables();upgradeButtons();fixNtf();fitKpi()}catch(e){console.warn(e)}};
 window.addEventListener("resize",()=>{try{fitKpi()}catch(e){}});
 
+window.EMP_DIRECTORY_UI=EMP_DIRECTORY_UI;
+window.empDirectoryEnterpriseView=empDirectoryEnterpriseView;
+window.empDirectorySearch=empDirectorySearch;
+window.empDirectorySetPage=empDirectorySetPage;
+window.empDirectorySetSize=empDirectorySetSize;
 syncFab();
 })();
 
@@ -5324,7 +5329,7 @@ V.emp=function(){
     <p class="emp-empty" id="emp-none" hidden>${T2("Không tìm thấy nhân viên phù hợp.","No matching employees.")}</p>
   </div>`;
 };
-V.emp=empDirectoryEnterpriseView;
+V.emp=window.empDirectoryEnterpriseView;
 
 window.empPanel=id=>["emp-add","emp-imp"].forEach(x=>{const el=document.getElementById(x);if(el)el.hidden=x===id?!el.hidden:true});
 window.empFilter=()=>{
