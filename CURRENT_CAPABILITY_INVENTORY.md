@@ -183,3 +183,13 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - Every imported workflow gets a fresh local ID; the source ID is never reused.
 - Rejected imports do not mutate drafts. Accepted imports remain session-only and are not scheduled or executed.
 - CI runs handler-level tests covering valid import, malformed schema, activation flag, duplicate names, byte limits, field bounds and no mutation on rejection.
+
+
+### Phase 7 — cross-module workflow handoff map (2026-12-24.16)
+
+- Added a five-workflow handoff map for contract lifecycle, onboarding, offboarding, credential/permit tracking, and pre-payroll review.
+- Each map exposes direct navigation to existing operational screens (contracts, employee documents, approvals, HR audit, onboarding/offboarding, payroll, insurance, archive, training, analytics and Integration Hub).
+- Links reuse registered HR Portal routes and do not create duplicate CRUD screens or data stores.
+- CI verifies every handoff target exists in the management menu/route registry.
+- This phase provides guided navigation only. It does not claim live cross-module data synchronization, create approvals, write HR records, schedule workflows or invoke third-party providers.
+- No SQL, production data, RLS, ACL or employee-record access was changed.

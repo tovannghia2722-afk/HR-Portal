@@ -6,8 +6,8 @@ const vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8');
 const js=fs.readFileSync('hr-intelligence-suite.js','utf8');
 new vm.Script(js,{filename:'hr-intelligence-suite.js'});
-assert.match(html,/<meta name="hr-build" content="2026-12-24\.15">/);
-assert.match(html,/window\.HR_BUILD=['"]2026-12-24\.15['"]/);
+assert.match(html,/<meta name="hr-build" content="2026-12-24\.16">/);
+assert.match(html,/window\.HR_BUILD=['"]2026-12-24\.16['"]/);
 assert.match(html,/\["aiCommand","Trung tâm điều hành HR","HR command center"\]/);
 assert.match(html,/addView\(["']aiCommand["']/);
 assert.match(html,/src=["']\.\/hr-intelligence-suite\.js["']/);
@@ -54,8 +54,14 @@ assert.match(js,/duplicateCode/);
 assert.match(js,/missingDept/);
 
 const bridgeTargets=['analytics','approvals','emp','integrationHub','onboarding','offboarding','ctFlow','dossierQuality','health','hrAudit','hxTicket','hxIncident','empDocs','docScan','archive','docReg','law','insurance','docPol','recPlan','departments','org','ldComp','training','performance','grades','salaryComponents','pay','empMaster'];
+const handoffTargets=['ctFlow','docReg','empDocs','approvals','hrAudit','onboarding','emp','integrationHub','offboarding','pay','insurance','archive','training','analytics','salaryComponents'];
+assert.match(js,/workflowHandoffs/);
+assert.match(js,/workflowHandoffPanel/);
+assert.match(js,/Bản đồ bàn giao đa phân hệ/);
+
 const menu=html.match(/const GR=\[([\s\S]*?)\n\];/);
 assert.ok(menu,'Management menu registry must exist');
+for(const key of handoffTargets) assert.ok(menu[1].includes('["'+key+'"'),'Workflow handoff route must exist in menu: '+key);
 for(const key of bridgeTargets) assert.ok(menu[1].includes('["'+key+'"'),'Bridge target must exist in menu: '+key);
 
 assert.doesNotMatch(js,/\.from\(['"][^'"]+['"]\)\.(insert|update|upsert|delete)\(/,'Suite must not write to Supabase in phase 1');
