@@ -58,10 +58,10 @@ const handoffTargets=['ctFlow','docReg','empDocs','approvals','hrAudit','onboard
 assert.match(js,/workflowHandoffs/);
 assert.match(js,/workflowHandoffPanel/);
 assert.match(js,/Bản đồ bàn giao đa phân hệ/);
-for(const key of handoffTargets) assert.ok(menu[1].includes('["'+key+'"'),'Workflow handoff route must exist in menu: '+key);
 
 const menu=html.match(/const GR=\[([\s\S]*?)\n\];/);
 assert.ok(menu,'Management menu registry must exist');
+for(const key of handoffTargets) assert.ok(menu[1].includes('["'+key+'"'),'Workflow handoff route must exist in menu: '+key);
 for(const key of bridgeTargets) assert.ok(menu[1].includes('["'+key+'"'),'Bridge target must exist in menu: '+key);
 
 assert.doesNotMatch(js,/\.from\(['"][^'"]+['"]\)\.(insert|update|upsert|delete)\(/,'Suite must not write to Supabase in phase 1');
