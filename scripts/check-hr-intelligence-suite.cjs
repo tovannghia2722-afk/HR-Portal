@@ -6,8 +6,8 @@ const vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8');
 const js=fs.readFileSync('hr-intelligence-suite.js','utf8');
 new vm.Script(js,{filename:'hr-intelligence-suite.js'});
-assert.match(html,/<meta name="hr-build" content="2026-12-24\.16">/);
-assert.match(html,/window\.HR_BUILD=['"]2026-12-24\.16['"]/);
+assert.match(html,/<meta name="hr-build" content="2026-12-24\.17">/);
+assert.match(html,/window\.HR_BUILD=['"]2026-12-24\.17['"]/);
 assert.match(html,/\["aiCommand","Trung tâm điều hành HR","HR command center"\]/);
 assert.match(html,/addView\(["']aiCommand["']/);
 assert.match(html,/src=["']\.\/hr-intelligence-suite\.js["']/);
@@ -67,3 +67,16 @@ for(const key of bridgeTargets) assert.ok(menu[1].includes('["'+key+'"'),'Bridge
 assert.doesNotMatch(js,/\.from\(['"][^'"]+['"]\)\.(insert|update|upsert|delete)\(/,'Suite must not write to Supabase in phase 1');
 assert.doesNotMatch(js,/(?:window\.)?(?:localStorage|sessionStorage)\s*\./,'Drafts must not persist sensitive case data in browser storage');
 console.log('HR Intelligence Suite contract passed: navigation, 12 sections, build marker and read-only safety.');
+
+
+assert.match(js,/\['tasks','Việc cần làm','Task Center'/);
+assert.match(js,/tasks:taskCenter/);
+assert.match(js,/function collectSmartTasks/);
+assert.match(js,/function smartTaskSummary/);
+assert.match(js,/aiTaskAdd/);
+assert.match(js,/aiTaskComplete/);
+assert.match(js,/aiTaskAssign/);
+assert.match(js,/aiTaskExport/);
+assert.match(js,/Không ghi database hoặc thay đổi quyền/);
+const taskRoutes=['leave','ct','emp','empDocs','onboarding','offboarding','tk','attAdjust','shiftSwaps','insurance','interviews'];
+for(const key of taskRoutes) assert.ok(menu[1].includes('["'+key+'"'),'Smart Task Center route must exist: '+key);
