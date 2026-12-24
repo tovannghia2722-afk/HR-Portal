@@ -2961,7 +2961,7 @@ function empDirectorySearch(v){
 }
 function empDirectorySetPage(page){EMP_DIRECTORY_UI.page=Math.max(1,Number(page)||1);draw()}
 function empDirectorySetSize(size){EMP_DIRECTORY_UI.size=[10,20,50].includes(Number(size))?Number(size):10;EMP_DIRECTORY_UI.page=1;draw()}
-V.emp=function(){
+function empDirectoryEnterpriseView(){
  if(VIEW_USER)return empDetail(VIEW_USER);
  const rows=empDirectoryFiltered(),depts=[...new Set(P.map(e=>String(e.dept||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
  const active=P.filter(isActive).length,inactive=P.length-active,hrCount=P.filter(e=>e.role==='hr').length,H=LANG==='en',w=(a,b)=>H?b:a;
@@ -5321,7 +5321,9 @@ V.emp=function(){
     </div>
     <div class="emp-cap"><span>${T2("Nhân viên","Employee")}</span><span>${T2("Liên hệ","Contact")}</span><span>${T2("Vị trí","Position")}</span><span>${T2("Vai trò","Role")}</span><span>${T2("Lương","Salary")}</span><span></span></div>
     <ul class="emp-list">${rows}</ul>
-    <p class="emp-empty" id="emp-none" hidden>${T2("Không tìm thấy nhân viên phù hợp.","No matching employees.")}</p>
+    <p class="emp-empty" id="emp-none" hidden>${T2("Không tìm thấy nhân viên phù hợp.","No matching employees.
+V.emp=empDirectoryEnterpriseView;
+")}</p>
   </div>`;
 };
 window.empPanel=id=>["emp-add","emp-imp"].forEach(x=>{const el=document.getElementById(x);if(el)el.hidden=x===id?!el.hidden:true});
