@@ -217,3 +217,14 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - Detail-list failures remain visibly unavailable rather than appearing as an empty queue. The 100-row cap is explicit; the source module remains the complete list.
 - Live, read-only RLS audit found an existing permissive `work_items_read` SELECT policy with `qual=true` for the `authenticated` role. The Task Center itself remains HR-gated in the frontend, but that UI gate does not narrow direct API access. This pre-existing policy was not changed because the shared work board's intended employee visibility and all dependent screens must be assessed before altering RLS.
 - No production SQL, schema, RLS, ACL, Storage, or HR-record writes were performed.
+
+
+### Phase 10 — HR Smart Task Center: RLS-scoped multi-source detail queues (2026-12-24.19)
+
+- Added an on-demand detail view for existing pending approvals, leave requests, expired/due-soon contracts, employee-document status gaps, and open onboarding/offboarding checklists.
+- Before implementation, audited the existing `pg_policies` entries and table catalog for `appr_flows`, `leaves`, `contracts`, `employee_documents`, and `tasks`. The current HR role is admitted by the relevant HR SELECT predicates; the detail queries continue to use the signed-in Supabase session and existing RLS rather than service-role access.
+- Each source query selects a narrowly defined projection and is capped at 50 rows. The Task Center does not retrieve leave reasons/attachments, approval titles/amounts/JSON payloads/step arrays, document names/storage paths/notes, checklist titles/notes, salary or employee contact data.
+- Employee/requester IDs remain internal for resolving names from the already-loaded HR profile list; UUIDs are not rendered. No details are written back and each group links to its existing source module for any follow-up action.
+- Source failures are surfaced separately and are not rendered as a confirmed empty queue.
+- The existing `work_items_read` policy remains a separate known database security issue: it has permissive SELECT `qual=true` for authenticated users. It was not altered by these phases; a least-privilege RLS change needs a complete impact assessment of the shared task board and route consumers.
+- No production SQL, DDL, data, RLS, ACL, Storage or employee-record mutations were performed.
