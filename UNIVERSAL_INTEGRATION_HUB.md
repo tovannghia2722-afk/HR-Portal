@@ -16,12 +16,12 @@ Không có giao thức chung cho mọi nhà cung cấp. Mức tích hợp thực
 6. **Orchestration** — lịch đồng bộ, event queue, retry có điều kiện, idempotency, checkpoint và xử lý dead-letter.
 7. **Monitoring & Audit** — trạng thái connector, lịch sử chạy, thời gian phản hồi, lỗi, đối soát và truy vết theo correlation ID.
 
-## Phần đã triển khai trong build 2026-12-23.10
+## Phần đã triển khai trong build 2026-12-24.14
 
 - Menu **Cài đặt → Trung tâm kết nối hệ thống** và route `integrationHub`.
 - Thư viện 17 mẫu khởi tạo cho dịch vụ công, BHXH/IVAN, thuế, eOffice, HIS, LIS/PACS/RIS, kế toán, ERP/CRM, HRM/Payroll, chấm công, ngân hàng, hóa đơn điện tử, ký số, workspace, lưu trữ, database và connector tùy chỉnh.
 - Tạo/sửa/xóa cấu hình connector; lưu metadata không bí mật trong localStorage của thiết bị.
-- Kiểm tra endpoint HTTPS công khai bằng GET, không gửi cookie hoặc thông tin xác thực; timeout 10 giây. Lỗi CORS/DNS/TLS không được diễn giải thành kết luận máy chủ ngoại tuyến.
+- Kiểm tra endpoint HTTPS công khai bằng GET, không gửi cookie hoặc thông tin xác thực; timeout 10 giây. Chỉ chấp nhận hostname DNS đầy đủ; từ chối IP literal, hostname local/reserved, URL fragment, userinfo và tham số truy vấn giống bí mật. Quy tắc phía trình duyệt được đồng bộ với Integration Gateway. Đây vẫn là kiểm tra truy cập công khai, không xác minh nghiệp vụ hoặc quyền dữ liệu. Lỗi CORS/DNS/TLS không được diễn giải thành kết luận máy chủ ngoại tuyến.
 - Xem trước và ánh xạ CSV/TSV/JSON/XML sang bộ trường chuẩn cho nhân sự, phòng ban, chấm công, nghỉ phép, bảng lương, hợp đồng và tài sản.
 - Kiểm tra trường bắt buộc và khóa trùng; xuất JSON đã ánh xạ sau khi chạy thử.
 - Nhật ký cấu hình cục bộ tối đa 60 sự kiện; không lưu payload, nội dung file hoặc bí mật.
@@ -93,3 +93,14 @@ The HR Portal exposes **Check Gateway** and **Validate on Gateway** controls. Th
 - No SQL migration, production schema/RLS/ACL change, or service-role usage.
 - No external connector adapter, credential store, shared registry, queue, background schedule, retry, idempotency or reconciliation is enabled by this phase.
 - SFTP/database/certificate configuration must be introduced only through a backend secret/configuration store after owner-approved provider access.
+
+
+## Endpoint validation hardening — build 2026-12-24.14
+
+The browser-side endpoint guard and the Integration Gateway now enforce the same metadata rules:
+- HTTPS only; no URL username/password, fragments, or secret-like query parameter names.
+- Fully qualified DNS hostnames only; IP-literal IPv4/IPv6 endpoints are rejected.
+- Local and reserved suffixes such as \`.localhost\`, \`.local\`, \`.lan\`, \`.home\`, \`.internal\`, \`.test\`, \`.example\`, \`.invalid\` and \`.onion\` are rejected.
+- DNS label syntax and hostname length are checked before a public GET probe.
+
+This is input validation, not DNS resolution or proof that a hostname resolves to a public address. The browser probe remains unauthenticated, GET-only, cookie-free and time-bounded. Server-side outbound adapters still require independent egress allowlisting and SSRF defenses before any provider call is enabled.
