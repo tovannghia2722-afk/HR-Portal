@@ -88,3 +88,19 @@ These tests must run with real JWT role contexts in an approved non-production p
 - No automatic correction, backfill, document creation, deletion, or database write is performed.
 - Regression gate: inline JavaScript parse + `scripts/check-dossier-quality.cjs` verifies route registration and the read-only contract.
 - Acceptance: verify HR-only access, empty-state behavior, mixed VI/EN translation, large employee lists, duplicate codes, missing profile fields, expired/upcoming documents, and confirm existing employee routes and exports remain unchanged.
+
+
+## 8. Integration Gateway endpoint validation
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| INT-SEC-001 | Configure an HTTPS endpoint with a fully qualified public DNS hostname | Metadata validation accepts the endpoint shape; no provider call is implied |
+| INT-SEC-002 | Configure HTTP, URL userinfo, URL fragments, or secret-like query parameters | Validation rejects the endpoint |
+| INT-SEC-003 | Configure IPv4 or IPv6 literal endpoints, including loopback/private examples | Validation rejects every IP-literal endpoint |
+| INT-SEC-004 | Configure local/reserved suffixes such as \`.localhost\`, \`.internal\`, \`.test\`, \`.example\`, \`.invalid\` or \`.onion\` | Validation rejects the hostname |
+| INT-SEC-005 | Configure a single-label hostname or invalid/overlong DNS label | Validation rejects the hostname |
+| INT-SEC-006 | Browser endpoint probe runs against an accepted public REST endpoint | GET only, cookies omitted, no authorization header, 10-second timeout |
+| INT-SEC-007 | Browser reports CORS, DNS or TLS failure | UI does not claim the provider server is offline |
+| INT-SEC-008 | Any connector metadata is validated or endpoint is probed | No employee payload, credentials, SQL, schema, RLS or ACL change occurs |
+
+These tests cover URL/hostname shape only. They do not replace DNS resolution checks, outbound allowlisting, provider contract tests or security review for a future server-side adapter.
