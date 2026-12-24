@@ -27,6 +27,10 @@ assert.match(js,/aiWorkflowMoveStep/);
 assert.match(js,/aiWorkflowDuplicate/);
 assert.match(js,/aiWorkflowDelete/);
 assert.match(js,/Mỗi quy trình tối đa 50 bước/);
+assert.match(js,/d\\.steps\\.length>50/);
+assert.match(js,/d\\.steps\\.some\\(x=>!String\\(x\\)\\.trim\\(\\)\\|\\|String\\(x\\)\\.length>160\\)/);
+assert.match(js,/Tên quy trình đã được sử dụng/);
+assert.doesNotMatch(js,/ai-wf-steps/);
 
 assert.match(js,/aiPlan/);
 assert.match(js,/const bridges=\{/);
