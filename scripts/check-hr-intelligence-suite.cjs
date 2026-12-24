@@ -20,7 +20,7 @@ assert.match(js,/aiWorkflowDraft/);
 assert.match(js,/aiWorkflowSave/);
 assert.match(js,/aiWorkflowExport/);
 assert.match(js,/ai-wf-steps/);
-assert.match(js,/execution_enabled:false/);
+assert.match(js,/execution_enabled:false/);\nassert.match(js,/aiWorkflowAddStep/);\nassert.match(js,/aiWorkflowRemoveStep/);\nassert.match(js,/aiWorkflowMoveStep/);\nassert.match(js,/aiWorkflowDuplicate/);\nassert.match(js,/aiWorkflowDelete/);\nassert.match(js,/Mỗi quy trình tối đa 50 bước/);
 
 assert.match(js,/aiPlan/);
 assert.match(js,/const bridges=\{/);
