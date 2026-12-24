@@ -6,12 +6,12 @@ const vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8');
 const js=fs.readFileSync('hr-intelligence-suite.js','utf8');
 new vm.Script(js,{filename:'hr-intelligence-suite.js'});
-assert.match(html,/<meta name="hr-build" content="2026-12-24\.16">/);
-assert.match(html,/window\.HR_BUILD=['"]2026-12-24\.16['"]/);
+assert.match(html,/<meta name="hr-build" content="2026-12-24\.17">/);
+assert.match(html,/window\.HR_BUILD=['"]2026-12-24\.17['"]/);
 assert.match(html,/\["aiCommand","Trung tâm điều hành HR","HR command center"\]/);
 assert.match(html,/addView\(["']aiCommand["']/);
 assert.match(html,/src=["']\.\/hr-intelligence-suite\.js["']/);
-for(const tab of ['command','workflow','quality','cases','documents','compliance','planning','skills','compensation','organization','integrations','roadmap']){
+for(const tab of ['taskcenter','command','workflow','quality','cases','documents','compliance','planning','skills','compensation','organization','integrations','roadmap']){
   assert.match(js,new RegExp("['\"]"+tab+"['\"]"),'Missing suite section: '+tab);
 }
 assert.match(js,/window\.HRIntelligenceSuite/);
@@ -49,11 +49,21 @@ assert.match(js,/Tên quy trình đã được sử dụng/);
 
 assert.match(js,/aiPlan/);
 assert.match(js,/const bridges=\{/);
+assert.match(js,/taskcenter:taskCenter/);
 assert.match(js,/employee_code/);
 assert.match(js,/duplicateCode/);
 assert.match(js,/missingDept/);
 
 const bridgeTargets=['analytics','approvals','emp','integrationHub','onboarding','offboarding','ctFlow','dossierQuality','health','hrAudit','hxTicket','hxIncident','empDocs','docScan','archive','docReg','law','insurance','docPol','recPlan','departments','org','ldComp','training','performance','grades','salaryComponents','pay','empMaster'];
+const taskCenterTargets=['tasklist','approvals','leave','ctFlow','dossierQuality'];
+for(const key of taskCenterTargets) assert.ok(menu[1].includes('["'+key+'"'),'Task Center route must exist in menu: '+key);
+assert.match(js,/loadTaskCenterMetrics/);
+assert.match(js,/summarizeTaskCenter/);
+assert.match(js,/select\('id',\{count:'exact',head:true\}\)/);
+assert.match(js,/HR Smart Task Center/);
+assert.match(js,/aiTaskSla/);
+assert.match(js,/aiTaskFilter/);
+
 const handoffTargets=['ctFlow','docReg','empDocs','approvals','hrAudit','onboarding','emp','integrationHub','offboarding','pay','insurance','archive','training','analytics','salaryComponents'];
 assert.match(js,/workflowHandoffs/);
 assert.match(js,/workflowHandoffPanel/);
