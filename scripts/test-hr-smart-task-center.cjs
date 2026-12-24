@@ -111,6 +111,8 @@ assert.equal(typeof api.summarizeTaskCenter,'function');
  assert.equal(details.ok,true);
  assert.equal(details.unavailable.length,0);
  assert.equal(details.approvals.length,2);
+ assert.ok(!JSON.stringify(details).includes('private-user-1'));
+ assert.ok(!JSON.stringify(details).includes('private-user-2'));
  assert.equal(details.leaves.length,2);
  assert.equal(details.contractsExpired.length,1);
  assert.equal(details.contractsDue.length,2);
@@ -121,11 +123,11 @@ assert.equal(typeof api.summarizeTaskCenter,'function');
  const detailCalls=calls.slice(-6);
  assert.deepEqual(detailCalls.map(x=>x.table).sort(),['appr_flows','contracts','contracts','employee_documents','leaves','tasks'].sort());
  const allowed={
-  appr_flows:'id,kind,requester,status,created_at,step_idx',
-  leaves:'id,user_id,from_date,to_date,status,created_at',
-  contracts:'id,user_id,type,end_date,status',
-  employee_documents:'id,user_id,due_date,status',
-  tasks:'id,user_id,kind,created_at'
+  appr_flows:'kind,requester,created_at',
+  leaves:'user_id,from_date,to_date,created_at',
+  contracts:'user_id,type,end_date,status',
+  employee_documents:'user_id,due_date,status',
+  tasks:'user_id,kind,created_at'
  };
  assert.ok(detailCalls.every(c=>c.columns===allowed[c.table]&&c.limit===50));
  assert.ok(detailCalls.every(c=>!/reason|reject_reason|attachment_url|document_name|storage_path|note|title|amount|steps|data|salary|phone/i.test(c.columns)));
