@@ -193,3 +193,17 @@ Workflow templates can now be turned into editable in-session drafts with a titl
 - CI verifies every handoff target exists in the management menu/route registry.
 - This phase provides guided navigation only. It does not claim live cross-module data synchronization, create approvals, write HR records, schedule workflows or invoke third-party providers.
 - No SQL, production data, RLS, ACL or employee-record access was changed.
+
+
+### Phase 8 — HR Smart Task Center (2026-12-24.17)
+
+- Added a dedicated "Việc cần làm / Task Center" section and a summary card on the HR Intelligence command dashboard.
+- Aggregates pending leave approvals, upcoming contract end dates, probation checkpoints, incomplete/expired/upcoming employee documents, onboarding and offboarding checklists, legacy checklist items, pending attendance adjustments, shift-swap requests, open insurance cases and scheduled interviews.
+- Uses only arrays already loaded into the authenticated app session; does not issue additional database queries. HR-only aggregate sources are suppressed for non-HR sessions; non-HR view can only see the user's own pending leave requests.
+- Summarizes source tasks without employee names, employee IDs, document contents, health details, salary values or private storage paths.
+- Adds overdue/today/next-7-days/undated/high-priority filters, search, suggested next steps and direct navigation to existing modules.
+- Adds session-only role routing, manual follow-up creation, completion toggles and deletion. These are not persisted and do not change actual module ownership or permissions.
+- Adds an aggregate CSV export that excludes employee identifiers and private record details.
+- Task urgency comes only from dates/statuses present in source records. Items without an actual due date are explicitly shown as undated; no legal or contractual SLA is inferred.
+- CI includes runtime aggregation/action tests and confirms every linked route exists.
+- No SQL, database writes, migrations, RLS/ACL changes, production data mutations or third-party calls.
