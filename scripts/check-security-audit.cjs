@@ -20,4 +20,8 @@ assert.match(audit, /no longer directly callable by client roles/i,
   'The audit must distinguish direct RPC ACL from trigger execution');
 assert.match(audit, /submit_application[\s\S]*?rate-limit or CAPTCHA/i,
   'The audit must track the public recruitment RPC and its abuse-protection gap');
+const rpcAclSql = fs.readFileSync('22_rpc_helper_anon_acl_guard.sql', 'utf8');
+assert.match(audit, /RPC helper ACL follow-up — 2026-12-24/i, 'Audit must document the live RPC helper ACL review');
+assert.match(rpcAclSql, /REVOKE EXECUTE ON FUNCTION public\\.hr_is_manager_of\\(uuid\\) FROM anon, PUBLIC/i);
+assert.doesNotMatch(rpcAclSql, /submit_application/i, 'Public intake RPC must remain outside this change');
 console.log('Security Definer audit contract passed; high-risk findings remain documented and unmodified pending tests.');
