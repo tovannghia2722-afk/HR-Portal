@@ -160,3 +160,10 @@ The read-only profile metadata check now also aggregates missing and duplicate e
 
 Workflow templates can now be turned into editable in-session drafts with a title, trigger type, owner role, SLA and ordered processing steps. Drafts can be reviewed and exported as JSON. They are deliberately not persisted or executed: no scheduler, email, approval mutation or HR-record write is enabled. Production automation will require a separately approved server-side execution design, permission review, idempotency/retry model and audit trail.
 \n\n### Phase 4 — workflow designer usability controls (2026-12-24.10)\n\n- Workflow drafts now support adding, removing and reordering steps, with a 50-step cap and 160-character per-step limit.\n- Drafts can be duplicated and deleted with a confirmation prompt.\n- Existing title, trigger, owner, SLA validation and JSON export remain available.\n- Drafts remain in memory only; no browser persistence, database writes, notifications, approvals or scheduled execution were added.\n- Regression contract covers the new controls and synchronized build marker.\n
+
+### Phase 5 — workflow draft validation hardening (2026-12-24.11)
+
+- Fixed workflow save to preserve the ordered steps managed by the step controls instead of reading a removed legacy textarea.
+- Saving validates 1–50 non-empty steps, each no longer than 160 characters, and prevents duplicate draft titles.
+- Drafts remain in-memory; no persistence, scheduling, notification or HR-record writes were introduced.
+- Added regression assertions for the save-path regression and validation limits.
