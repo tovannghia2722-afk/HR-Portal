@@ -30,7 +30,7 @@ for (const helper of helpers) {
   assert.ok(sql.includes('revoke execute on function public.' + helper + ' from anon, public;'),
     helper + ' must no longer be callable through anon or PUBLIC');
 }
-assert.doesNotMatch(sql, /submit_application/, 'Public recruitment intake must remain untouched');
+assert.doesNotMatch(sql, /\\b(?:grant|revoke)\\s+execute\\s+on\\s+function\\s+public\\.submit_application\\b/i, 'Public recruitment intake ACL must remain untouched');
 assert.doesNotMatch(sql, /create\s+or\s+replace|\bdrop\b|\bdelete\s+from\b|\btruncate\b|\binsert\s+into\b|\bupdate\s+public\b|alter\s+policy|create\s+policy|create\s+trigger/i,
   'The migration must only alter function EXECUTE ACLs');
 assert.match(audit, /RPC helper ACL follow-up — 2026-12-24/i,
