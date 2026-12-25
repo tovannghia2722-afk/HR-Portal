@@ -15,7 +15,7 @@ assert.doesNotMatch(src,/sk-[A-Za-z0-9]{20,}/);
 const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/\s+/g,' ').trim();
 const definitions=[
  {id:'report',label:'Báo cáo nhân sự',role:'hr',m:q=>/bao cao nhan su|headcount/.test(q)},
- {id:'legal-library-search',label:'Tra cứu pháp luật HR',role:'all',m:q=>/(luat|nghi dinh|thong tu|dieu \d+|bhxh|bhyt|bhtn|tncn)/.test(q)},
+ {id:'legal-library-search',label:'Tra cứu pháp luật HR',role:'all',m:q=>/(luat|nghi dinh|thong tu|dieu \d+|bhxh|bhyt|bhtn|tncn)/.test(q)&&!/(tinh|uoc tinh|bao nhieu tien|cong thuc)/.test(q)},
  {id:'overtime-preview',label:'Ước tính OT',role:'all',m:q=>/(tinh|uoc tinh).{0,30}(ot|tang ca)|(ot|tang ca).{0,30}(gio|luong)/.test(q)},
  {id:'social-insurance-preview',label:'Ước tính BHXH',role:'all',m:q=>/(bhxh|bhyt|bhtn|bao hiem)/.test(q)},
  {id:'gross-net-preview',label:'Tính Gross Net',role:'all',m:q=>/gross.{0,10}net|net.{0,10}gross/.test(q)},
