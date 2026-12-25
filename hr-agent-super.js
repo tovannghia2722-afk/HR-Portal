@@ -20,6 +20,32 @@ const SAFE_READ_ONLY=new Set([
  'holiday-2027-preview'
 ]);
 const MAX_STEPS=5;
+const MEMORY_TTL=10*60*1000;
+const CONTINUE_QUERY=/^(tiep tuc|lam tiep|continue|next steps|resume)(?: nua)?$/;
+const SUMMARY_QUERY=/(tom tat (ket qua )?(vua roi|gan day)|ket qua vua roi|ban vua lam gi|what did you do|summarize last|last result)/;
+function sessionKey(){
+ let who='anonymous',role='guest';
+ try{if(typeof ME!=='undefined'&&ME){who=String(ME.id||'user');role=String(ME.role||'user')}}catch(_){}
+ return who+'|'+role+'|'+String((typeof LANG!=='undefined'?LANG:window.LANG)||'vi');
+}
+let session={key:sessionKey(),at:0,last:[],continuation:[]};
+function sessionState(){
+ const key=sessionKey(),now=Date.now();
+ if(session.key!==key||(session.at&&now-session.at>MEMORY_TTL))session={key,at:0,last:[],continuation:[]};
+ return session;
+}
+function remember(steps){
+ const state=sessionState();
+ state.last=(steps||[]).map(x=>({id:x.id,label:x.label,status:x.status||'unknown'})).slice(-MAX_STEPS);
+ state.at=Date.now();
+}
+function memorySummary(){
+ const state=sessionState();
+ if(!state.last.length)return {text:tx('Trong phiên này chưa có kế hoạch Super Agent gần đây để tóm tắt. Hãy gửi một yêu cầu mới hoặc giao nhiều việc trong cùng câu.','There is no recent Super Agent plan in this session to summarize. Send a new request or delegate multiple tasks in one sentence.')};
+ const names=state.last.map((x,i)=>(i+1)+'. '+x.label+' — '+(x.status==='done'?tx('hoàn tất','completed'):x.status==='review'?tx('cần rà soát','review needed'):x.status==='pending'?tx('chờ thao tác riêng','separate action pending'):x.status==='blocked'?tx('bị chặn quyền','permission blocked'):tx('chưa hoàn tất','not completed'))).join('\n');
+ return {text:tx('Tóm tắt kế hoạch gần nhất trong bộ nhớ tạm của phiên (chỉ lưu tên kỹ năng và trạng thái, không lưu kết quả hay dữ liệu nhân viên):','Summary of the latest plan in temporary session memory (skill names and statuses only; no results or employee data are stored):')+'\n'+names,
+ rows:[[tx('Bước đã ghi nhận','Steps recorded'),state.last.length],[tx('Bước đọc/tính toán còn chờ','Safe steps waiting'),state.continuation.length]]};
+}
 const CONNECTOR=/;\s*|\n+|,\s*(?=(?:hay |vui long |xem |kiem tra |tim |tra cuu |bao cao |liet ke |ai |cho biet |tinh |mo |doi chieu |review |check |and |please ))|\s+(?:sau do|dong thoi|roi|tiep theo|and then|then|also|va|and)\s+/gi;
 const CAPABILITY_QUERY=/(super agent|super super|tro ly toan nang|tro ly thong minh|co the lam gi|nang luc|capabilities|how do you work|ban lam duoc gi)/;
 function cleanPart(value){
@@ -57,7 +83,7 @@ function makePlan(raw){
   const ids=new Set(allSteps.filter(x=>x.id).map(x=>x.id));
   const matched=allSteps.filter(x=>x.id).length;
   const score=matched*10+ids.size*6-(allSteps.length-matched)*2+Math.min(parts.length,MAX_STEPS);
-  if(ids.size>=2&&score>bestScore){best={steps:allSteps.slice(0,MAX_STEPS),total:parts.length,remainder:allSteps.slice(MAX_STEPS).map(x=>x.part)};bestScore=score}
+  if(matched>=2&&score>bestScore){best={steps:allSteps.slice(0,MAX_STEPS),total:parts.length,remainder:allSteps.slice(MAX_STEPS)};bestScore=score}
  }
  return best;
 }
@@ -70,6 +96,25 @@ function summarize(result){
   if(Array.isArray(row))lines.push(String(row[0])+': '+String(row[1]));
  });
  return lines.join('\n');
+}
+function qualityCheck(result){
+ if(result==null||result===false)return {ok:false,review:false,reason:tx('Kỹ năng không trả về kết quả.','The skill returned no result.')};
+ if(typeof result==='string'&&!result.trim())return {ok:false,review:false,reason:tx('Kết quả trống.','The result is empty.')};
+ if(typeof result==='object'&&(result.error||result.ok===false))return {ok:false,review:false,reason:String(result.error||result.message||tx('Kỹ năng báo không thành công.','The skill reported failure.'))};
+ const visible=typeof result==='string'?result.trim():[
+  result.text||'',
+  ...(Array.isArray(result.rows)?result.rows.flatMap(x=>Array.isArray(x)?x:[]):[]),
+  ...(Array.isArray(result.items)?result.items.map(x=>x&&x.text||''):[])
+ ].join(' ').trim();
+ if(!visible)return {ok:false,review:false,reason:tx('Kết quả không có nội dung để kiểm tra.','The result has no visible content to validate.')};
+ const incomplete=/(chua du tham so|thieu tham so|khong tim thay|chua xac dinh|chua san sang|khong the tinh|khong duoc tinh|can doi chieu|can xac minh|not found|not available|missing parameter|could not calculate)/i.test(norm(visible));
+ return {ok:true,review:incomplete,reason:incomplete?tx('Kết quả có cảnh báo/thiếu thông tin; cần rà soát trước khi áp dụng.','The result contains warnings or missing information; review before applying.'):''};
+}
+function whySelected(step){
+ if(/legal|holiday|readiness/.test(step.id))return tx('Lý do: câu hỏi chứa nội dung văn bản/quy định HR.','Why: the request concerns HR legislation or compliance.');
+ if(/social-insurance|pit|gross-net|overtime|deadline/.test(step.id))return tx('Lý do: kỹ năng tính toán/ước tính phù hợp với dữ liệu đầu vào.','Why: this calculation skill matches the supplied inputs.');
+ if(step.id==='report')return tx('Lý do: yêu cầu báo cáo tổng hợp nhân sự.','Why: this is an aggregate HR reporting request.');
+ return tx('Lý do: khớp câu kích hoạt của kỹ năng đã đăng ký.','Why: it matches the registered skill trigger.');
 }
 function capabilityResult(){
  const catalog=typeof A.catalog==='function'?A.catalog():[];
@@ -87,19 +132,30 @@ function capabilityResult(){
  };
 }
 async function orchestrate(raw){
- const plan=makePlan(raw);
+ const state=sessionState(),query=norm(raw);
+ if(SUMMARY_QUERY.test(query))return memorySummary();
+ let plan;
+ if(CONTINUE_QUERY.test(query)){
+  if(!state.continuation.length)return {text:tx('Không có bước đọc/tính toán nào đang chờ tiếp tục trong phiên này. Bạn có thể gửi lại yêu cầu trước đó.','There are no pending safe read/calculation steps to continue in this session. You can resend the previous request.')};
+  const queued=state.continuation.splice(0,MAX_STEPS);
+  plan={steps:queued.map(resolve),total:queued.length,remainder:state.continuation.map(x=>x),continued:true};
+ }else{
+  plan=makePlan(raw);
+ }
  if(!plan)return capabilityResult();
- const total=plan.steps.length,items=[],stats={done:0,approval:0,denied:0,unknown:0,error:0};
+ const total=plan.steps.length,items=[],remembered=[],stats={done:0,review:0,approval:0,denied:0,unknown:0,error:0};
  for(let i=0;i<total;i++){
   const step=plan.steps[i],prefix=tx('Bước '+(i+1),'Step '+(i+1));
   if(!step.id){
    stats.unknown++;
    items.push({text:prefix+' · '+tx('Chưa nhận diện được kỹ năng','No matching skill')+'\n'+step.part+'\n'+tx('Chưa chạy bước này. Hãy diễn đạt bằng tên nghiệp vụ hoặc tách thành yêu cầu riêng.','This step was not run. Use a clearer HR task name or submit it separately.')});
+   remembered.push({id:'unknown',label:tx('Nhiệm vụ chưa nhận diện','Unmatched task'),status:'blocked'});
    continue;
   }
   if(!step.authorized){
    stats.denied++;
    items.push({text:prefix+' · '+tx('Cần quyền phù hợp','Permission required')+'\n'+tx('Tài khoản hiện tại không có quyền chạy bước này. Không truy cập dữ liệu.','The current account is not authorized for this step. No data was accessed.')});
+   remembered.push({id:step.id,label:step.label,status:'blocked'});
    continue;
   }
   if(!SAFE_READ_ONLY.has(step.id)){
@@ -108,16 +164,19 @@ async function orchestrate(raw){
     text:prefix+' · '+step.label+' — '+tx('Cần thao tác riêng','Separate action required')+'\n'+tx('Bước này có thể đọc dữ liệu cá nhân, duyệt hoặc thay đổi dữ liệu. Super Agent không tự chạy trong chuỗi đa bước. Bạn có thể mở riêng để kiểm tra và xác nhận theo luồng hiện có.','This step may access personal data, approve or change records. The Super Agent will not run it inside a multi-step chain. Open it separately to review and confirm through the existing workflow.'),
     buttons:[{label:tx('Mở bước này','Open this step'),run:()=>A.ask(step.part)}]
    });
+   remembered.push({id:step.id,label:step.label,status:'pending'});
    continue;
   }
   try{
    const result=await A.runSkill(step.id,step.part);
-   stats.done++;
-   const summary=summarize(result);
+   const quality=qualityCheck(result),summary=summarize(result);
+   if(quality.ok){stats.done++;if(quality.review)stats.review++}else stats.error++;
+   const status=!quality.ok?'blocked':quality.review?'review':'done';
    items.push({
-    text:prefix+' · '+step.label+' — '+tx('Hoàn tất','Completed')+'\n'+(summary||tx('Đã chạy xong, không có nội dung tóm tắt.','Completed with no summary.')),
+    text:prefix+' · '+step.label+' — '+(quality.ok?tx('Đã chạy','Executed'):tx('Kết quả không hợp lệ','Invalid result'))+'\n'+whySelected(step)+'\n'+(summary||quality.reason||tx('Không có nội dung.','No content.'))+(quality.review?'\n⚠ '+quality.reason:''),
     buttons:result&&Array.isArray(result.buttons)?result.buttons:[]
    });
+   remembered.push({id:step.id,label:step.label,status});
    if(result&&Array.isArray(result.items)){
     result.items.slice(0,8).forEach(child=>{
      items.push({text:'↳ '+String(child.text||''),buttons:Array.isArray(child.buttons)?child.buttons:[]});
@@ -125,24 +184,33 @@ async function orchestrate(raw){
    }
   }catch(error){
    stats.error++;
+   remembered.push({id:step.id,label:step.label,status:'blocked'});
    items.push({text:prefix+' · '+step.label+' — '+tx('Lỗi bước','Step failed')+'\n'+String(error&&error.message||error)});
   }
  }
- const wasTruncated=plan.total>MAX_STEPS;
+ const safeRemainder=(plan.remainder||[]).filter(x=>x&&x.id&&x.authorized&&SAFE_READ_ONLY.has(x.id)).map(x=>x.part);
+ const restrictedRemainder=(plan.remainder||[]).filter(x=>!x||!x.id||!x.authorized||!SAFE_READ_ONLY.has(x.id));
+ state.continuation=safeRemainder.slice(0,MAX_STEPS);
+ remember(remembered);
+ if(restrictedRemainder.length)items.push({text:tx('Còn '+restrictedRemainder.length+' bước chưa được đưa vào chuỗi tự động vì cần quyền, kiểm tra hoặc xác nhận riêng. Hãy gửi từng yêu cầu riêng để xem xét.','There are '+restrictedRemainder.length+' remaining steps not included in automatic continuation because they require permissions, review or separate confirmation. Submit them individually for review.')});
+ const wasTruncated=plan.total>(plan.continued?MAX_STEPS:MAX_STEPS);
  return {
-  text:tx('Đã lập kế hoạch và phối hợp '+total+' bước. Các bước chỉ đọc/tính toán được thực hiện trong phạm vi quyền hiện tại; bước nhạy cảm, không rõ quyền hoặc có khả năng ghi dữ liệu được tách riêng.','Planned and coordinated '+total+' steps. Read/calculation steps ran within the current permissions; sensitive, unauthorized or potentially mutating steps were separated.'),
+  text:tx('Đã lập kế hoạch và phối hợp '+total+' bước. Các kết quả được kiểm tra cơ bản về nội dung; cảnh báo/thiếu tham số được đánh dấu để rà soát. Bước nhạy cảm hoặc có khả năng ghi dữ liệu vẫn cần thao tác riêng.','Planned and coordinated '+total+' steps. Results received a basic content check; warnings or missing parameters are flagged for review. Sensitive or potentially mutating steps still require a separate action.'),
   rows:[
    [tx('Đã hoàn tất','Completed'),stats.done],
-   [tx('Chờ bạn mở/xác nhận','Awaiting your action'),stats.approval],
+   [tx('Cần rà soát kết quả','Needs review'),stats.review],
+   [tx('Chờ thao tác riêng','Separate action required'),stats.approval],
    [tx('Bị chặn do quyền','Permission blocked'),stats.denied],
    [tx('Chưa nhận diện','Unmatched'),stats.unknown],
-   [tx('Lỗi','Errors'),stats.error]
+   [tx('Lỗi/kết quả trống','Errors/empty'),stats.error]
   ],
   items,
-  ...(wasTruncated&&plan.remainder.length?{buttons:[{label:tx('Gửi tiếp phần còn lại','Submit remaining tasks'),run:()=>A.ask(plan.remainder.join(' và '))}]}:{})
+  ...(wasTruncated&&state.continuation.length?{buttons:[{label:tx('Tiếp tục các bước an toàn còn lại','Continue remaining safe steps'),run:()=>A.ask(tx('tiếp tục','continue'))}]}:{})
  };
 }
 const compound=q=>{
+ const query=norm(q);
+ if(CONTINUE_QUERY.test(query)||SUMMARY_QUERY.test(query))return true;
  const plan=makePlan(q);
  return !!plan&&plan.steps.filter(x=>x.id).length>=2;
 };
