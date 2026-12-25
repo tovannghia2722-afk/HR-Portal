@@ -88,14 +88,14 @@ function cases(){
  const needle=taskSearchNormalize(cc.search);
  const filtered=cc.items.filter(x=>{
   const st=String(x.data.st||'new');
-  const hay=taskSearchNormalize([x.data.title,x.data.type,st].join(' '));
+  const hay=taskSearchNormalize([x.data.type,st].join(' '));
   return (cc.filter==='all'||st===cc.filter)&&(!needle||hay.includes(needle));
  });
  const counts={all:cc.items.length,new:0,doing:0,done:0,no:0};
  cc.items.forEach(x=>{const st=String(x.data.st||'new');if(Object.prototype.hasOwnProperty.call(counts,st))counts[st]++});
  const list=filtered.map(x=>{
   const d=x.data,st=String(d.st||'new'),date=x.createdAt?new Date(x.createdAt).toLocaleString('vi-VN'):'';
-  return row(d.title||d.type||'Yêu cầu hỗ trợ',(d.type?String(d.type)+' · ':'')+date,status[st]||'Chờ xác minh');
+  return row(d.type||'Yêu cầu hỗ trợ','Mã nội bộ #'+x.id+(date?' · '+date:''),status[st]||'Chờ xác minh');
  }).join('')||'<div class="hr-intel-note">'+(cc.loading?'Đang tải hàng đợi…':'Không có yêu cầu phù hợp bộ lọc.')+'</div>';
  return '<div class="hr-intel-grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">'+
  '<div class="hr-intel-kpi"><span>Tổng yêu cầu đã nạp</span><b>'+(cc.loaded?cc.items.length:'—')+'</b><small>Tối đa 100 bản ghi gần nhất</small></div>'+
@@ -103,9 +103,9 @@ function cases(){
  '<div class="hr-intel-kpi"><span>Đang xử lý</span><b>'+(cc.loaded?counts.doing:'—')+'</b><small>Đang thực hiện</small></div>'+
  '<div class="hr-intel-kpi"><span>Đã hoàn tất / từ chối</span><b>'+(cc.loaded?counts.done+counts.no:'—')+'</b><small>Theo trạng thái nguồn</small></div></div>'+
  panel('Trung tâm yêu cầu hỗ trợ','<p>Dùng chung dữ liệu với phân hệ Yêu cầu hỗ trợ hiện tại. Nhân viên chỉ xem yêu cầu của mình; HR xem theo chính sách RLS. Nội dung chi tiết và thao tác cập nhật trạng thái vẫn xử lý tại màn hình nguồn.</p><div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="go(&quot;hxTicket&quot;)">Tạo / xử lý yêu cầu</button><button class="hr-intel-btn" onclick="go(&quot;hxIncident&quot;)">Báo cáo sự cố</button><button class="hr-intel-btn" onclick="hx.aiCaseRefresh()">Làm mới</button></div>')+
- panel('Hàng đợi yêu cầu','<div class="hr-intel-actions">'+filters.map(f=>'<button class="hr-intel-btn '+(cc.filter===f[0]?'primary':'')+'" onclick="hx.aiCaseFilter(&quot;'+f[0]+'\')">'+f[1]+' ('+(cc.loaded?counts[f[0]]:'—')+')</button>').join('')+'</div><div class="hr-intel-form"><label style="grid-column:1/-1">Tìm theo nội dung / bộ phận<input type="search" maxlength="100" value="'+esc(cc.search)+'" placeholder="Nhập từ khóa rồi nhấn Enter" onchange="hx.aiCaseSearch(this.value)"></label></div>'+list)+
+ panel('Hàng đợi yêu cầu','<div class="hr-intel-actions">'+filters.map(f=>'<button class="hr-intel-btn '+(cc.filter===f[0]?'primary':'')+'" onclick="hx.aiCaseFilter(&quot;'+f[0]+'&quot;)">'+f[1]+' ('+(cc.loaded?counts[f[0]]:'—')+')</button>').join('')+'</div><div class="hr-intel-form"><label style="grid-column:1/-1">Tìm theo nội dung / bộ phận<input type="search" maxlength="100" value="'+esc(cc.search)+'" placeholder="Nhập từ khóa rồi nhấn Enter" onchange="hx.aiCaseSearch(this.value)"></label></div>'+list)+
  (cc.error?'<div class="hr-intel-note">'+esc(cc.error)+'</div>':'')+
- '<div class="hr-intel-note">Chỉ đọc metadata cần thiết (mã nội bộ, loại, tiêu đề, trạng thái, ngày tạo); không tải hồ sơ nhân sự, lương, giấy tờ đính kèm hoặc thông tin cá nhân. Thay đổi trạng thái dùng RPC và quyền của phân hệ gốc.</div>';
+ '<div class="hr-intel-note">Chỉ đọc metadata tối thiểu (mã nội bộ, bộ phận, trạng thái, ngày tạo); không tải nội dung mô tả, hồ sơ nhân sự, lương hoặc giấy tờ đính kèm. Thay đổi trạng thái dùng RPC và quyền của phân hệ gốc.</div>';
 }
 function documents(){return '<div class="hr-intel-grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">'+panel('Checklist hồ sơ',row('Tính đầy đủ','Danh mục giấy tờ theo loại hồ sơ và đối tượng.','Kiểm tra')+row('Tính nhất quán','Tên trường, ngày tháng và mã tham chiếu.','Kiểm tra')+row('Tính hiệu lực','Ngày hết hạn giấy phép, chứng chỉ và văn bản.','Nhắc hạn'))+panel('Luồng tài liệu',row('Tiếp nhận','Nguồn, người gửi và ngày tiếp nhận.','Bước 1')+row('Trích xuất','OCR chỉ khi có dịch vụ được cấp quyền.','Bước 2')+row('Xác minh','HR đối chiếu bản gốc.','Bước 3')+row('Lưu trữ','Kho tài liệu đúng phân quyền.','Bước 4'))+'</div><div class="hr-intel-note">Chưa tải tài liệu lên dịch vụ OCR hoặc bên thứ ba.</div>'}
 function compliance(){return panel('Radar tuân thủ – checklist',row('Hợp đồng lao động','Ngày ký, hiệu lực, loại hợp đồng và phụ lục.','HR kiểm tra')+row('BHXH/BHYT/BHTN','Mốc tăng giảm, mức đóng và hồ sơ chế độ.','HR kiểm tra')+row('Thuế TNCN','MST, người phụ thuộc, khấu trừ và quyết toán.','HR kiểm tra')+row('Bảo vệ dữ liệu','Phân quyền, thời hạn lưu và nhật ký truy cập.','Bảo mật')+row('Văn bản pháp luật','Phiên bản, hiệu lực, văn bản thay thế và nguồn.','Xác minh'))+'<div class="hr-intel-note">Không tự kết luận tuân thủ. Cần xác minh văn bản và phạm vi áp dụng.</div>'}
