@@ -176,7 +176,7 @@ const nightOvertime = get('overtime-preview').run(
 assert.match(nightOvertime.text, /chưa tự ước tính|does not estimate/i);
 
 const preview = get('legal-2027-package').run();
-assert.equal(preview.rows.find(r => r[0] === 'Văn bản trọng tâm')[1], 17);
+assert.equal(preview.rows.find(r => r[0] === 'Văn bản trọng tâm')[1], 18);
 assert.equal(preview.rows.find(r => r[0] === 'Tham số bảo hiểm/lương')[1], 6);
 assert.equal(writes.length, 0, 'preview must not write before confirmation');
 
@@ -184,14 +184,14 @@ assert.equal(writes.length, 0, 'preview must not write before confirmation');
   await preview.buttons[0].run();
   const docWrites = writes.filter(x => x.table === 'law_docs');
   const ruleWrites = writes.filter(x => x.table === 'payroll_rules');
-  assert.equal(docWrites.filter(x => x.row.doc_no !== '399/2026/NĐ-CP').length, 16);
+  assert.equal(docWrites.filter(x => x.row.doc_no !== '399/2026/NĐ-CP').length, 17);
   assert.equal(docWrites.filter(x => x.row.doc_no === '399/2026/NĐ-CP').length, 1);
   assert.equal(ruleWrites.length, 6);
-  assert.equal(cache.law_docs.length, 17);
+  assert.equal(cache.law_docs.length, 18);
   const kept = cache.law_docs.find(x => x.doc_no === '399/2026/NĐ-CP');
   assert.equal(kept.summary, 'Tóm tắt do HR biên tập, phải được giữ nguyên.');
   assert.match(kept.content, /Điều 3 khoản 1/);
-  assert.match(window.lastResponse, /Đã thêm 16 văn bản, bổ sung 1 văn bản đã có và nạp 6 tham số/);
+  assert.match(window.lastResponse, /Đã thêm 17 văn bản, bổ sung 1 văn bản đã có và nạp 6 tham số/);
   assert.ok(loadCalls.some(x => x.table === 'law_docs' && x.force));
   assert.ok(loadCalls.some(x => x.table === 'payroll_rules' && x.force));
 
@@ -223,6 +223,18 @@ assert.equal(writes.length, 0, 'preview must not write before confirmation');
   assert.match(pitArticleItem.text, /Điều 9/);
   assert.match(pitArticleItem.text, /thuế lũy tiến|biểu thuế/i);
 
+  const decree398 = await get('legal-library-search').run('tra cuu dieu 2 khoan 1 nghi dinh 398 2026');
+  const decree398Item = decree398.items.find(x => x.text.includes('398/2026/NĐ-CP'));
+  assert.ok(decree398Item, 'Decree 398/2026 must be findable by its number');
+  assert.match(decree398Item.text, /giảm 30%/);
+  assert.match(decree398Item.text, /doanh thu.*10 tỷ|10 tỷ đồng/i);
+  assert.ok(decree398Item.buttons.some(b => b.label === 'Mở nguồn chính thức'));
+
+  const law33Official = await get('legal-library-search').run('tra cuu dieu 5 khoan 5a luat 33 2026');
+  const law33OfficialItem = law33Official.items.find(x => x.text.includes('33/2026/QH16'));
+  assert.ok(law33OfficialItem, 'Law 33 should continue to resolve from official Gazette source');
+  assert.ok(law33OfficialItem.buttons.some(b => b.label === 'Mở nguồn chính thức'));
+
   const businessPit = get('pit-preview').run(
     'tinh thue tncn tu kinh doanh doanh thu 5 ty'
   );
@@ -240,7 +252,7 @@ assert.equal(writes.length, 0, 'preview must not write before confirmation');
 
   const officialUrl = get('legal-library-search').run;
   assert.ok(officialUrl);
-  console.log('HR Agent tests passed: 10 skills, PIT, payroll preview, Gross-Net simulation, daytime/nighttime OT guard, 17-document import, article-level citations, business-income tax guard, HR-field preservation, insurance caps, async legal search and idempotency.');
+  console.log('HR Agent tests passed: 10 skills, PIT, payroll preview, Gross-Net simulation, daytime/nighttime OT guard, 18-document import, article-level citations, business-income tax guard, HR-field preservation, insurance caps, async legal search and idempotency.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
