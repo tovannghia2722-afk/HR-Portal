@@ -14,12 +14,22 @@ new vm.Script(extensionSource, { filename: 'hr-agent-legal.js' });
 assert.match(html, /<script\s+src=["']\.\/hr-agent\.js\?v=/);
 assert.match(agentSource, /hr-agent-legal\.js\?v=/);
 assert.match(agentSource, /respond:v=>bot/);
+assert.match(html, /ncPreview:\(v\)=>/);
 assert.doesNotMatch(extensionSource, /\b(fetch|XMLHttpRequest|WebSocket)\s*\(/);
 assert.doesNotMatch(extensionSource, /sk-[A-Za-z0-9]{20,}/);
 
 const skills = [];
 const writes = [];
-const cache = { law_docs: [], payroll_rules: [] };
+const cache = {
+  law_docs: [{
+    id: 'existing-399',
+    doc_no: '399/2026/NĐ-CP',
+    title: 'Nghị định 399/2026/NĐ-CP',
+    summary: 'Tóm tắt do HR biên tập, phải được giữ nguyên.',
+    content: null
+  }],
+  payroll_rules: []
+};
 const rule = (rule_key, numeric_value, effective_from) => ({
   rule_key, numeric_value, effective_from, active: true
 });
@@ -33,20 +43,38 @@ const DB = {
     rule('bhxh_employer_pct', 17.5, '2025-07-01'),
     rule('bhyt_employer_pct', 3, '2025-07-01'),
     rule('bhtn_employer_pct', 1, '2026-01-01'),
+    rule('bhtn_cap_multiplier', 20, '2026-01-01'),
     rule('region_min_wage_2', 4730000, '2026-01-01'),
     rule('pit_personal_deduction', 15500000, '2026-07-01'),
-    rule('pit_dependent_deduction', 6200000, '2026-07-01')
+    rule('pit_dependent_deduction', 6200000, '2026-07-01'),
+    rule('standard_work_days', 22, '2020-01-01'),
+    rule('standard_work_hours', 8, '2020-01-01'),
+    rule('ot_weekday_multiplier', 1.5, '2020-01-01')
   ]
 };
+const loadCalls = [];
 const HXD = {
   c: cache,
   err: {},
   rows(table) { return this.c[table] || []; },
-  async load(table) { this.c[table] ||= []; return this.c[table]; },
+  async load(table, force) {
+    loadCalls.push({ table, force: !!force });
+    this.c[table] ||= [];
+    return this.c[table];
+  },
   async save(table, row) {
-    const saved = { id: 'test-' + writes.length, ...row };
-    writes.push({ table, row: saved });
-    (this.c[table] ||= []).push(saved);
+    const rows = this.c[table] ||= [];
+    let saved;
+    if (row.id != null) {
+      const index = rows.findIndex(item => String(item.id) === String(row.id));
+      assert.notEqual(index, -1, 'update must target an existing cached record');
+      saved = { ...rows[index], ...row };
+      rows[index] = saved;
+    } else {
+      saved = { id: 'test-' + writes.length, ...row };
+      rows.push(saved);
+    }
+    writes.push({ table, row: { ...saved } });
     return saved;
   }
 };
@@ -55,10 +83,26 @@ const calc = () => ({
   name: 'Nguyen Van A', sal: 10000000, al: 1000000,
   gross: 11000000, b: 1050000, tax: 100000, net: 9850000
 });
+const netCalls = [];
 const window = {
   LANG: 'vi', DB, HXD, P, calc,
   hxPit: amount => amount * 0.05,
+  hx: {
+    ncPreview(options) {
+      netCalls.push({ ...options });
+      const gross = options.mode === 'n2g' ? 22000000 : options.sal;
+      return {
+        mode: options.mode, ym: options.ym, region: options.region,
+        taxMode: options.tax, sal: gross, al: options.al, bonus: options.bonus,
+        gross: gross + options.al + options.bonus, xh: 1760000, yt: 330000,
+        tn: 220000, taxable_income: 18000000, pers_ded: 15500000,
+        dep_ded: options.dep * 6200000, ttax: 0, tax: 125000,
+        net: 19800000, er: 4500000, kpcd: 440000, total_cost: 27500000
+      };
+    }
+  },
   go() {}, draw() {},
+  open() {},
   hxAgent: {
     registerSkill(skill) { skills.push(skill); },
     respond(message) { window.lastResponse = message; }
@@ -76,33 +120,74 @@ const get = id => {
   return skill;
 };
 
-assert.deepEqual(
-  skills.map(s => s.id),
-  ['legal-library-search', 'social-insurance-preview', 'pit-preview', 'payroll-preview', 'legal-2027-package']
-);
+const expectedSkills = [
+  'legal-library-search',
+  'social-insurance-preview',
+  'pit-preview',
+  'payroll-preview',
+  'gross-net-preview',
+  'overtime-preview',
+  'legal-2027-package'
+];
+assert.deepEqual(skills.map(s => s.id), expectedSkills);
+
 assert.equal(get('legal-library-search').m('tra cuu luat bhxh'), true);
 assert.equal(get('social-insurance-preview').m('tinh bhxh tren muc luong dong 15000000 vung ii'), true);
 assert.equal(get('pit-preview').m('tinh thue tncn 25000000'), true);
 assert.equal(get('payroll-preview').m('tinh thu luong cho nhan vien nguyen van a thang 12/2026'), true);
+assert.equal(get('gross-net-preview').m('gross sang net 20000000'), true);
+assert.equal(get('overtime-preview').m('tinh OT 4 gio ngay thuong'), true);
 assert.equal(get('legal-2027-package').m('cap nhat bo du lieu phap luat hr 2027'), true);
 
-const pit = get('pit-preview').run('tinh thue tncn voi thu nhap chiu thue 25000000 va 1 nguoi phu thuoc thang 12/2026');
+const pit = get('pit-preview').run(
+  'tinh thue tncn voi thu nhap chiu thue 25000000 va 1 nguoi phu thuoc thang 12/2026'
+);
 assert.equal(pit.rows.find(r => r[0] === 'Thu nhập tính thuế')[1], '3.300.000 ₫');
 assert.equal(pit.rows.find(r => r[0] === 'Thuế TNCN ước tính')[1], '165.000 ₫');
 
-const payroll = get('payroll-preview').run('tinh thu luong cho nhan vien nguyen van a');
+const payroll = get('payroll-preview').run(
+  'tinh thu luong cho nhan vien nguyen van a thang 12/2026'
+);
 assert.equal(payroll.rows.find(r => r[0] === 'Thực lĩnh dự kiến')[1], '9.850.000 ₫');
 
+const grossNet = get('gross-net-preview').run(
+  'gross sang net 20.000.000 dong, phu cap 2.000.000, thuong 1.000.000, 1 nguoi phu thuoc, vung II, thang 01/2027'
+);
+assert.equal(grossNet.rows.find(r => r[0] === 'Thực nhận Net')[1], '19.800.000 ₫');
+assert.deepEqual(
+  { mode: netCalls[0].mode, ym: netCalls[0].ym, sal: netCalls[0].sal, al: netCalls[0].al, bonus: netCalls[0].bonus, dep: netCalls[0].dep, region: netCalls[0].region },
+  { mode: 'g2n', ym: '2027-01', sal: 20000000, al: 2000000, bonus: 1000000, dep: 1, region: 2 }
+);
+
+const overtime = get('overtime-preview').run(
+  'tinh OT 4 gio ngay thuong tren luong lam can cu 20.000.000 dong'
+);
+assert.equal(overtime.rows.find(r => r[0] === 'Hệ số áp dụng')[1], '1.5x');
+assert.equal(overtime.rows.find(r => r[0] === 'Tiền OT ước tính')[1], '681.818 ₫');
+const nightOvertime = get('overtime-preview').run(
+  'tinh OT 4 gio ban dem tren luong lam can cu 20.000.000 dong'
+);
+assert.match(nightOvertime.text, /chưa tự ước tính|does not estimate/i);
+
 const preview = get('legal-2027-package').run();
-assert.equal(preview.rows.find(r => r[0] === 'Văn bản')[1], 4);
-assert.equal(preview.rows.find(r => r[0] === 'Tham số')[1], 6);
+assert.equal(preview.rows.find(r => r[0] === 'Văn bản trọng tâm')[1], 16);
+assert.equal(preview.rows.find(r => r[0] === 'Tham số bảo hiểm/lương')[1], 6);
 assert.equal(writes.length, 0, 'preview must not write before confirmation');
 
 (async () => {
   await preview.buttons[0].run();
-  assert.equal(writes.filter(x => x.table === 'law_docs').length, 4);
-  assert.equal(writes.filter(x => x.table === 'payroll_rules').length, 6);
-  assert.match(window.lastResponse, /Đã nạp 4 văn bản và 6 tham số mới/);
+  const docWrites = writes.filter(x => x.table === 'law_docs');
+  const ruleWrites = writes.filter(x => x.table === 'payroll_rules');
+  assert.equal(docWrites.filter(x => x.row.doc_no !== '399/2026/NĐ-CP').length, 15);
+  assert.equal(docWrites.filter(x => x.row.doc_no === '399/2026/NĐ-CP').length, 1);
+  assert.equal(ruleWrites.length, 6);
+  assert.equal(cache.law_docs.length, 16);
+  const kept = cache.law_docs.find(x => x.doc_no === '399/2026/NĐ-CP');
+  assert.equal(kept.summary, 'Tóm tắt do HR biên tập, phải được giữ nguyên.');
+  assert.match(kept.content, /Điều 3 khoản 1/);
+  assert.match(window.lastResponse, /Đã thêm 15 văn bản, bổ sung 1 văn bản đã có và nạp 6 tham số/);
+  assert.ok(loadCalls.some(x => x.table === 'law_docs' && x.force));
+  assert.ok(loadCalls.some(x => x.table === 'payroll_rules' && x.force));
 
   const social = get('social-insurance-preview').run(
     'tinh bhxh tren muc luong dong 120000000 vung ii thang 1/2027'
@@ -115,10 +200,11 @@ assert.equal(writes.length, 0, 'preview must not write before confirmation');
   await get('legal-2027-package').run().buttons[0].run();
   assert.equal(writes.length, beforeRepeat, 'repeated import must be idempotent');
 
-  const legal = get('legal-library-search').run('tra cuu nghi dinh 399 2026');
+  const legal = await get('legal-library-search').run('tra cuu nghi dinh 399 2026');
   assert.ok(legal.items.some(x => x.text.includes('399/2026/NĐ-CP')));
+  assert.ok(legal.items.find(x => x.text.includes('399/2026/NĐ-CP')).buttons.some(b => b.label === 'Mở nguồn chính thức'));
 
-  console.log('HR Agent legal/payroll tests passed: 5 skills, PIT, payroll preview, 2027 import, BHXH/BHYT/BHTN caps, legal search, idempotent import.');
+  console.log('HR Agent tests passed: 7 skills, PIT, payroll preview, Gross-Net simulation, daytime/nighttime OT guard, 16-document import, HR-field preservation, insurance caps, async legal search and idempotency.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
