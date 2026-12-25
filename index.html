@@ -1500,12 +1500,14 @@ const ROUTES={feedback:{view:"feedback",mgmt:false,icon:"ti-message-star",title:
  surveys:{view:"module",mgmt:true,icon:"ti-clipboard-text",title:"title_surveys"}, hrAudit:{view:"module",mgmt:true,icon:"ti-shield-lock",title:"title_hrAudit"},payrollRules:{view:"module",mgmt:true,icon:"ti-adjustments-cog",title:"title_payrollRules"},employeeCodeSettings:{view:"employeeCodeSettings",mgmt:true,icon:"ti-id-badge-2",title:"title_employeeCodeSettings"},surveyResponses:{view:"module",mgmt:true,icon:"ti-clipboard-check",title:"title_surveyResponses"},contractTemplates:{view:"module",mgmt:true,icon:"ti-file-text-ai",title:"title_contractTemplates"},hrDocuments:{view:"module",mgmt:true,icon:"ti-files",title:"title_hrDocuments"},cases:{view:"cases",mgmt:true,icon:"ti-checklist",title:"title_cases"},legalLibrary:{view:"legalLibrary",mgmt:true,icon:"ti-scale",title:"title_legalLibrary"}};
 const iconOf=()=>ROUTES[T]?ROUTES[T].icon:"ti-layout-dashboard";
 const titleOf=()=>ROUTES[T]?t(ROUTES[T].title):"";
-const isManager=()=>!!ME&&["manager","truong_phong","trưởng phòng","department_manager"].includes(String(ME.role||"").toLowerCase());
+const isManager=()=>!!ME&&["manager","truong_phong","trưởng phòng","department_manager"].includes(String(ME.role||"").trim().toLowerCase());
+const MANAGER_ALLOWED=new Set(["home","cal","leave","att","feedback","analytics"]);
+const canManage=()=>!!ME&&(hr()||isManager());
 
 function go(route,params){
   if(!ROUTES[route])return;
-  if(ROUTES[route].mgmt&&!hr()){MSG=t("no_perm");return draw()}
-  T=route;MODE=ROUTES[route].mgmt?"mg":"me";MSG="";
+  if(ROUTES[route].mgmt&&!hr()&&!(isManager()&&MANAGER_ALLOWED.has(route))){MSG=t("no_perm");return draw()}
+  T=route;MODE=(ROUTES[route].mgmt||(isManager()&&!hr()&&MANAGER_ALLOWED.has(route)))?"mg":"me";MSG="";
   if(params&&params.user)VIEW_USER=params.user;else if(route!=="me")VIEW_USER=null;
   if(params&&params.month)PM=params.month;
   if(params&&params.status)FS=params.status;
@@ -3324,14 +3326,14 @@ function cards(){
 const ni=x=>`<button class="ni ${x[0]==T?"on":""}" onclick="go('${x[0]}')"><i class="ti ${x[2]}"></i>${t(x[1])}</button>`;
 const pl=(ic,tx,act)=>`<button class="ni pl" onclick="${act}"><i class="ti ${ic}"></i>${tx}</button>`;
 function side(){
-  if(!hr())MODE="me";
+  if(!canManage())MODE="me";
   const M=[["home","nav_home","ti-home"],["cal","nav_cal","ti-calendar-event"],["leave","nav_leave","ti-file-text"],["att","nav_att","ti-clock"],["pay","nav_pay","ti-cash"],["feedback","fb_nav","ti-message-star"]];
   if(isManager())M.splice(1,0,["analytics","title_analytics","ti-chart-dots-3"]);
   const G=[["emp","nav_emp","ti-users"],["ct","nav_ct","ti-file-text"],["rc","nav_rc","ti-user-search"],["tk","nav_tk","ti-list-check"],["as","nav_as","ti-device-laptop"],["rv","nav_rv","ti-star"],["interviews","title_interviews","ti-calendar-time"],["shifts","title_shifts","ti-calendar-clock"],["shiftassign","title_shiftassign","ti-calendar-week"],["overtime","title_overtime","ti-clock-plus"],["advances","title_advances","ti-wallet"],["bonuses","title_bonuses","ti-award"],["carryovers","title_carryovers","ti-calendar-check"],["training","title_training","ti-school"],["onboarding","title_onboarding","ti-list-check"],["addenda","title_addenda","ti-file-description"],["analytics","title_analytics","ti-chart-dots-3"],["reqs","title_reqs","ti-briefcase-2"],["offers","title_offers","ti-mail-check"],["empHistory","title_empHistory","ti-history"],["empDocs","title_empDocs","ti-folder-lock"],["offboarding","title_offboarding","ti-door-exit"],["contractFiles","title_contractFiles","ti-file-description"],["attAdjust","title_attAdjust","ti-clock-edit"],["shiftSwaps","title_shiftSwaps","ti-arrows-exchange"],["timeClose","title_timeClose","ti-lock-check"],["leaveTypes","title_leaveTypes","ti-calendar-cog"],["leaveBalances","title_leaveBalances","ti-calendar-stats"],["salaryComponents","title_salaryComponents","ti-coins"],["payrollItems","title_payrollItems","ti-receipt-2"],["insurance","title_insurance","ti-heart-handshake"],["taxDependents","title_taxDependents","ti-users-group"],["performance","title_performance","ti-target-arrow"],["enrollments","title_enrollments","ti-school"],["assetHistory","title_assetHistory","ti-history"],["departments","title_departments","ti-sitemap"],["approvals","title_approvals","ti-checkup-list"],["surveys","title_surveys","ti-clipboard-text"],["hrAudit","title_hrAudit","ti-shield-lock"],["payrollRules","title_payrollRules","ti-adjustments-cog"],["employeeCodeSettings","title_employeeCodeSettings","ti-id-badge-2"],["surveyResponses","title_surveyResponses","ti-clipboard-check"],["contractTemplates","title_contractTemplates","ti-file-text-ai"],["hrDocuments","title_hrDocuments","ti-files"],["leave","approve_leave","ti-checklist"],["pay","nav_pay","ti-cash"],["rp","nav_rp","ti-chart-bar"],["set","nav_set","ti-settings"],["feedback","fb_nav_hr","ti-message-star"]];
-  const seg=hr()?`<div class="seg"><button class="${MODE=="me"?"on":""}" onclick="setMode('me')"><i class="ti ti-user"></i> ${t("personal")}</button><button class="${MODE=="mg"?"on":""}" onclick="setMode('mg')"><i class="ti ti-briefcase"></i> ${t("manager")}</button></div>`:"";
+  const seg=canManage()?`<div class="seg"><button class="${MODE=="me"?"on":""}" onclick="setMode('me')"><i class="ti ti-user"></i> ${t("personal")}</button><button class="${MODE=="mg"?"on":""}" onclick="setMode('mg')"><i class="ti ti-briefcase"></i> ${t("manager")}</button></div>`:"";
   return seg+(MODE=="me"?pl("ti-plus",t("hero_leave"),"go('leave')")+pl("ti-user",t("nav_me"),"go('me')")+`<div class="sl">${t("features")}</div>`+M.map(ni).join(""):`<div class="sl">${t("manage_group")}</div>`+G.map(ni).join(""));
 }
-const setMode=m=>{MODE=m;go(m=="me"?"home":"emp")};
+const setMode=m=>{if(m==="mg"&&!canManage())return;MODE=m;go(m=="me"?"home":(hr()?"emp":"analytics"))};
 
 const CMD=[[/phỏng vấn|phong van|interview/,"interviews"],[/ca làm|ca lam|shift/,"shifts"],[/phân ca|phan ca/,"shiftassign"],[/tăng ca|tang ca|overtime/,"overtime"],[/tạm ứng|tam ung|advance/,"advances"],[/thưởng kpi|thuong kpi|bonus/,"bonuses"],[/chuyển phép|chuyen phep|carryover/,"carryovers"],[/đào tạo|dao tao|training/,"training"],[/onboarding|nhận việc|nhan viec/,"onboarding"],[/phụ lục|phu luc/,"addenda"],[/lương|luong|payroll/,"pay"],[/chấm|cham|check|attendance/,"att"],[/nghỉ|nghi|phép|phep|đơn|don|leave/,"leave"],[/lịch|lich|calendar/,"cal"],[/nhân viên|nhan vien|staff/,"emp"],[/báo cáo|bao cao|report/,"rp"],[/hồ sơ|ho so|profile|mật khẩu|mat khau|password/,"me"],[/cài đặt|cai dat|setting|ngày lễ|holiday|sao lưu|backup/,"set"],[/trang chủ|home/,"home"]];
 function cmd(tx){tx=(tx||"").toLowerCase().trim();if(!tx)return;const m=CMD.find(x=>x[0].test(tx));if(!m||(!hr()&&["emp","rp","set"].includes(m[1]))){MSG=t("cmd_unknown");return draw()}go(m[1])}
@@ -4931,6 +4933,11 @@ go=function(route,params){
 /* sidebar quản lý */
 const _side=side;
 side=function(){
+  if(!hr()&&isManager()&&MODE==="mg"){
+    const seg=`<div class="seg"><button class="${MODE=="me"?"on":""}" onclick="setMode('me')"><i class="ti ti-user"></i> ${t("personal")}</button><button class="${MODE=="mg"?"on":""}" onclick="setMode('mg')"><i class="ti ti-briefcase"></i> ${t("manager")}</button></div>`;
+    const allowed=[["analytics","title_analytics","ti-chart-dots-3"],["home","nav_home","ti-home"],["cal","nav_cal","ti-calendar-event"],["leave","nav_leave","ti-file-text"],["att","nav_att","ti-clock"],["feedback","fb_nav","ti-message-star"]];
+    return seg+`<div class="sl">${t("manage_group")}</div>`+allowed.map(ni).join("");
+  }
   if(!hr()||MODE!=="mg")return _side();
   const seg=`<div class="seg"><button class="${MODE=="me"?"on":""}" onclick="setMode('me')"><i class="ti ti-user"></i> ${t("personal")}</button><button class="${MODE=="mg"?"on":""}" onclick="setMode('mg')"><i class="ti ti-briefcase"></i> ${t("manager")}</button></div>`;
   const search=`<div class="gs"><i class="ti ti-search"></i><input id="gs-i" placeholder="${H("Tìm chức năng…","Find a feature…")}" autocomplete="off" oninput="BU.gsFind(this.value)" onfocus="BU.gsFind(this.value)"><div id="gs-r"></div></div>`;
