@@ -72,7 +72,7 @@ assert.equal(skill.m('tra cuu dieu 28 luat bhxh nam 2027 va tinh ot 4 gio tren l
  const mixedResult=await skill.run(normalize(mixed),mixed);
  assert.equal(executed.length,1,'only the allowlisted aggregate report should run automatically');
  assert.equal(executed[0].id,'report');
- assert.equal(mixedResult.rows[1][1],1);
+ assert.equal(mixedResult.rows[2][1],1);
  const guarded=mixedResult.items.find(x=>/Tạo đơn nghỉ phép/.test(x.text));
  assert.ok(guarded&&guarded.buttons&&guarded.buttons.length===1,'write workflow must be a separate action');
  guarded.buttons[0].run();
