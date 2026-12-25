@@ -174,14 +174,14 @@ async function orchestrate(raw){
   }
   if(!step.authorized){
    stats.denied++;
-   items.push({text:prefix+' · '+tx('Cần quyền phù hợp','Permission required')+'\n'+tx('Tài khoản hiện tại không có quyền chạy bước này. Không truy cập dữ liệu.','The current account is not authorized for this step. No data was accessed.')});
+   items.push({text:prefix+' · '+tx('Cần quyền phù hợp','Permission required')+'\n'+specialist+'\n'+tx('Hồ sơ chuyên viên chỉ định tuyến nghiệp vụ; không cấp quyền. Tài khoản hiện tại không được phép chạy bước này. Không truy cập dữ liệu.','The current account is not authorized for this step. No data was accessed.')});
    remembered.push({id:step.id,label:step.label,status:'blocked'});
    continue;
   }
   if(!SAFE_READ_ONLY.has(step.id)){
    stats.approval++;
    items.push({
-    text:prefix+' · '+step.label+' — '+tx('Cần thao tác riêng','Separate action required')+'\n'+tx('Bước này có thể đọc dữ liệu cá nhân, duyệt hoặc thay đổi dữ liệu. Super Agent không tự chạy trong chuỗi đa bước. Bạn có thể mở riêng để kiểm tra và xác nhận theo luồng hiện có.','This step may access personal data, approve or change records. The Super Agent will not run it inside a multi-step chain. Open it separately to review and confirm through the existing workflow.'),
+    text:prefix+' · '+step.label+' — '+tx('Cần thao tác riêng','Separate action required')+'\n'+specialist+'\n'+tx('Hồ sơ chuyên viên không thay thế quyền hay xác nhận. Bước này có thể đọc dữ liệu cá nhân, duyệt hoặc thay đổi dữ liệu. Super Agent không tự chạy trong chuỗi đa bước. Bạn có thể mở riêng để kiểm tra và xác nhận theo luồng hiện có.','This step may access personal data, approve or change records. The Super Agent will not run it inside a multi-step chain. Open it separately to review and confirm through the existing workflow.'),
     buttons:[{label:tx('Mở bước này','Open this step'),run:()=>A.ask(step.part)}]
    });
    remembered.push({id:step.id,label:step.label,status:'pending'});
@@ -193,7 +193,7 @@ async function orchestrate(raw){
    if(quality.ok){stats.done++;if(quality.review)stats.review++}else stats.error++;
    const status=!quality.ok?'blocked':quality.review?'review':'done';
    items.push({
-    text:prefix+' · '+step.label+' — '+(quality.ok?tx('Đã chạy','Executed'):tx('Kết quả không hợp lệ','Invalid result'))+'\n'+whySelected(step)+'\n'+(summary||quality.reason||tx('Không có nội dung.','No content.'))+(quality.review?'\n⚠ '+quality.reason:''),
+    text:prefix+' · '+step.label+' — '+(quality.ok?tx('Đã chạy','Executed'):tx('Kết quả không hợp lệ','Invalid result'))+'\n'+specialist+'\n'+whySelected(step)+'\n'+(summary||quality.reason||tx('Không có nội dung.','No content.'))+(quality.review?'\n⚠ '+quality.reason:''),
     buttons:result&&Array.isArray(result.buttons)?result.buttons:[]
    });
    remembered.push({id:step.id,label:step.label,status});
@@ -205,7 +205,7 @@ async function orchestrate(raw){
   }catch(error){
    stats.error++;
    remembered.push({id:step.id,label:step.label,status:'blocked'});
-   items.push({text:prefix+' · '+step.label+' — '+tx('Lỗi bước','Step failed')+'\n'+String(error&&error.message||error)});
+   items.push({text:prefix+' · '+step.label+' — '+tx('Lỗi bước','Step failed')+'\n'+specialist+'\n'+String(error&&error.message||error)});
   }
  }
  const safeRemainder=(plan.remainder||[]).filter(x=>x&&x.id&&x.authorized&&SAFE_READ_ONLY.has(x.id)).map(x=>x.part);
@@ -215,7 +215,7 @@ async function orchestrate(raw){
  if(restrictedRemainder.length)items.push({text:tx('Còn '+restrictedRemainder.length+' bước chưa được đưa vào chuỗi tự động vì cần quyền, kiểm tra hoặc xác nhận riêng. Hãy gửi từng yêu cầu riêng để xem xét.','There are '+restrictedRemainder.length+' remaining steps not included in automatic continuation because they require permissions, review or separate confirmation. Submit them individually for review.')});
  const wasTruncated=plan.total>(plan.continued?MAX_STEPS:MAX_STEPS);
  return {
-  text:tx('Đã lập kế hoạch và điều phối '+total+' bước. qua các hồ sơ chuyên viên nghiệp vụ. Đây là định tuyến quy tắc trên kỹ năng có sẵn, không phải các mô hình AI độc lập. Kết quả được kiểm tra cơ bản; bước nhạy cảm hoặc có khả năng ghi dữ liệu vẫn cần thao tác riêng.','Planned and routed '+total+' steps. through specialist profiles. This is deterministic routing over existing skills, not independent AI models. Results receive a basic check; sensitive or potentially mutating steps still require a separate action.'),
+  text:tx('Đã lập kế hoạch và điều phối '+total+' bước qua các hồ sơ chuyên viên nghiệp vụ. Đây là định tuyến quy tắc trên kỹ năng có sẵn, không phải các mô hình AI độc lập. Kết quả được kiểm tra cơ bản; bước nhạy cảm hoặc có khả năng ghi dữ liệu vẫn cần thao tác riêng.','Planned and routed '+total+' steps through specialist profiles. This is deterministic routing over existing skills, not independent AI models. Results receive a basic check; sensitive or potentially mutating steps still require a separate action.'),
   rows:[
    [tx('Đã hoàn tất','Completed'),stats.done],
    [tx('Cần rà soát kết quả','Needs review'),stats.review],
@@ -223,6 +223,7 @@ async function orchestrate(raw){
    [tx('Bị chặn do quyền','Permission blocked'),stats.denied],
    [tx('Chưa nhận diện','Unmatched'),stats.unknown],
    [tx('Lỗi/kết quả trống','Errors/empty'),stats.error]
+   [tx('Lỗi/kết quả trống','Errors/empty'),stats.error],
   ],
   items,
   ...(wasTruncated&&state.continuation.length?{buttons:[{label:tx('Tiếp tục các bước an toàn còn lại','Continue remaining safe steps'),run:()=>A.ask(tx('tiếp tục','continue'))}]}:{})
