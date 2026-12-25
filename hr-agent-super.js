@@ -222,8 +222,8 @@ async function orchestrate(raw){
    [tx('Chờ thao tác riêng','Separate action required'),stats.approval],
    [tx('Bị chặn do quyền','Permission blocked'),stats.denied],
    [tx('Chưa nhận diện','Unmatched'),stats.unknown],
-   [tx('Lỗi/kết quả trống','Errors/empty'),stats.error]
    [tx('Lỗi/kết quả trống','Errors/empty'),stats.error],
+   [tx('Chuyên viên đã tham gia','Specialists involved'),Array.from(new Set(remembered.filter(x=>x.id!=='unknown').map(x=>specialistFor(x).label()))).join(' · ')||tx('Chưa xác định','Not identified')]
   ],
   items,
   ...(wasTruncated&&state.continuation.length?{buttons:[{label:tx('Tiếp tục các bước an toàn còn lại','Continue remaining safe steps'),run:()=>A.ask(tx('tiếp tục','continue'))}]}:{})
