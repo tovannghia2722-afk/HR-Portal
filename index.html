@@ -1991,7 +1991,7 @@ Tên đầy đủ=>Full name
 Tìm kiếm=>Search
 Tìm mã, tên, loại mã, phòng ban…=>Search code, name, code type, department…
 Tìm theo từ khóa/tình huống=>Search by keyword/situation
-Tìm văn bản và nội dung điều khoản từ nguồn dữ liệu pháp luật được tích hợp. Kết quả được lưu đệm để tra cứu lại; dữ liệu miễn phí có giới hạn và vẫn cần đối chiếu hiệu lực trên nguồn chính thức.=>Search legal documents and clauses from the integrated legal data source. Results are cached for re-lookup; free data is limited and validity must still be checked on the official source.
+Tìm kiếm toàn văn và điều khoản trong kho pháp luật nội bộ, có phân loại hiệu lực, lịch sử sửa đổi và nguồn văn bản chính thức. Không phụ thuộc API AI hoặc API tra cứu pháp luật trả phí.=>Search legal documents and clauses from the integrated legal data source. Results are cached for re-lookup; free data is limited and validity must still be checked on the official source.
 Tính thuế TNCN sai trong kỳ lương=>Personal income tax miscalculated in pay period
 Tăng ca ngày nghỉ hoặc ngày lễ cần xác minh=>Weekend/holiday overtime needs verification
 Tệp tải lên quá lớn hoặc sai định dạng=>Uploaded file too large or wrong format
@@ -5257,14 +5257,14 @@ function legalRenderRemoteFiltered(items,mode,total){
  const results=document.getElementById('hr-legal-results'),count=document.getElementById('hr-legal-count');if(!results)return;
  Object.keys(HR_LEGAL_RESULTS_MAP).forEach(k=>delete HR_LEGAL_RESULTS_MAP[k]);
  items=(Array.isArray(items)?items:[]).slice(0,30);
- if(count)count.textContent=`${items.length} kết quả hiển thị / ${total} kết quả nguồn · ${mode==='live'?'Dữ liệu tìm kiếm trực tuyến':'Dữ liệu đã lưu trước đó'}`;
+ if(count)count.textContent=`${items.length} kết quả hiển thị / ${total} kết quả nguồn · ${mode==='live'?'Dữ liệu tra cứu nội bộ':'Dữ liệu đã lưu trước đó'}`;
  if(!items.length){results.innerHTML=`<div class="hr-legal-empty"><i class="ti ti-file-search"></i><b>Không có kết quả phù hợp với bộ lọc</b><span>Thử bỏ bớt bộ lọc. Đây là sàng lọc sơ bộ từ metadata, không phải xác nhận pháp lý chính thức.</span></div>`;return}
  results.innerHTML=items.map((d,i)=>{
   const id=String(d.provider_id||d.id||('result-'+i));HR_LEGAL_RESULTS_MAP[id]=d;
   const url=legalSafeUrl(d.source_url);const status=String(d.status_name||'Chưa xác minh');
   const dates=[d.issued_date?'Ban hành '+d.issued_date:'',d.effective_date?'Hiệu lực '+d.effective_date:'',d.expired_date?'Hết hiệu lực '+d.expired_date:''].filter(Boolean).join(' · ');
   const excerpt=d.matched_clause||d.content_preview||'Nguồn dữ liệu chưa cung cấp trích đoạn phù hợp. Mở văn bản gốc để kiểm tra điều khoản.';
-  return `<article class="hr-legal-result"><div class="hr-legal-result-top"><span class="hr-legal-type">${esc(d.type_name||'Văn bản pháp luật')}</span><span class="hr-legal-status"><i class="ti ti-info-circle"></i>${esc(status)} · cần đối chiếu nguồn chính thức</span></div><h3>${esc(d.name||'Chưa có tên văn bản')}</h3><div class="hr-legal-number">${esc(d.code||'Chưa có số hiệu')}${d.agency_name?' · '+esc(d.agency_name):''}</div>${dates?`<div class="hr-legal-number" style="margin-top:5px">${esc(dates)}</div>`:''}<p>${esc(excerpt)}</p>${d.field_name?`<div class="hr-legal-article"><b>Lĩnh vực:</b> ${esc(d.field_name)}</div>`:''}<div class="hr-legal-actions"><button class="p" onclick="legalExplainRemote('${legalAttr(id)}')"><i class="ti ti-file-text"></i> Xem chi tiết</button>${url?`<a href="${legalAttr(url)}" target="_blank" rel="noopener noreferrer">Mở văn bản nguồn <i class="ti ti-external-link"></i></a>`:''}<a href="https://vbpl.vn/" target="_blank" rel="noopener noreferrer">Đối chiếu trên CSDL quốc gia <i class="ti ti-external-link"></i></a></div><div class="hr-legal-source-note">Dữ liệu từ <a href="https://dulieuphapluat.vn/" target="_blank" rel="noopener noreferrer">dulieuphapluat.vn</a>. Trạng thái trên API chưa thay thế việc đối chiếu văn bản chính thức.</div></article>`;
+  return `<article class="hr-legal-result"><div class="hr-legal-result-top"><span class="hr-legal-type">${esc(d.type_name||'Văn bản pháp luật')}</span><span class="hr-legal-status"><i class="ti ti-info-circle"></i>${esc(status)} · cần đối chiếu nguồn chính thức</span></div><h3>${esc(d.name||'Chưa có tên văn bản')}</h3><div class="hr-legal-number">${esc(d.code||'Chưa có số hiệu')}${d.agency_name?' · '+esc(d.agency_name):''}</div>${dates?`<div class="hr-legal-number" style="margin-top:5px">${esc(dates)}</div>`:''}<p>${esc(excerpt)}</p>${d.field_name?`<div class="hr-legal-article"><b>Lĩnh vực:</b> ${esc(d.field_name)}</div>`:''}<div class="hr-legal-actions"><button class="p" onclick="legalExplainRemote('${legalAttr(id)}')"><i class="ti ti-file-text"></i> Xem chi tiết</button>${url?`<a href="${legalAttr(url)}" target="_blank" rel="noopener noreferrer">Mở văn bản nguồn <i class="ti ti-external-link"></i></a>`:''}<a href="https://vbpl.vn/" target="_blank" rel="noopener noreferrer">Đối chiếu trên CSDL quốc gia <i class="ti ti-external-link"></i></a></div><div class="hr-legal-source-note">Dữ liệu từ kho luật nội bộ HR Portal; cần đối chiếu văn bản gốc và văn bản sửa đổi trên nguồn chính thức.</div></article>`;
  }).join('');
 }
 async function legalSearch(){
@@ -5274,11 +5274,10 @@ async function legalSearch(){
  if(q.length<2){results.innerHTML=`<div class="hr-legal-empty"><i class="ti ti-search"></i><b>Nhập ít nhất 2 ký tự</b><span>Ví dụ: “làm thêm giờ”, “báo giảm BHXH”, “thuế TNCN”.</span></div>`;if(count)count.textContent='0 kết quả';return}
  results.innerHTML=`<div class="hr-legal-empty"><i class="ti ti-loader-2"></i><b>Đang tra cứu dữ liệu pháp luật…</b><span>Đang tìm văn bản và điều khoản liên quan. Thời gian phản hồi phụ thuộc nguồn API.</span></div>`;if(count)count.textContent='Đang tìm…';
  try{
-  const {data,error}=await sb.functions.invoke('legal-search',{body:{q}});
-  if(error)throw new Error(error.message||'Không gọi được Edge Function legal-search');
-  if(!data||!Array.isArray(data.results))throw new Error(data?.error||'Phản hồi API không đúng định dạng');
-  legalRenderRemote(data.results,data.mode||'live',q);
-  if(data.warning){const note=document.createElement('div');note.className='hr-legal-warning';note.textContent=data.warning;results.prepend(note)}
+  if(!window.hxAgent||typeof window.hxAgent.searchLegal!=='function')throw new Error('Agent nội bộ chưa được nạp');
+  const data=await window.hxAgent.searchLegal(q);
+  if(!data||!Array.isArray(data.results))throw new Error('Kho luật nội bộ chưa sẵn sàng');
+  legalRenderRemote(data.results,'local',q);
  }catch(e){
   if(count)count.textContent='Không kết nối được nguồn dữ liệu';
   results.innerHTML=`<div class="hr-legal-empty"><i class="ti ti-cloud-off"></i><b>Chưa kết nối được thư viện pháp luật trực tuyến</b><span>${esc(e?.message||'Kiểm tra Edge Function legal-search, secret API và quyền truy cập.')}. Chưa dùng dữ liệu mẫu làm kết luận pháp lý. Hãy thử lại sau khi quản trị viên cấu hình xong kết nối.</span><a href="https://vbpl.vn/" target="_blank" rel="noopener noreferrer">Tra cứu thủ công trên CSDL quốc gia về pháp luật</a></div>`;
@@ -5289,7 +5288,7 @@ function legalExplainRemote(id){
  const box=document.getElementById('hr-legal-explain');if(!box)return;
  const url=legalSafeUrl(d.source_url);const status=String(d.status_name||'Chưa xác minh');
  const excerpt=d.matched_clause||d.content_preview||'Nguồn miễn phí chưa cung cấp toàn văn. Mở văn bản nguồn để đọc đầy đủ.';
- box.innerHTML=`<div class="hr-legal-explain-head"><div><span class="hr-legal-eyebrow">KẾT QUẢ TRA CỨU · CẦN ĐỐI CHIẾU</span><h3>${esc(d.name||'Văn bản pháp luật')}</h3></div><button onclick="document.getElementById('hr-legal-explain').hidden=true" aria-label="Đóng"><i class="ti ti-x"></i></button></div><p><b>Số hiệu:</b> ${esc(d.code||'Chưa có')}</p><p><b>Tình trạng theo nguồn API:</b> ${esc(status)}</p><p><b>Ngày ban hành:</b> ${esc(d.issued_date||'Chưa có dữ liệu')} · <b>Ngày hiệu lực:</b> ${esc(d.effective_date||'Chưa có dữ liệu')} · <b>Ngày hết hiệu lực:</b> ${esc(d.expired_date||'Chưa có dữ liệu')}</p><p><b>Trích đoạn:</b> ${esc(excerpt)}</p><div class="hr-legal-warning"><i class="ti ti-shield-exclamation"></i><span>Đây là dữ liệu tìm kiếm từ nguồn tích hợp, không phải kết luận pháp lý đã xác minh. Gói miễn phí có thể chỉ trả trích đoạn và giới hạn lượt gọi. Trước khi áp dụng vào hồ sơ, lương, BHXH hoặc thuế, hãy mở văn bản và đối chiếu số hiệu, điều khoản, hiệu lực cùng văn bản sửa đổi/thay thế trên nguồn chính thức.</span></div>${url?`<p><a href="${legalAttr(url)}" target="_blank" rel="noopener noreferrer">Mở văn bản trên nguồn dữ liệu <i class="ti ti-external-link"></i></a></p>`:''}<p><a href="https://vbpl.vn/" target="_blank" rel="noopener noreferrer">Mở CSDL quốc gia về pháp luật <i class="ti ti-external-link"></i></a></p><div class="hr-legal-source-note">Dữ liệu từ <a href="https://dulieuphapluat.vn/" target="_blank" rel="noopener noreferrer">dulieuphapluat.vn</a>.</div>`;
+ box.innerHTML=`<div class="hr-legal-explain-head"><div><span class="hr-legal-eyebrow">KẾT QUẢ TRA CỨU · CẦN ĐỐI CHIẾU</span><h3>${esc(d.name||'Văn bản pháp luật')}</h3></div><button onclick="document.getElementById('hr-legal-explain').hidden=true" aria-label="Đóng"><i class="ti ti-x"></i></button></div><p><b>Số hiệu:</b> ${esc(d.code||'Chưa có')}</p><p><b>Tình trạng trong kho nội bộ:</b> ${esc(status)}</p><p><b>Ngày ban hành:</b> ${esc(d.issued_date||'Chưa có dữ liệu')} · <b>Ngày hiệu lực:</b> ${esc(d.effective_date||'Chưa có dữ liệu')} · <b>Ngày hết hiệu lực:</b> ${esc(d.expired_date||'Chưa có dữ liệu')}</p><p><b>Trích đoạn:</b> ${esc(excerpt)}</p><div class="hr-legal-warning"><i class="ti ti-shield-exclamation"></i><span>Đây là dữ liệu tìm kiếm từ nguồn tích hợp, không phải kết luận pháp lý đã xác minh. Gói miễn phí có thể chỉ trả trích đoạn và giới hạn lượt gọi. Trước khi áp dụng vào hồ sơ, lương, BHXH hoặc thuế, hãy mở văn bản và đối chiếu số hiệu, điều khoản, hiệu lực cùng văn bản sửa đổi/thay thế trên nguồn chính thức.</span></div>${url?`<p><a href="${legalAttr(url)}" target="_blank" rel="noopener noreferrer">Mở văn bản trên nguồn dữ liệu <i class="ti ti-external-link"></i></a></p>`:''}<p><a href="https://vbpl.vn/" target="_blank" rel="noopener noreferrer">Mở CSDL quốc gia về pháp luật <i class="ti ti-external-link"></i></a></p><div class="hr-legal-source-note">Dữ liệu tra cứu từ kho luật nội bộ HR Portal.</div>`;
  box.hidden=false;box.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function legalSetQuery(q){const el=document.getElementById('hr-legal-query');if(el){el.value=q;legalSearch()}}
@@ -10500,7 +10499,7 @@ Object.assign(window.hx,{
 })();
 </script>
 <script>(function(){window.toggleMobileNav=function(force){const app=document.querySelector(".app");if(!app)return;const open=typeof force==="boolean"?force:!app.classList.contains("mobile-nav-open");app.classList.toggle("mobile-nav-open",open);const trigger=app.querySelector(".mobile-nav-trigger");if(trigger)trigger.setAttribute("aria-expanded",open?"true":"false");document.body.style.overflow=open?"hidden":""};document.addEventListener("keydown",function(e){if(e.key==="Escape")window.toggleMobileNav(false)});document.addEventListener("click",function(e){if(e.target.closest(".app.mobile-nav-open aside .ni,.app.mobile-nav-open aside .pl"))window.toggleMobileNav(false)});window.addEventListener("resize",function(){if(window.innerWidth>720)window.toggleMobileNav(false)});})();</script>
-<script src="./hr-agent.js?v=20261225.28"></script>
+<script src="./hr-agent.js?v=20261225.29"></script>
 <script src="./hr-intelligence-suite.js"></script>
 <script>if(window.HXI&&window.HRIntelligenceSuite){window.HXI.addView("aiCommand","Trung tâm điều hành HR","HR Command Center","ti-brain",window.HRIntelligenceSuite.render,true)}</script>
 </body>
