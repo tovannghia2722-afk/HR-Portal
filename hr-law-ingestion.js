@@ -282,6 +282,7 @@
       '.hr-law-ingest-progress-track div{width:0;height:100%;background:var(--ac);transition:width .2s}',
       '.hr-law-ingest-status{padding:9px 11px;border-radius:10px;background:var(--ac-soft);font-size:12px;white-space:pre-wrap}',
       '.hr-law-ingest-status.error{background:color-mix(in srgb,var(--no,#d33) 11%,var(--cd-solid));color:var(--no,#c33)}',
+      '.hr-law-ingest-status.warning{background:color-mix(in srgb,var(--warn,#b88719) 13%,var(--cd-solid));color:var(--tx)}',
       '.hr-law-ingest-status.success{background:color-mix(in srgb,var(--ok,#168b50) 11%,var(--cd-solid));color:var(--ok,#168b50)}',
       '.hr-law-ingest-preview{border-top:1px solid var(--bd);padding-top:10px;font-size:11px}',
       '.hr-law-ingest-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}',
@@ -360,6 +361,23 @@
     const data = hxd();
     if (!data || typeof data.load !== 'function') throw new Error('Thư viện Pháp luật HR chưa sẵn sàng.');
     await data.load('law_docs');
+    const client = supabaseClient();
+    const importButton = document.getElementById('hr-law-ingest-run');
+    const relationButton = document.getElementById('hr-law-relation-save');
+    const sections = client
+      ? await client.from('law_doc_sections').select('id', { count: 'exact', head: true }).limit(1)
+      : { error: new Error('Supabase client unavailable') };
+    const relations = client
+      ? await client.from('law_doc_relations').select('id', { count: 'exact', head: true }).limit(1)
+      : { error: new Error('Supabase client unavailable') };
+    const ready = !sections.error && !relations.error;
+    if (importButton) importButton.disabled = !ready;
+    if (relationButton) relationButton.disabled = !ready;
+    if (!ready) {
+      status('Chưa bật nhập toàn văn: cơ sở dữ liệu cần được áp dụng migration 26_law_document_fulltext_ingestion.sql trên môi trường staging trước. Hiện chưa có file nào được tải lên.', 'warning');
+    } else {
+      status('Kho chỉ mục toàn văn và quan hệ văn bản đã sẵn sàng.', 'success');
+    }
     return libraryRows();
   }
 
