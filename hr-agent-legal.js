@@ -152,6 +152,63 @@ A.registerSkill({
  }
 });
 
+function amountAfter(q,labels){
+ const pattern=new RegExp('(?:'+labels+')\\s*(?:la|=|:)?\\s*(\\d{1,3}(?:[.,]\\d{3})+|\\d{6,}|\\d+(?:[.,]\\d+)?)\\s*(trieu|tr|million)?','i');
+ const m=String(q||'').match(pattern);if(!m)return null;
+ const n=Number(m[1].replace(/[.,]/g,''));if(!Number.isFinite(n)||n<=0)return null;
+ return m[2]?Math.round(n*1000000):n;
+}
+function openNetCalc(){
+ if(typeof window.go==='function')window.go('netcalc');
+}
+A.registerSkill({
+ id:'gross-net-preview',n:['Tính thử Gross ↔ Net','Gross ↔ Net preview'],d:['Mô phỏng Gross sang Net hoặc Net ngược về Gross bằng máy tính lương đã có','Simulate Gross-to-Net or Net-to-Gross using the existing payroll calculator'],ex:['Tính Net từ Gross 20.000.000 đồng, phụ cấp 2.000.000, 1 người phụ thuộc, vùng II, tháng 01/2027'],m:q=>/(gross.{0,12}net|net.{0,12}gross|luong gop|luong thuc linh|thuc nhan|mo phong luong)/.test(q),
+ run:q=>{
+  const api=window.hx&&window.hx.ncPreview;
+  if(typeof api!=='function')return {text:tx('Máy tính Gross ↔ Net chưa sẵn sàng. Hãy mở trang Máy tính Gross ↔ Net để sử dụng.','Gross ↔ Net calculator is not ready. Open the Gross ↔ Net calculator page.'),buttons:[{label:tx('Mở máy tính Gross ↔ Net','Open Gross ↔ Net calculator'),run:openNetCalc}]};
+  const n2g=/(net.{0,20}(gross|muon|mong muon|target)|gross.{0,20}(can tra|de dat)|luong thuc linh mong muon)/.test(q);
+  const main=n2g?amountAfter(q,'net|thuc nhan|luong thuc linh|target'):amountAfter(q,'gross|luong gop|luong co ban');
+  const fallback=main||amountFrom(q);
+  if(!fallback)return {text:tx('Bạn nhập mức Gross hoặc Net mục tiêu. Ví dụ: “Gross 20 triệu, phụ cấp 2 triệu, 1 người phụ thuộc, vùng II, kỳ 01/2027”.','Enter a Gross amount or target Net. Example: “Gross 20 million, 2 million allowance, 1 dependent, region II, period 01/2027”.')};
+  const day=dateFor(q),depMatch=q.match(/(\d+)\s*(?:nguoi phu thuoc|npt|dependents?)/),dep=depMatch?Math.max(0,Math.min(20,+depMatch[1])):0;
+  const region=regionFrom(q)||1;
+  const allowance=amountAfter(q,'phu cap|allowance')||0;
+  const bonus=amountAfter(q,'thuong|bonus')||0;
+  const tax=/(khong cu tru|non.?resident)/.test(q)?'nonres':/(khau tru 10|flat.?10)/.test(q)?'flat10':'prog';
+  let result;
+  try{result=api({mode:n2g?'n2g':'g2n',ym:day.slice(0,7),sal:n2g?0:fallback,target:n2g?fallback:0,al:allowance,bonus,dep,region,tax})}
+  catch(e){return {text:tx('Không thể mô phỏng bằng máy tính hiện có: ','The existing calculator could not simulate this: ')+(e&&e.message||e)}}
+  if(!result||!Number.isFinite(Number(result.net)))return {text:tx('Máy tính không trả về kết quả hợp lệ. Kiểm tra lại tham số và kỳ áp dụng luật.','The calculator returned an invalid result. Check its parameters and effective period.')};
+  const moneyOrDash=x=>money(Number(x)||0);
+  return {text:tx('Kết quả mô phỏng từ máy tính Gross ↔ Net hiện có · kỳ '+result.ym+'. Không ghi hoặc chốt bảng lương.','Simulation from the existing Gross ↔ Net calculator · period '+result.ym+'. No payroll data was written or closed.'),rows:[
+   ['Chiều tính',n2g?'Net → Gross':'Gross → Net'],
+   ['Lương cơ bản Gross',moneyOrDash(result.sal)],['Phụ cấp',moneyOrDash(result.al)],['Thưởng',moneyOrDash(result.bonus)],['Tổng thu nhập Gross',moneyOrDash(result.gross)],
+   ['BHXH người lao động',moneyOrDash(result.xh)],['BHYT người lao động',moneyOrDash(result.yt)],['BHTN người lao động',moneyOrDash(result.tn)],
+   ['Thu nhập chịu thuế',moneyOrDash(result.taxable_income)],['Giảm trừ bản thân',moneyOrDash(result.pers_ded)],['Giảm trừ người phụ thuộc',moneyOrDash(result.dep_ded)],
+   ['Thu nhập tính thuế',moneyOrDash(result.ttax)],['Thuế TNCN',moneyOrDash(result.tax)],['Thực nhận Net',moneyOrDash(result.net)],
+   ['BH phần công ty',moneyOrDash(result.er)],['Kinh phí công đoàn',moneyOrDash(result.kpcd)],['Tổng chi phí công ty',moneyOrDash(result.total_cost)]
+  ],buttons:[{label:tx('Mở máy tính chi tiết','Open detailed calculator'),run:openNetCalc}]};
+ }
+});
+A.registerSkill({
+ id:'overtime-preview',n:['Ước tính tiền làm thêm giờ','Overtime pay estimate'],d:['Ước tính OT ban ngày theo tiền lương giờ làm căn cứ, giờ OT và loại ngày','Estimate daytime overtime from hourly wage basis, hours and day type'],ex:['Tính OT 4 giờ ngày thường trên lương làm căn cứ 20 triệu, 22 ngày công, 8 giờ/ngày'],m:q=>/(tinh|uoc tinh|bao nhieu).{0,35}(ot|tang ca|lam them gio)|(ot|tang ca|lam them gio).{0,30}(tien|luong|gio)/.test(q),
+ run:q=>{
+  if(/ban dem|ca dem|night/.test(q))return {text:tx('Câu hỏi có làm thêm ban đêm. Công thức ban đêm cần xét đồng thời phần làm đêm và phần làm thêm ban đêm theo Điều 98 và quy chế đang áp dụng; trợ lý chưa tự ước tính trường hợp này để tránh cộng sai hệ số. Hãy dùng bảng lương/OT hiện tại hoặc cung cấp ca làm và kiểm tra quy chế.','This includes night overtime. Night calculations must combine night-work and night-overtime premiums under Article 98 and the active company policy. This skill does not estimate night overtime to avoid applying an incorrect combined rate. Use the existing payroll/overtime workflow and verify the shift rules.')};
+  const base=amountAfter(q,'luong lam can cu|luong tinh ot|luong co ban|salary basis')||amountFrom(q);
+  const hm=q.match(/(\d+(?:[.,]\d+)?)\s*(?:gio|h|hours?)\b/),hours=hm?Number(hm[1].replace(',','.')):null;
+  if(!base||!hours||hours<=0||hours>300)return {text:tx('Nhập tiền lương làm căn cứ tính OT và số giờ. Ví dụ: “OT 4 giờ ngày thường trên lương làm căn cứ 20.000.000 đồng”.','Enter the overtime wage basis and number of hours. Example: “4 weekday overtime hours on a 20,000,000 VND wage basis”.')};
+  const day=dateFor(q),workDays=Number((rule('standard_work_days',day)||{}).value)||22,workHours=Number((rule('standard_work_hours',day)||{}).value)||8;
+  const holiday=/(ngay le|tet|holiday)/.test(q),weekly=/(nghi hang tuan|chu nhat|weekend|weekly rest)/.test(q);
+  const key=holiday?'ot_holiday_multiplier':weekly?'ot_weekly_rest_multiplier':'ot_weekday_multiplier';
+  const min=holiday?3:weekly?2:1.5,configured=rule(key,day),multiplier=Math.max(min,configured?Number(configured.value):min);
+  const hourly=base/workDays/workHours,pay=hourly*hours*multiplier;
+  return {text:tx('Ước tính OT ban ngày theo mức tối thiểu Điều 98 Bộ luật Lao động và tham số HR Portal. Giả định số ngày/giờ công chuẩn theo cấu hình; tiền lương đầu vào phải là căn cứ tính OT hợp lệ của trường hợp cụ thể.','Daytime overtime estimate using the minimum multiplier in Article 98 of the Labour Code and HR Portal parameters. Standard workdays/hours follow the configuration; the input wage must be the legally correct overtime wage basis for this case.'),rows:[
+   ['Kỳ áp dụng',day],['Loại ngày',holiday?'Ngày lễ/Tết':weekly?'Ngày nghỉ hằng tuần':'Ngày làm việc bình thường'],
+   ['Lương làm căn cứ',money(base)],['Ngày công chuẩn',workDays],['Giờ bình thường/ngày',workHours],
+   ['Đơn giá giờ',money(hourly)],['Giờ OT',hours],['Hệ số áp dụng',multiplier+'x'],['Tiền OT ước tính',money(pay)]
+  ],buttons:[{label:tx('Mở bảng lương','Open payroll'),run:()=>{if(typeof window.go==='function')window.go('pay')}}]};
+ }
+});
 /* 2027 official legal package. Import is HR-only and requires an explicit click.
    Source URLs point to the Government legal portal; no production schema changes. */
 const LEGAL_2027_DOCS=[
