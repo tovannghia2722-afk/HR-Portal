@@ -3434,7 +3434,16 @@ function side(){
   const seg=canManage()?`<div class="seg"><button class="${MODE=="me"?"on":""}" onclick="setMode('me')"><i class="ti ti-user"></i> ${t("personal")}</button><button class="${MODE=="mg"?"on":""}" onclick="setMode('mg')"><i class="ti ti-briefcase"></i> ${t("manager")}</button></div>`:"";
   return seg+(MODE=="me"?pl("ti-plus",t("hero_leave"),"go('leave')")+pl("ti-user",t("nav_me"),"go('me')")+`<div class="sl">${t("features")}</div>`+M.map(ni).join(""):`<div class="sl">${t("manage_group")}</div>`+G.map(ni).join(""));
 }
-const setMode=m=>{if(m==="mg"&&!canManage())return;MODE=m;go(m=="me"?"home":(hr()?"emp":"analytics"))};
+const setMode=m=>{
+  if(m!=="me"&&m!=="mg")return;
+  if(m==="mg"&&!canManage())return;
+  const route=m==="me"?"home":(hr()?"emp":"analytics");
+  go(route);
+  // go() infers manager mode from allowed routes such as home; restore the
+  // explicit mode choice after navigation so Manager can return to Personal.
+  MODE=m;
+  draw();
+};
 // Expose explicitly for sidebar inline onclick handlers.
 window.setMode=setMode;
 
