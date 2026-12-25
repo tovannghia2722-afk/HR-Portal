@@ -47,7 +47,9 @@ const api={
  ask(q){manual.push(q)}
 };
 const window={hxAgent:api};
-const sandbox={window,LANG:'vi',ME:{id:'user-1',role:'hr'},Promise,Set,String,Number,Array,Object,RegExp,Math,Error,Date};
+let fakeNow=Date.now();
+const fakeDate={now:()=>fakeNow};
+const sandbox={window,LANG:'vi',ME:{id:'user-1',role:'hr'},Promise,Set,String,Number,Array,Object,RegExp,Math,Error,Date:fakeDate};
 vm.runInNewContext(src,sandbox);
 const skill=registrations.find(x=>x.id==='super-agent-orchestrate');
 assert.ok(skill,'super-agent skill must register');
@@ -130,6 +132,11 @@ assert.equal(skill.m('tra cuu dieu 28 luat bhxh nam 2027 va tinh ot 4 gio tren l
  assert.ok(summary.text.includes('Ước tính BHXH'));
  assert.ok(!summary.text.includes('20.000.000'),'session summary must not retain user-provided amounts');
 
+ fakeNow+=11*60*1000;
+ const expired=await skill.run('tom tat ket qua vua roi','tom tat ket qua vua roi');
+ assert.match(expired.text,/chưa có kế hoạch|no recent Super Agent plan/i,'session memory must expire after ten minutes');
+
+ await skill.run(normalize(compound),compound);
  sandbox.ME={id:'user-2',role:'hr'};
  const isolated=await skill.run('tom tat ket qua vua roi','tom tat ket qua vua roi');
  assert.match(isolated.text,/chưa có kế hoạch|no recent Super Agent plan/i,'identity changes must clear session context');
