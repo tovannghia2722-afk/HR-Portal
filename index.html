@@ -5292,15 +5292,82 @@ function legalExplainRemote(id){
  box.hidden=false;box.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function legalSetQuery(q){const el=document.getElementById('hr-legal-query');if(el){el.value=q;legalSearch()}}
+
+async function legalImportDocument(event){
+ event.preventDefault();if(!hr())return;
+ const form=event.target,read=k=>String(form.elements[k]?.value||"").trim();
+ const full=read("full_text"),no=read("document_no"),title=read("title"),source=read("source_url");
+ if(!no||!title||!source||full.length<300){alert("Cần nhập số hiệu, tên, nguồn chính thức và toàn văn tối thiểu 300 ký tự.");return}
+ let url;try{url=new URL(source);if(url.protocol!=="https:"||!["vanban.chinhphu.vn","datafiles.chinhphu.vn","vbpl.vn","congbao.chinhphu.vn","quochoi.vn","baochinhphu.vn"].includes(url.hostname))throw new Error("Nguồn phải thuộc cổng pháp luật/cơ quan nhà nước được phép.")}catch(e){alert(e.message||"URL nguồn không hợp lệ.");return}
+ const payload={document_no:no,title,document_type:read("document_type")||"other",issuer:read("issuer")||null,issued_on:read("issued_on")||null,effective_from:read("effective_from")||null,effective_to:read("effective_to")||null,status:read("status")||"pending_review",source_url:url.href,source_name:url.hostname,summary:read("summary")||null,full_text:full,is_published:true,updated_at:new Date().toISOString()};
+ const save=await sb.from("hr_legal_documents").upsert(payload,{onConflict:"document_no"}).select("id").single();
+ if(save.error){alert("Không lưu được văn bản: "+save.error.message);return}
+ const parts=full.split(/(?=^\s*(?:Điều\s+\d+|CHƯƠNG\s+[IVXLCDM]+|Article\s+\d+)\b)/gim).map(x=>x.trim()).filter(Boolean);
+ const chunks=[];let ordinal=0;
+ for(const part of parts){const article=(part.match(/^\s*((?:Điều|Article)\s+\d+[^\r\n]*)/im)||[])[1]||null;const lines=part.split(/\r?\n/);const heading=(lines[0]||"").slice(0,240);for(let i=0;i<part.length;i+=7000){chunks.push({document_id:save.data.id,ordinal:ordinal++,heading,article_ref:article,content:part.slice(i,i+7000)})}}
+ if(!chunks.length)chunks.push({document_id:save.data.id,ordinal:0,heading:title,article_ref:null,content:full.slice(0,7000)});
+ const ins=await sb.from("hr_legal_chunks").upsert(chunks,{onConflict:"document_id,ordinal"});
+ if(ins.error){alert("Đã lưu thông tin văn bản nhưng chưa lập chỉ mục điều khoản: "+ins.error.message);return}
+ await sb.from("hr_legal_chunks").delete().eq("document_id",save.data.id).gte("ordinal",chunks.length);
+ alert("Đã nhập văn bản và lập chỉ mục "+chunks.length+" phần. Hãy kiểm tra hiệu lực, văn bản sửa đổi và nguồn trước khi sử dụng.");
+ form.reset();legalSearch();
+}
+async function legalSaveRule(event){
+ event.preventDefault();if(!hr())return;
+ const form=event.target,read=k=>String(form.elements[k]?.value||"").trim();
+ let value;try{value=JSON.parse(read("value_json"))}catch(e){alert("Giá trị phải là JSON hợp lệ. Ví dụ tỷ lệ: 8; biểu thuế: [{\\"up_to\\":10000000,\\"rate\\":0.05},{\\"up_to\\":null,\\"rate\\":0.1}].");return}
+ const doc=await sb.from("hr_legal_documents").select("id").eq("document_no",read("source_document_no")).maybeSingle();
+ if(doc.error||!doc.data){alert("Phải chọn số hiệu văn bản đã có trong kho.");return}
+ const verified=!!form.elements.verified?.checked;
+ const row={rule_key:read("rule_key"),label:read("label"),category:read("category"),value_json:value,unit:read("unit")||null,valid_from:read("valid_from"),valid_to:read("valid_to")||null,source_document_id:doc.data.id,source_article:read("source_article")||null,verification_status:verified?"verified":"unverified",verified_at:verified?new Date().toISOString():null,verified_by:verified?ME.id:null,notes:read("notes")||null};
+ if(!row.rule_key||!row.label||!row.valid_from){alert("Thiếu mã quy tắc, tên hoặc ngày bắt đầu hiệu lực.");return}
+ const r=await sb.from("hr_legal_rules").upsert(row,{onConflict:"rule_key,valid_from"});
+ if(r.error){alert("Không lưu được quy tắc: "+r.error.message);return}
+ alert(verified?"Đã lưu quy tắc ở trạng thái ĐÃ XÁC MINH.":"Đã lưu quy tắc ở trạng thái CHƯA XÁC MINH; agent sẽ không dùng để tính.");
+ form.reset();
+}
+
 V.legalLibrary=function(){
  if(!hr())return `<div class="cd"><h2><i class="ti ti-lock"></i>Chỉ dành cho HR/quản lý</h2><p class="mu">Bạn không có quyền truy cập module này.</p></div>`;
  return `<div class="hr-legal-hero"><div><div class="hr-legal-eyebrow">HR OPERATIONS · LEGAL INTELLIGENCE</div><h1>Thư viện Pháp luật HR</h1><p>Tìm văn bản và nội dung điều khoản từ nguồn dữ liệu pháp luật được tích hợp. Kết quả được lưu đệm để tra cứu lại; dữ liệu miễn phí có giới hạn và vẫn cần đối chiếu hiệu lực trên nguồn chính thức.</p><div class="hr-legal-chips"><span><i class="ti ti-search"></i> Tìm theo từ khóa/tình huống</span><span><i class="ti ti-refresh"></i> Đồng bộ định kỳ</span><span><i class="ti ti-shield-check"></i> Có cảnh báo xác minh</span></div></div><div class="hr-legal-hero-icon"><i class="ti ti-scale"></i></div></div>
+
+ <details class="cd hr-legal-admin" style="margin-bottom:16px"><summary><b><i class="ti ti-database"></i> Quản trị kho luật & quy tắc tính toán</b><span class="mu"> · Chỉ HR</span></summary>
+ <div class="hr-legal-admin-grid">
+ <form class="hr-legal-admin-form" onsubmit="legalImportDocument(event)">
+ <h3>Nhập văn bản pháp luật</h3><p class="mu">Dán toàn văn đã tải từ nguồn chính thức. Hệ thống tự chia theo Điều/Chương để tìm kiếm nội bộ.</p>
+ <label>Số hiệu văn bản<input name="document_no" required placeholder="41/2024/QH15"></label>
+ <label>Tên văn bản<input name="title" required placeholder="Luật Bảo hiểm xã hội"></label>
+ <div class="hr-legal-admin-row"><label>Loại<select name="document_type"><option value="law">Luật</option><option value="decree">Nghị định</option><option value="circular">Thông tư</option><option value="decision">Quyết định</option><option value="consolidated">Văn bản hợp nhất</option><option value="other">Khác</option></select></label><label>Cơ quan ban hành<input name="issuer" placeholder="Quốc hội / Chính phủ"></label></div>
+ <div class="hr-legal-admin-row"><label>Ngày ban hành<input name="issued_on" type="date"></label><label>Ngày hiệu lực<input name="effective_from" type="date"></label><label>Hết hiệu lực<input name="effective_to" type="date"></label></div>
+ <label>Trạng thái<select name="status"><option value="pending_review">Chờ rà soát</option><option value="current">Hiện hành</option><option value="upcoming">Sắp hiệu lực</option><option value="expired">Hết hiệu lực</option><option value="replaced">Bị thay thế</option><option value="suspended">Tạm ngưng</option></select></label>
+ <label>Liên kết văn bản gốc<input name="source_url" type="url" required placeholder="https://vanban.chinhphu.vn/..."></label>
+ <label>Tóm tắt nội dung<textarea name="summary" rows="2"></textarea></label>
+ <label>Toàn văn (bắt buộc)<textarea name="full_text" rows="8" required placeholder="Dán toàn văn văn bản, giữ nguyên số Điều và Chương..."></textarea></label>
+ <button class="p" type="submit"><i class="ti ti-file-plus"></i> Lưu & lập chỉ mục</button>
+ </form>
+ <form class="hr-legal-admin-form" onsubmit="legalSaveRule(event)">
+ <h3>Cấu hình quy tắc BHXH / thuế / lương</h3><p class="mu">Chỉ quy tắc đã xác minh mới được phép đưa vào phép tính. Tỷ lệ bảo hiểm nhập dạng 8 = 8%; biểu thuế nhập rate dạng 0.05 = 5%.</p>
+ <label>Mã quy tắc<input name="rule_key" required placeholder="bhxh_employee_rate"></label>
+ <label>Tên quy tắc<input name="label" required placeholder="Tỷ lệ BHXH người lao động"></label>
+ <div class="hr-legal-admin-row"><label>Nhóm<select name="category"><option value="social_insurance">BHXH</option><option value="health_insurance">BHYT</option><option value="unemployment_insurance">BHTN</option><option value="personal_income_tax">Thuế TNCN</option><option value="payroll">Tiền lương</option><option value="minimum_wage">Lương tối thiểu</option><option value="other">Khác</option></select></label><label>Đơn vị<input name="unit" placeholder="% / VND / JSON"></label></div>
+ <label>Giá trị JSON<input name="value_json" required placeholder="8 hoặc [{&quot;up_to&quot;:10000000,&quot;rate&quot;:0.05},{&quot;up_to&quot;:null,&quot;rate&quot;:0.1}]"></label>
+ <div class="hr-legal-admin-row"><label>Hiệu lực từ<input name="valid_from" type="date" required></label><label>Đến ngày<input name="valid_to" type="date"></label></div>
+ <label>Số hiệu văn bản nguồn<input name="source_document_no" required placeholder="41/2024/QH15"></label>
+ <label>Điều/Khoản nguồn<input name="source_article" placeholder="Điều 33 khoản 1"></label>
+ <label>Ghi chú<textarea name="notes" rows="2"></textarea></label>
+ <label class="hr-legal-verify"><input type="checkbox" name="verified"> Tôi đã đối chiếu văn bản gốc, điều khoản và ngày hiệu lực</label>
+ <button class="p" type="submit"><i class="ti ti-shield-check"></i> Lưu quy tắc</button>
+ </form></div></details>
+
  <div class="cd hr-legal-search-card"><label for="hr-legal-query">Bạn muốn tra cứu vấn đề gì?</label><div class="hr-legal-search"><i class="ti ti-search"></i><input id="hr-legal-query" placeholder="VD: lương OT ngày Chủ nhật, báo tăng BHXH, thuế TNCN..." oninput="legalSearchDebounced()" onkeydown="if(event.key==='Enter'){clearTimeout(HR_LEGAL_SEARCH_TIMER);legalSearch()}"><button class="p" onclick="clearTimeout(HR_LEGAL_SEARCH_TIMER);legalSearch()"><i class="ti ti-search"></i> Tìm kiếm</button></div><div class="hr-legal-suggestions"><button onclick="legalSetQuery('lương làm thêm giờ OT ngày nghỉ')">Lương OT</button><button onclick="legalSetQuery('báo tăng BHXH nhân viên mới')">Báo tăng BHXH</button><button onclick="legalSetQuery('nghỉ phép năm')">Phép năm</button><button onclick="legalSetQuery('thuế TNCN người phụ thuộc')">Thuế TNCN</button><button onclick="legalSetQuery('Nghị định 30/2020/NĐ-CP thể thức văn bản')">Nghị định 30</button></div><div class="hr-legal-filters"><label><input id="hr-legal-national" type="checkbox" checked onchange="legalFilterResults()"> Văn bản cấp quốc gia</label><label><input id="hr-legal-hronly" type="checkbox" checked onchange="legalFilterResults()"> Liên quan nghiệp vụ HR</label><label><input id="hr-legal-current" type="checkbox" checked onchange="legalFilterResults()"> Sơ lọc còn hiệu lực</label></div><div class="hr-legal-filter-note">Bộ lọc dựa trên metadata của nguồn và chỉ mang tính sơ bộ; không thể tự xác nhận văn bản còn hiệu lực hoặc đã bị sửa đổi. Đối chiếu văn bản gốc trên CSDL quốc gia trước khi áp dụng.</div><div class="hr-legal-count" id="hr-legal-count">Nhập từ khóa để tra cứu trực tuyến</div><div id="hr-legal-results"><div class="hr-legal-empty"><i class="ti ti-search"></i><b>Nhập từ khóa hoặc mô tả tình huống</b><span>Ví dụ: “nhân viên làm thêm Chủ nhật”, “báo tăng BHXH”, “nghỉ việc chưa quyết toán thuế”.</span></div></div></div>
  <div class="cd hr-legal-explain" id="hr-legal-explain" hidden></div>
  <div class="hr-legal-footer"><i class="ti ti-info-circle"></i><span><b>Giới hạn và nguồn dữ liệu:</b> kết quả tìm kiếm được lấy từ API tích hợp và có thể được lưu đệm; tác vụ đồng bộ định kỳ chỉ rà soát các chủ đề HR đã cấu hình, không bảo đảm bao phủ mọi văn bản hoặc cập nhật tức thì. Gói miễn phí có hạn mức và không cung cấp toàn văn đầy đủ cho mọi văn bản. Luôn đối chiếu văn bản gốc, tình trạng hiệu lực và sửa đổi/thay thế trên CSDL quốc gia về pháp luật trước khi áp dụng.</span></div>`;
 };
 
 (function(){const st=document.createElement("style");st.id="hr-legal-library-css";st.textContent=`
+
+.hr-legal-admin summary{cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px;font-size:14px}.hr-legal-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}.hr-legal-admin-form{display:flex;flex-direction:column;gap:9px;padding:14px;border:1px solid var(--bd);border-radius:14px;background:var(--bg-elev)}.hr-legal-admin-form h3{margin:0;font-size:15px}.hr-legal-admin-form p{font-size:11px;margin:0 0 4px}.hr-legal-admin-form label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:650}.hr-legal-admin-form input,.hr-legal-admin-form textarea,.hr-legal-admin-form select{width:100%;min-width:0}.hr-legal-admin-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hr-legal-verify{flex-direction:row!important;align-items:center}.hr-legal-verify input{width:auto}
+@media(max-width:800px){.hr-legal-admin-grid{grid-template-columns:1fr}.hr-legal-admin-row{grid-template-columns:1fr}}
 .hr-legal-hero{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:26px 28px;margin-bottom:16px;border:1px solid var(--bd);border-radius:20px;background:linear-gradient(135deg,var(--cd-solid),var(--ac-soft))}
 .hr-legal-hero h1{font-size:25px;letter-spacing:-.035em;margin:5px 0 8px}.hr-legal-hero p{max-width:760px;color:var(--mu);margin:0 0 15px}
 .hr-legal-eyebrow{font-size:11px;letter-spacing:.12em;font-weight:800;color:var(--ac)}.hr-legal-hero-icon{width:74px;height:74px;flex:none;display:grid;place-items:center;border-radius:22px;background:var(--ac-soft);color:var(--ac);font-size:36px}
