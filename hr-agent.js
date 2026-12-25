@@ -261,6 +261,6 @@ const css=document.createElement("style");css.textContent=`
 @media print{#hxag,#hxag-fab{display:none!important}}`;
 document.head.appendChild(css);
 window.hxAgent={ask,open,close,skills:()=>ME?mine().map(s=>s.id):[],registerSkill:s=>{if(s&&typeof s.id==="string"&&typeof s.m==="function"&&typeof s.run==="function"&&!S.some(x=>x.id===s.id)){const i=S.findIndex(x=>x.id==="pay");S.splice(i<0?Math.max(0,S.length-1):i,0,s)}},respond:v=>bot(R(String(v||"")))};
-const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.js?v=20261225.31";legalExt.defer=true;document.head.appendChild(legalExt);
+const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.js?v=20261225.32";legalExt.defer=true;document.head.appendChild(legalExt);
 setInterval(sync,700);sync();
 })();
