@@ -72,7 +72,7 @@ assert.equal(rows.length, sample.sections.length);
 assert.ok(rows.every(row => row.law_doc_id === 42));
 assert.ok(rows.every(row => row.is_active === false), 'new sections must stay staged until atomic activation');
 assert.ok(rows.some(row => row.section_type === 'point' && row.clause_no === '1' && row.point_ref === 'b'));
-assert.throws(() => parser.toDatabaseRows(0, 'not-a-uuid', sample), /Invalid legal document id|Invalid ingest id/);
+assert.throws(() => parser.toDatabaseRows(0, 'not-a-uuid', sample), /Invalid law document id|Invalid ingest id/);
 
 const longPages = [
   {
