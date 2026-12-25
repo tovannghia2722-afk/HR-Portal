@@ -291,7 +291,7 @@ window.hxAgent={
  respond:v=>bot(R(String(v||"")))
 };
 const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.js?v=20261226.35";legalExt.defer=true;
-const loadSuperAgent=()=>{if(document.querySelector('script[data-hr-super-agent]'))return;const agent=document.createElement("script");agent.src="./hr-agent-super.js?v=20261226.2";agent.defer=true;agent.setAttribute("data-hr-super-agent","1");document.head.appendChild(agent)};
+const loadSuperAgent=()=>{if(document.querySelector('script[data-hr-super-agent]'))return;const agent=document.createElement("script");agent.src="./hr-agent-super.js?v=20261226.3";agent.defer=true;agent.setAttribute("data-hr-super-agent","1");document.head.appendChild(agent)};
 legalExt.onload=loadSuperAgent;legalExt.onerror=loadSuperAgent;document.head.appendChild(legalExt);
 setInterval(sync,700);sync();
 })();
