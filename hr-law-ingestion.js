@@ -319,7 +319,7 @@
       '<div id="hr-law-ingest-source" class="hr-law-ingest-source">Chọn một văn bản có sẵn trong thư viện.</div>',
       '<label>Toàn văn PDF hoặc TXT<input id="hr-law-ingest-file" class="hr-law-field" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"></label>',
       '<div class="mu" style="font-size:11px">Giới hạn 25 MB / 800 trang / 2 triệu ký tự. PDF được đọc tại trình duyệt; file gốc lưu trong bucket riêng tư hr-docs. PDF scan chưa có lớp chữ sẽ được từ chối, không tự OCR.</div>',
-      '<button id="hr-law-ingest-run" class="p"><i class="ti ti-file-upload"></i> Đọc, kiểm tra & nhập</button>',
+      '<button id="hr-law-ingest-run" class="p" disabled><i class="ti ti-file-upload"></i> Đọc, kiểm tra & nhập</button>',
       '<div id="hr-law-ingest-progress" class="hr-law-ingest-progress" hidden><div class="hr-law-ingest-progress-track"><div id="hr-law-ingest-progress-bar"></div></div><span id="hr-law-ingest-progress-text"></span></div>',
       '<div id="hr-law-ingest-status" class="hr-law-ingest-status" hidden></div>',
       '<div id="hr-law-ingest-preview" class="hr-law-ingest-preview" hidden></div>',
@@ -336,7 +336,7 @@
       '<label>Điều đích<input id="hr-law-relation-target-article" class="hr-law-field" placeholder="Điều 10"></label></div>',
       '<label>Ghi chú căn cứ<textarea id="hr-law-relation-notes" class="hr-law-field" rows="2"></textarea></label>',
       '<label class="hr-law-verify"><input id="hr-law-relation-verified" type="checkbox"> Đã đối chiếu văn bản gốc và đúng điều khoản</label>',
-      '<button id="hr-law-relation-save" class="p"><i class="ti ti-link"></i> Lưu quan hệ văn bản</button>',
+      '<button id="hr-law-relation-save" class="p" disabled><i class="ti ti-link"></i> Lưu quan hệ văn bản</button>',
       '<div id="hr-law-relations" class="hr-law-relations"></div>',
       '</div></div>'
     ].join('');
