@@ -63,20 +63,28 @@ A.registerSkill({
   const day=today(),ref=rule('reference_salary',day),capMul=rule('bh_cap_multiplier',day);
   const cap=ref&&capMul?Number(ref.value)*Number(capMul.value):null;
   const insBase=cap?Math.min(base,cap):base;
-  const keys=['bhxh_employee_pct','bhyt_employee_pct','bhtn_employee_pct','bhxh_employer_pct','bhyt_employer_pct','bhtn_employer_pct'];
+  const keys=['bhxh_employee_pct','bhyt_employee_pct','bhxh_employer_pct','bhyt_employer_pct'];
   const rr=Object.fromEntries(keys.map(k=>[k,rule(k,day)]));
   const missing=keys.filter(k=>!rr[k]||!Number.isFinite(Number(rr[k].value)));
   const rows=[];
-  const add=(label,key,b)=>{if(rr[key])rows.push([label,money(insBase*Number(rr[key].value)/100)+' ('+rr[key].value+'%)'])};
-  add('BHXH – NLĐ','bhxh_employee_pct');add('BHYT – NLĐ','bhyt_employee_pct');add('BHTN – NLĐ','bhtn_employee_pct');
-  add('BHXH – NSDLĐ','bhxh_employer_pct');add('BHYT – NSDLĐ','bhyt_employer_pct');add('BHTN – NSDLĐ','bhtn_employer_pct');
-  const emp=keys.slice(0,3).reduce((s,k)=>s+(rr[k]?insBase*Number(rr[k].value)/100:0),0);
-  const er=keys.slice(3).reduce((s,k)=>s+(rr[k]?insBase*Number(rr[k].value)/100:0),0);
+  const add=(label,key,b)=>{if(rr[key])rows.push([label,money(b*Number(rr[key].value)/100)+' ('+rr[key].value+'%)'])};
+  add('BHXH – NLĐ','bhxh_employee_pct',insBase);add('BHYT – NLĐ','bhyt_employee_pct',insBase);
+  add('BHXH – NSDLĐ','bhxh_employer_pct',insBase);add('BHYT – NSDLĐ','bhyt_employer_pct',insBase);
+  const region=regionFrom(q),bhtnMul=rule('bhtn_cap_multiplier',day);
+  const minWage=region?rule('region_min_wage_'+region,day):null;
+  const bhtnBase=region&&minWage&&bhtnMul?Math.min(base,Number(minWage.value)*Number(bhtnMul.value)):null;
+  const bhtnKeys=['bhtn_employee_pct','bhtn_employer_pct'];
+  if(bhtnBase!==null){
+   bhtnKeys.forEach(k=>{const x=rule(k,day);if(x)rows.push([k==='bhtn_employee_pct'?'BHTN – NLĐ':'BHTN – NSDLĐ',money(bhtnBase*Number(x.value)/100)+' ('+x.value+'%)'])});
+  }
+  const emp=keys.slice(0,2).reduce((s,k)=>s+(rr[k]?insBase*Number(rr[k].value)/100:0),0)+(bhtnBase!==null&&rule('bhtn_employee_pct',day)?bhtnBase*Number(rule('bhtn_employee_pct',day).value)/100:0);
+  const er=keys.slice(2).reduce((s,k)=>s+(rr[k]?insBase*Number(rr[k].value)/100:0),0)+(bhtnBase!==null&&rule('bhtn_employer_pct',day)?bhtnBase*Number(rule('bhtn_employer_pct',day).value)/100:0);
   rows.unshift(['Lương đầu vào',money(base)],['Căn cứ sau trần BHXH/BHYT',money(insBase)]);
-  if(cap)rows.push(['Trần theo tham số',money(cap)]);
+  if(cap)rows.push(['Trần BHXH/BHYT theo tham số',money(cap)]);
+  if(bhtnBase!==null)rows.push(['Căn cứ BHTN theo vùng '+region,money(bhtnBase)]);
+  else missing.push('bhtn_cap_multiplier và/hoặc vùng lương tối thiểu để tính trần BHTN');
   rows.push(['Tổng NLĐ (chỉ các mức đã cấu hình)',money(emp)],['Tổng NSDLĐ (chỉ các mức đã cấu hình)',money(er)]);
-  const region=regionFrom(q);
-  return {text:tx('Bảng ước tính theo tham số đang lưu cho ngày '+day+'. Đây là phép tính sơ bộ, chưa xác định đối tượng tham gia, khoản lương tính đóng, trường hợp đặc thù hoặc trần BHTN theo địa bàn.','Estimate using configured parameters for '+day+'. This does not determine coverage, included salary components, special cases or the unemployment-insurance regional cap.' )+(missing.length?'\nThiếu tham số: '+missing.join(', '):'')+(!region?'\nChưa xác định vùng lương; vui lòng xác minh vùng áp dụng nếu tính BHTN.':'\nVùng người dùng nhập: '+region),rows,buttons:[{label:tx('Mở tham số luật','Open legal parameters'),run:()=>{if(typeof window.go==='function')window.go('law');setTimeout(()=>window.hx&&window.hx.lawGo&&window.hx.lawGo('params'),80)}}]};
+  return {text:tx('Bảng ước tính theo tham số đang lưu cho ngày '+day+'. Chưa xác định đối tượng tham gia, thành phần tiền lương đóng và trường hợp đặc thù. BHTN chỉ được tính khi có đủ tham số trần và vùng lương.','Estimate using configured parameters for '+day+'. Coverage, included salary components and special cases are not determined. Unemployment insurance is calculated only when its cap and region parameters are available.')+(missing.length?'\nThiếu tham số: '+missing.join(', '):'')+(region?'\nVùng người dùng nhập: '+region:'\nChưa xác định vùng lương.'),rows,buttons:[{label:tx('Mở tham số luật','Open legal parameters'),run:()=>{if(typeof window.go==='function')window.go('law');setTimeout(()=>window.hx&&window.hx.lawGo&&window.hx.lawGo('params'),80)}}]};
  }
 });
 A.registerSkill({
