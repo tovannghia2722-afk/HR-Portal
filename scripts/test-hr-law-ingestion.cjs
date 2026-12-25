@@ -133,6 +133,9 @@ assert.doesNotMatch(migration, /\bsecurity definer\b/i);
 assert.match(agent, /from\('law_doc_sections'\)/);
 assert.match(agent, /is_active',true/);
 assert.match(agent, /page_start/);
+assert.match(agent, /from\('law_doc_relations'\)/);
+assert.match(agent, /eq\('verification_status','verified'\)/);
+assert.match(agent, /Chuỗi văn bản đã xác minh/);
 assert.match(agent, /chưa cài migration nhập toàn văn/i);
 
 console.log(
