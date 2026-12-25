@@ -114,10 +114,10 @@ assert.equal(skill.m('tra cuu dieu 28 luat bhxh nam 2027 va tinh ot 4 gio tren l
  assert.ok(emptyResult.items.some(x=>/Kết quả không hợp lệ|Invalid result/.test(x.text)));
 
  executed.length=0;
- const long='Báo cáo nhân sự; tra cứu Điều 28 Luật BHXH; tính OT 4 giờ ngày thường; ngày nghỉ lễ 2027; tra cứu Luật BHXH; ước tính BHXH vùng II';
- const longResult=await skill.run(normalize(long),long);
- assert.equal(longResult.items.length,5,'exactly five visible steps should be planned');
- assert.ok(longResult.buttons.some(x=>/tiếp tục các bước an toàn/i.test(x.label)));
+ const longContinuation='Báo cáo nhân sự; tra cứu Điều 28 Luật BHXH; tính OT 4 giờ ngày thường; ngày nghỉ lễ 2027; tra cứu Luật BHXH; ước tính BHXH vùng II';
+ const continuationResult=await skill.run(normalize(longContinuation),longContinuation);
+ assert.equal(continuationResult.items.length,5,'exactly five visible steps should be planned');
+ assert.ok(continuationResult.buttons.some(x=>/tiếp tục các bước an toàn/i.test(x.label)));
  assert.equal(executed.length,5);
  const continued=await skill.run('tiep tuc','tiep tuc');
  assert.equal(executed.length,6,'continue should execute the remaining safe step');
