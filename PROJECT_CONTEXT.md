@@ -653,3 +653,11 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 ## 2026-12-25.26 · Cỡ chữ tối thiểu 11px cho giao diện
 - 61 quy tắc CSS (menu, mã tình huống, phím tắt, nhãn) từ 9–10.5px lên 11px; không đổi văn bản in.
 - Đã đo 147 trang: số trang còn chữ <11px giảm từ 147 còn 4; không tràn ngang ở 1280/390 px.
+
+## 2026-12-25.27 — Trợ lý HR (agent)
+- File `hr-agent.js` (nạp từ index.html). Chạy trong trình duyệt, không gọi AI ngoài, không gửi dữ liệu đi đâu; hiểu câu lệnh theo mẫu nên câu quá lạ sẽ báo "chưa hiểu".
+- 16 skill trong mảng `S` (`id, n, d, role, ex, m(q), run`). Thêm việc mới = thêm một phần tử. Cách chia tham khảo anthropics/knowledge-work-plugins/human-resources (Apache-2.0).
+- Mọi thao tác ghi (đơn nghỉ, duyệt đơn, chấm công) phải bấm Xác nhận; quyền vẫn do RLS của Supabase quyết định.
+- Lối vào: nút "Trợ lý" góc phải và ô gõ lệnh nhanh ở cuối trang (`cmd()` chuyển sang agent).
+- Đã test bằng Playwright với Supabase giả (HR, nhân viên, 1280/390px). Chưa test trên Supabase thật.
+- Khi sửa hr-agent.js, đổi `?v=` trong index.html.

@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync('index.html','utf8');
 const mustHave=[
-  'content="2026-12-25.26"',
+  'content="2026-12-25.27"',
   'hr-employee-directory-2026-12-24-5',
   'hr-employee-directory-enterprise-2026-12-25',
   'V.emp=function()',
