@@ -36,7 +36,7 @@ try {
   assert.equal(staged.documents[0].content, text);
   assert.match(staged.documents[0].content_sha256, /^[a-f0-9]{64}$/);
   assert.throws(() => officialUrl('https://example.com/law'), /official-source/);
-  assert.throws(() => extractStructure('plain text without article headings'), () => true);
+  assert.equal(extractStructure('plain text without article headings').length, 0);
   const invalid = { ...manifest, documents: [{ ...manifest.documents[0], url: 'http://vbpl.vn/law' }] };
   fs.writeFileSync(path.join(root, 'bad.json'), JSON.stringify(invalid));
   assert.throws(() => build(path.join(root, 'bad.json'), path.join(root, 'bad-out.json')), /HTTPS official-source/);
