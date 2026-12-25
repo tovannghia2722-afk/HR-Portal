@@ -26,6 +26,8 @@ jobs:
         run: node scripts/test-hr-agent-legal.cjs
       - name: Test official legal full-text ingestion staging
         run: node scripts/test-legal-corpus-ingestion.cjs
+      - name: Test HR Portal PDF full-text ingestion and legal citation parser
+        run: node scripts/test-hr-law-ingestion.cjs
       - name: Test HR Super Agent specialist routing, orchestration and safety
         run: node scripts/test-hr-agent-super.cjs
       - name: Check Universal Integration Hub security and navigation contract
