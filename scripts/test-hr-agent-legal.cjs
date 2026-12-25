@@ -155,7 +155,7 @@ assert.equal(get('legal-2027-package').m('cap nhat bo du lieu phap luat hr 2027'
 const pit = get('pit-preview').run(
   'tinh thue tncn voi thu nhap sau bh bat buoc 25000000 va 1 nguoi phu thuoc thang 12/2026'
 );
-assert.equal(pit.rows.find(r => r[0] === 'Thu nhập tính thuế')[1], '3.300.000 ₫');
+assert.equal(pit.rows.find(r => r[0] === 'Thu nhập tính thuế sau giảm trừ gia cảnh')[1], '3.300.000 ₫');
 assert.equal(pit.rows.find(r => r[0] === 'Thu nhập sau BH bắt buộc, trước giảm trừ gia cảnh')[1], '25.000.000 ₫');
 assert.equal(pit.rows.find(r => r[0] === 'Thuế TNCN ước tính')[1], '165.000 ₫');
 const grossPit = get('pit-preview').run('tinh thue tncn gross 25000000');
