@@ -245,7 +245,7 @@ let lang=null;
 function sync(){
   const me=typeof ME!=="undefined"&&ME?ME.id+":"+ME.role:null;
   if(me!==owner||LANG!==lang){owner=me;lang=LANG;pending=null;["hxag","hxag-fab"].forEach(i=>$(i)&&$(i).remove())}
-  if(me&&!$("hxag-fab")){const b=el("button");b.id="hxag-fab";b.type="button";b.innerHTML='<i class="ti ti-robot"></i><span></span>';b.querySelector("span").textContent=tx("Trợ lý","Agent");b.onclick=()=>$("hxag")&&$("hxag").classList.contains("on")?close():open();document.body.appendChild(b)}
+  if(me&&!$("hxag-fab")){const b=el("button");b.id="hxag-fab";b.type="button";b.innerHTML='<i class="ti ti-robot"></i><span></span>';b.querySelector("span").textContent=tx("Super Agent","Super Agent");b.onclick=()=>$("hxag")&&$("hxag").classList.contains("on")?close():open();document.body.appendChild(b)}
 }
 const css=document.createElement("style");css.textContent=`
 #hxag-fab{position:fixed;right:18px;bottom:150px;z-index:900;display:flex;align-items:center;gap:6px;height:46px;padding:0 16px;border:0;border-radius:999px;background:#1d4ed8;color:#fff;font:600 13.5px/1 inherit;box-shadow:0 10px 26px rgba(29,78,216,.35);cursor:pointer}
