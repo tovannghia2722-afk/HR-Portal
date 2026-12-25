@@ -638,3 +638,6 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 ## 2026-12-25.22 · Sửa: HR bấm "Quản lý" không vào được
 - Trang danh bạ nhân viên gọi `isActive` nằm trong closure khác → `ReferenceError`, trang Nhân viên trắng. Dùng `empIsActive` ở script chính.
 - Đã test Chromium 1280/390 px, vai trò HR và trưởng phòng, Supabase giả.
+
+## 2026-12-25.23 · Icon thẻ thống kê trang Nhân viên nằm giữa ô
+- Quy tắc `.empd-kpis>div>span` đè lên `.empd-kpi-icon`. Đã test Chromium 390/1280 px: độ lệch tâm 0 px.
