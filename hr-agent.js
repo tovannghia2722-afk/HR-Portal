@@ -164,7 +164,7 @@ const S=[
  run:async q=>{const amount=hrLegalAmount(q);if(!amount)return R(tx("Bạn nhập lương gross và số người phụ thuộc, ví dụ: Tính thuế TNCN lương gross 25 triệu, 1 người phụ thuộc.","Enter gross salary and number of dependants."));const dep=+(q.match(/(\d+)\s*(?:nguoi phu thuoc|dependents?)/)||[])[1]||0;const date=hrLegalDate(q);const result=await hrLegalCalculate("pit",amount,date,dep);return R(result.text,{rows:result.rows,buttons:result.buttons})}},
 {id:"legal-search-local",n:["Tra cứu luật nội bộ","Search internal legal library"],d:["Tìm trong kho luật HR Portal, lọc hiệu lực và dẫn nguồn chính thức","Search the local HR legal library with status and official sources"],ex:["Tra cứu Luật BHXH và văn bản áp dụng năm 2027","Search Social Insurance Law and rules effective in 2027"],
  m:q=>/(luat|nghi dinh|thong tu|van ban|dieu [0-9]|quy dinh|bhxh|bhyt|bhtn|tncn|thue|bao hiem|luong toi thieu|social insurance|personal income tax)/.test(q),
- run:async q=>{const r=await hrLegalSearch(q);return R(r.text,{rows:r.rows,buttons:r.buttons})}},
+ run:async(q,raw)=>{const r=await hrLegalSearch(raw||q);return R(r.text,{rows:r.rows,buttons:r.buttons})}},
 {id:"policy",n:["Tra quy chế, luật","Policy lookup"],d:["Tìm trong quy chế đã lập, thư viện luật, tình huống","Company policies, law, cases"],ex:["Quy chế nghỉ phép","Leave policy"],
  m:q=>/quy che|quy dinh|chinh sach|noi quy|\bluat\b|policy|law\b|tinh huong/.test(q),
  run:q=>{const words=q.split(" ").filter(w=>w.length>1&&!/^(quy|che|dinh|chinh|sach|noi|ve|la|gi|the|nao|luat|policy|law|tra|cuu|tim|cong|ty)$/.test(w));
@@ -183,17 +183,17 @@ const S=[
 
 /* ---------- local legal corpus + deterministic payroll calculators ---------- */
 function hrLegalAmount(q){
- const m=String(q).match(/(\d+(?:[.,]\d+)?)\s*(triệu|tr|nghìn|ngàn|k|vnd|đồng|dong)?/i);if(!m)return 0;
+ const m=String(q).match(/(\d+(?:[.,]\d+)?)\s*(triệu|trieu|tr|nghìn|nghin|ngàn|ngan|k|vnd|đồng|dong)?/i);if(!m)return 0;
  let n=Number(m[1].replace(",","."));
  const unit=(m[2]||"").toLowerCase();
- if(unit==="triệu"||unit==="tr")n*=1000000;else if(["nghìn","ngàn","k"].includes(unit))n*=1000;
+ if(["triệu","trieu","tr"].includes(unit))n*=1000000;else if(["nghìn","nghin","ngàn","ngan","k"].includes(unit))n*=1000;
  return Number.isFinite(n)&&n>=100000?n:0;
 }
-function hrLegalDate(q){const m=String(q).match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])(?:[-/](0?[1-9]|[12]\d|3[01]))?\b/);return m?m[1]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[3]||"01").padStart(2,"0"):td}
+function hrLegalDate(q){const s=String(q);const m=s.match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])(?:[-/](0?[1-9]|[12]\d|3[01]))?\b/);if(m)return m[1]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[3]||"01").padStart(2,"0");const y=s.match(/(?:năm|nam|year)\s*(20\d{2})|\b(20\d{2})\b/);return y?(y[1]||y[2])+"-01-01":td}
 async function hrLegalSearch(q){
  const clean=String(q||"").replace(/[^\p{L}\p{N}\s./-]/gu," ").trim();
  if(!clean)return {text:tx("Nhập nội dung cần tra cứu.","Enter a legal topic to search.")};
- const terms=clean.split(/\s+/).filter(x=>x.length>1).slice(0,8);
+ const stop=new Set(["tra","cuu","tim","kiem","luat","van","ban","va","la","cho","toi","ve","theo","nam","nay","hien","hanh","ap","dung","nghi","dinh","thong","tu"]);const terms=clean.split(/\s+/).filter(x=>x.length>1&&!stop.has(x.toLowerCase())).slice(0,8);
  let chunks=[],docs=[];
  try{
   const ts=terms.map(x=>x.replace(/[^\p{L}\p{N}_-]/gu,"")).filter(Boolean).join(" & ");
