@@ -83,10 +83,10 @@ assert.deepEqual(
 assert.equal(get('legal-library-search').m('tra cuu luat bhxh'), true);
 assert.equal(get('social-insurance-preview').m('tinh bhxh tren muc luong dong 15000000 vung ii'), true);
 assert.equal(get('pit-preview').m('tinh thue tncn 25000000'), true);
-assert.equal(get('payroll-preview').m('tinh thu luong cho nhan vien nguyen van a'), true);
+assert.equal(get('payroll-preview').m('tinh thu luong cho nhan vien nguyen van a thang 12/2026'), true);
 assert.equal(get('legal-2027-package').m('cap nhat bo du lieu phap luat hr 2027'), true);
 
-const pit = get('pit-preview').run('tinh thue tncn voi thu nhap chiu thue 25000000 va 1 nguoi phu thuoc');
+const pit = get('pit-preview').run('tinh thue tncn voi thu nhap chiu thue 25000000 va 1 nguoi phu thuoc thang 12/2026');
 assert.equal(pit.rows.find(r => r[0] === 'Thu nhập tính thuế')[1], '3.300.000 ₫');
 assert.equal(pit.rows.find(r => r[0] === 'Thuế TNCN ước tính')[1], '165.000 ₫');
 
