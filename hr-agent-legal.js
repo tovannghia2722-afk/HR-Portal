@@ -15,7 +15,7 @@ function dateFor(q){
  const y=String(q||'').match(/\b(20\d{2})\b/);
  return y?y[1]+'-01-01':today();
 }
-const ruleRows()=>Array.isArray(DB&&DB.payroll_rules)?DB.payroll_rules:(window.HXD&&HXD.rows?HXD.rows('payroll_rules'):[]);
+const ruleRows=()=>typeof DB!=='undefined'&&Array.isArray(DB.payroll_rules)?DB.payroll_rules:(window.HXD&&HXD.rows?HXD.rows('payroll_rules'):[]);
 function rule(key,day){
  const d=day||today(), rows=ruleRows().filter(x=>x.rule_key===key&&x.active!==false&&(!x.effective_from||x.effective_from<=d)&&(!x.effective_to||x.effective_to>=d)).sort((a,b)=>String(b.effective_from||'').localeCompare(String(a.effective_from||'')));
  const r=rows[0]; if(!r)return null;
@@ -35,8 +35,8 @@ function regionFrom(q){
 }
 function docs(){
  const a=window.HXD&&HXD.rows?HXD.rows('law_docs'):[];
- const b=Array.isArray(window.DB&&DB.law_docs)?DB.law_docs:[];
- const c=Array.isArray(window.DB&&DB.doc_records)?DB.doc_records:[];
+ const b=typeof DB!=='undefined'&&Array.isArray(DB.law_docs)?DB.law_docs:[];
+ const c=typeof DB!=='undefined'&&Array.isArray(DB.doc_records)?DB.doc_records:[];
  const map=new Map();[...a,...b,...c].forEach(x=>{if(x&&x.title)map.set(String(x.id||x.doc_no||x.title),x)});
  return [...map.values()];
 }
@@ -97,7 +97,7 @@ A.registerSkill({
  id:'pit-preview',n:['Ước tính thuế TNCN','Estimate personal income tax'],d:['Ước tính thuế từ thu nhập tính thuế và số người phụ thuộc theo biểu đã cấu hình','Estimate PIT using configured taxable income and dependents'],ex:['Tính thuế TNCN với thu nhập chịu thuế 25.000.000 đồng và 1 người phụ thuộc'],m:q=>/(tinh|uoc tinh|bao nhieu).{0,30}(thue tncn|thue thu nhap ca nhan|pit)|(thue tncn|thue thu nhap ca nhan).{0,30}(thu nhap|tinh|bao nhieu)/.test(q),
  run:q=>{
   const income=amountFrom(q);if(!income)return {text:tx('Bạn nhập thu nhập chịu thuế/tháng, ví dụ: “Tính thuế TNCN với thu nhập chịu thuế 25.000.000 đồng và 1 người phụ thuộc”.','Enter monthly taxable income, e.g. “Estimate PIT on taxable income of 25,000,000 VND with 1 dependent”.')};
-  const m=q.match(/(\d+)\s*(?:nguoi phu thuoc|npt|dependents?)/),dep=m?Math.min(20,Number(m[1])):0,day=today();
+  const m=q.match(/(\d+)\s*(?:nguoi phu thuoc|npt|dependents?)/),dep=m?Math.min(20,Number(m[1])):0,day=dateFor(q);
   const personal=rule('pit_personal_deduction',day),dependent=rule('pit_dependent_deduction',day);
   if(typeof window.hxPit!=='function'||!personal||!dependent)return {text:tx('Chưa đủ tham số hoặc bộ tính thuế chưa sẵn sàng. Hãy kiểm tra mục Pháp luật HR → Tham số luật.','Tax parameters or the tax calculator are not available. Check HR Legal → Legal parameters.')};
   const taxable=Math.max(0,income-Number(personal.value)-dep*Number(dependent.value));
