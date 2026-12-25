@@ -646,3 +646,6 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - Menu cá nhân: `HXU` chia tiện ích thành 4 nhóm (`hxuMenu`), mục đã tắt ở Cài đặt không hiện.
 - `ovDash`/`rpDash` dùng bộ `vz` (CSS `#hx-vz`): biểu đồ vùng, lịch nhiệt năm, lưới phòng ban × tháng, bản đồ ô, phân bố thu nhập. Tab "Phân tích chi tiết" giữ nguyên.
 - Đã test Chromium 1280 sáng/VI và 390 tối/EN với Supabase giả.
+
+## 2026-12-25.25 · Chữ trang danh sách nhân viên đồng bộ
+- Cỡ chữ `.empd` từ 7–12px lên 11–13.5px; tên và mã canh trái; chú thích thẻ không bị cắt. Đã test Chromium 1280/390 px.
