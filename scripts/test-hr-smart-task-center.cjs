@@ -4,6 +4,15 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const source=fs.readFileSync('hr-intelligence-suite.js','utf8');
+// Regression guard: detail loaders normalize user IDs into privacy-minimal owner
+// labels, and every detail renderer must consume that normalized field.
+for(const key of ['contractsExpired','contractsDue','documents','employeeTasks']){
+  assert.match(source,new RegExp(key+":safe\\('"+key+"',x=>\\(\\{owner:taskCenterOwner\\(x\\.user_id\\)"));
+}
+assert.match(source,/const contracts=rows=>arr\(rows\)\.map\(x=>[\s\S]*?esc\(x\.owner\|\|'Người được giao'\)/);
+assert.match(source,/const docs=arr\(d\.documents\)\.map\(x=>[\s\S]*?esc\(x\.owner\|\|'Người được giao'\)/);
+assert.match(source,/const tasks=arr\(d\.employeeTasks\)\.map\(x=>[\s\S]*?esc\(x\.owner\|\|'Người được giao'\)/);
+
 const tables={
  work_items:[
   {id:1,title:'Đối chiếu công tháng',project:'C&B',status:'todo',priority:'urgent',end_date:'2026-12-22',start_date:'2026-12-20',progress:20,assignee:null,note:'PRIVATE NOTE',tags:'PRIVATE TAG'},
