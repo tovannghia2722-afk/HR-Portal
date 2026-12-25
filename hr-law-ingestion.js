@@ -381,6 +381,7 @@
     button.innerHTML = '<i class="ti ti-loader-2"></i> Đang xử lý…';
     status('', '');
     let uploadedPath = null;
+    let activationAttempted = false;
     const ingestId = uuid();
     try {
       progress(5, 'Đang đọc file tại trình duyệt…');
@@ -423,6 +424,7 @@
       }
 
       progress(96, 'Đang kích hoạt phiên bản và ghi dấu vết nguồn…');
+      activationAttempted = true;
       const activated = await client.rpc('hr_activate_law_doc_ingest', {
         p_law_doc_id: doc.id,
         p_ingest_id: ingestId,
@@ -448,14 +450,18 @@
         'success');
       input.value = '';
     } catch (error) {
-      try {
-        await client.from('law_doc_sections').delete()
-          .eq('law_doc_id', doc.id).eq('ingest_id', ingestId);
-      } catch (_) {}
-      if (uploadedPath) {
-        try { await client.storage.from('hr-docs').remove([uploadedPath]); } catch (_) {}
+      if (!activationAttempted) {
+        try {
+          await client.from('law_doc_sections').delete()
+            .eq('law_doc_id', doc.id).eq('ingest_id', ingestId);
+        } catch (_) {}
+        if (uploadedPath) {
+          try { await client.storage.from('hr-docs').remove([uploadedPath]); } catch (_) {}
+        }
+        progress(0, 'Chưa hoàn tất; phiên bản đang hoạt động trước đó không bị thay đổi.');
+      } else {
+        progress(0, 'Trạng thái yêu cầu kích hoạt chưa xác định. Giữ nguyên lô nhập để đối chiếu active_ingest_id trước khi thử lại.');
       }
-      progress(0, 'Chưa hoàn tất; phiên bản đang hoạt động trước đó không bị thay đổi.');
       status(error && error.message || String(error), 'error');
     } finally {
       button.disabled = false;
