@@ -28,6 +28,8 @@ jobs:
         run: node scripts/check-employee-directory.cjs
       - name: Check route and module link integrity
         run: node scripts/check-route-link-integrity.cjs
+      - name: Check sidebar menu and mode switching contract
+        run: node scripts/check-menu-mode-contract.cjs
       - name: Check HR Intelligence Suite safety and navigation contract
         run: node scripts/check-hr-intelligence-suite.cjs
       - name: Test HR Smart Task Center aggregate-only queue
