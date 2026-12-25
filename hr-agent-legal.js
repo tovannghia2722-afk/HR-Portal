@@ -47,6 +47,12 @@ function docs(){
  return [...map.values()];
 }
 const stop=new Set(('va la cua cho voi trong tren duoi theo ve nhu nao gi the mot cac cua va ho so nhan su can toi hien hanh ap dung quy dinh van ban luat dieu khoan ve cua tai').split(' '));
+function officialUrl(value){
+ try{
+  const u=new URL(String(value||''));
+  return u.protocol==='https:'&&['vanban.chinhphu.vn','vbpl.vn','baochinhphu.vn'].includes(u.hostname.toLowerCase())?u.href:null;
+ }catch(e){return null}
+}
 function legalStatus(d,day){
  const from=d.effective_from||'',to=d.effective_to||'';
  if(d.status==='replaced')return tx('Đã bị thay thế','Replaced');
@@ -79,7 +85,7 @@ function legalSearch(q){
   const dates=(d.issued_date?tx('Ban hành ','Issued ')+d.issued_date+' · ':'')+(d.effective_from?tx('Hiệu lực ','Effective ')+d.effective_from:'')+(d.effective_to?' · '+tx('Đến ','Until ')+d.effective_to:'');
   const detail=tx('Trạng thái: ','Status: ')+legalStatus(d,day)+(dates?' · '+dates:'')+'\n'+(snippet||tx('Chưa có trích yếu/điều khoản trong thư viện.','No summary or article excerpt is stored.'));
   const buttons=[];
-  if(d.url&&/^https:\/\//i.test(String(d.url)))buttons.push({label:tx('Mở nguồn chính thức','Open official source'),run:()=>window.open(String(d.url),'_blank','noopener,noreferrer')});
+  const source=officialUrl(d.url);if(source)buttons.push({label:tx('Mở nguồn chính thức','Open official source'),run:()=>window.open(source,'_blank','noopener,noreferrer')});
   return {text:no+' · '+title+'\n'+detail,buttons};
  });
  return {text:tx('Kết quả tra cứu nội bộ. Nội dung và trạng thái phản ánh dữ liệu đã lưu, không phải xác nhận pháp lý tự động. Mở nguồn chính thức để kiểm tra toàn văn, phụ lục và văn bản sửa đổi trước khi áp dụng.','Internal library results. Content and status reflect stored data, not an automatic legal determination. Open the official source to verify the full text, appendices and amendments before applying.'),items,buttons:[{label:tx('Mở thư viện pháp luật','Open legal library'),run:()=>{if(typeof window.go==='function')window.go('law')}}]};
@@ -209,6 +215,42 @@ A.registerSkill({
   ],buttons:[{label:tx('Mở bảng lương','Open payroll'),run:()=>{if(typeof window.go==='function')window.go('pay')}}]};
  }
 });
+A.registerSkill({
+ id:'bhxh-registration-deadline',n:['Mốc 30 ngày báo tăng BHXH','BHXH registration deadline'],d:['Ước tính mốc 30 ngày từ ngày người lao động thuộc diện tham gia BHXH bắt buộc','Estimate the 30-day employer filing window from the worker eligibility date'],role:'hr',ex:['Tính mốc 30 ngày báo tăng BHXH từ ngày 10/03/2027'],m:q=>/(30 ngay|30 days|han bao tang|bao tang bhxh|nop ho so tham gia bhxh|dang ky bhxh).{0,40}(tu ngay|ngay|tu|from|eligible)| (bhxh|bao hiem xa hoi).{0,35}(30 ngay|han bao tang)/.test(q),
+ run:q=>{
+  const m=q.match(/(?:tu ngay|ngay thuoc doi tuong tu|ngay bat dau|from|eligible from)\s*(\d{1,2})[\/-](\d{1,2})[\/-](20\d{2})/)||q.match(/(?:tu ngay|ngay thuoc doi tuong tu|ngay bat dau|from|eligible from)\s*(20\d{2})-(\d{1,2})-(\d{1,2})/);
+  if(!m)return {text:tx('Bạn nhập ngày người lao động bắt đầu thuộc diện BHXH bắt buộc. Ví dụ: “Tính mốc 30 ngày báo tăng BHXH từ ngày 10/03/2027”.','Enter the date the worker becomes subject to compulsory social insurance. Example: “Calculate the 30-day filing window from 10/03/2027”.')};
+  const iso=m[1].length===4?m[1]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0'):m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');
+  const d=new Date(iso+'T12:00:00');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==iso)return {text:tx('Ngày nhập không hợp lệ.','The supplied date is invalid.')};
+  const target=new Date(d);target.setDate(target.getDate()+30);
+  const fmt=x=>x.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const effective=iso>='2027-03-01';
+  return {text:tx('Mốc tham chiếu để HR theo dõi hồ sơ đăng ký BHXH bắt buộc. Cách tính ngày cuối cùng cần đối chiếu quy tắc tính thời hạn và hướng dẫn của cơ quan BHXH; đây không phải thông báo pháp lý tự động.','Reference date for tracking compulsory social-insurance registration. Confirm the statutory deadline-counting rule and social-insurance authority guidance; this is not an automated legal notice.'),rows:[
+   ['Ngày bắt đầu thuộc diện',fmt(d)],['Mốc + 30 ngày lịch',fmt(target)],['Căn cứ cập nhật',effective?'Luật 53/2026/QH16 (hiệu lực 01/03/2027)':'Luật BHXH và văn bản đang có hiệu lực tại ngày bắt đầu'],
+   ['Hồ sơ cần kiểm tra','Tờ khai/đăng ký tham gia, thông tin định danh và dữ liệu quan hệ lao động']
+  ],buttons:[{label:tx('Tra cứu Luật 53/2026/QH16','Search Law 53/2026'),run:()=>A.ask(tx('Tra cứu Luật 53/2026/QH16 Điều 28 hồ sơ đăng ký BHXH trong 30 ngày','Search Law 53/2026/QH16 Article 28 30-day employer registration'))}]};
+ }
+});
+A.registerSkill({
+ id:'hr-2027-readiness',n:['Checklist chuẩn bị HR 2027','HR 2027 readiness checklist'],d:['Danh sách việc HR cần rà soát theo các thay đổi có hiệu lực năm 2027','HR action list for statutory changes taking effect in 2027'],role:'hr',ex:['Lập checklist HR cần chuẩn bị cho năm 2027'],m:q=>/(checklist|ke hoach|chuan bi|can lam gi|readiness|action list).{0,35}(hr |nhan su )?2027|2027.{0,30}(hr|nhan su|checklist|ke hoach)/.test(q),
+ run:()=>({text:tx('Checklist chuẩn bị theo các văn bản đã lưu. Các mục là gợi ý công việc; HR cần đối chiếu toàn văn, hướng dẫn địa phương và quy chế đơn vị trước khi ban hành.','Preparation checklist based on the saved legal records. These are work prompts; HR should verify full texts, local guidance and company policies before issuing changes.'),items:[
+  {text:'01/01/2027 · Lương tối thiểu: rà soát vùng từng cơ sở, mức lương tháng/giờ, HĐLĐ, phụ lục, thỏa ước và quy chế lương.'},
+  {text:'01/03/2027 · Lịch nghỉ: thêm ngày 27/07 và 24/11 vào lịch nghỉ, chấm công, ca trực, quy tắc làm việc ngày lễ và bảng lương.'},
+  {text:'01/03/2027 · BHXH: cập nhật checklist hồ sơ đăng ký trong 30 ngày, quy trình sổ BHXH điện tử và luồng giải trình hồ sơ chế độ nộp trễ.'},
+  {text:'01/03/2027 · Nội quy lao động: kiểm tra thẩm quyền/đầu mối đăng ký nội quy theo phân cấp mới; cập nhật biểu mẫu và quy trình cho thuê lại lao động nếu đơn vị có sử dụng.'},
+  {text:'01/03/2027 · ATVSLĐ: rà soát Luật 57/2026/QH16 và cập nhật nội dung liên quan sau khi đối chiếu toàn văn và văn bản hướng dẫn.'},
+  {text:'Thuế TNCN 2027: xác minh Luật 33/2026/QH16 trong văn bản hợp nhất 192/2026/VBHN-LQ-VPQH, kỳ áp dụng và hướng dẫn trước khi chốt tham số thuế.'}
+ ],buttons:[{label:tx('Mở thư viện pháp luật','Open legal library'),run:()=>{if(typeof window.go==='function')window.go('law')}}]})
+});
+A.registerSkill({
+ id:'holiday-2027-preview',n:['Ngày nghỉ mới năm 2027','New statutory holidays 2027'],d:['Tra cứu hai ngày nghỉ được bổ sung từ 01/03/2027 và tác động tới lịch HR','Review two additional statutory holidays effective 01/03/2027 and HR calendar impact'],ex:['Năm 2027 có ngày nghỉ lễ mới nào?'],m:q=>/(nghi le|ngay nghi|holiday|ngay le).{0,35}(2027|moi|27\/07|24\/11)|(2027).{0,35}(nghi le|ngay nghi|holiday)/.test(q),
+ run:()=>{
+  const dates=[['2027-07-27','Ngày Tổ quốc tri ân và Ngày Thương binh, liệt sĩ'],['2027-11-24','Ngày Văn hóa Việt Nam']];
+  const days=['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
+  return {text:tx('Hai ngày nghỉ lễ được bổ sung theo sửa đổi Bộ luật Lao động tại Luật 52/2026/QH16, có hiệu lực từ 01/03/2027. Hãy cấu hình lịch nghỉ và kiểm tra cách tính lương nếu làm việc vào ngày lễ.','Two additional statutory holidays under the Labour Code amendments in Law 52/2026/QH16, effective 01/03/2027. Configure the holiday calendar and verify statutory pay rules if work is performed on those dates.'),rows:dates.map(([iso,name])=>{const d=new Date(iso+'T12:00:00');return [name,fmtDate(d)+' · '+days[d.getDay()]]}),buttons:[{label:tx('Tra cứu Luật 52/2026/QH16','Search Law 52/2026'),run:()=>A.ask(tx('Tra cứu Luật 52/2026/QH16 Điều 112 ngày nghỉ lễ 27/07 và 24/11','Search Law 52/2026/QH16 Article 112 holidays 27 July and 24 November'))}]};
+ }
+});
+function fmtDate(d){return d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'})}
 /* 2027 official legal package. Import is HR-only and requires an explicit click.
    Source URLs point to the Government legal portal; no production schema changes. */
 const LEGAL_2027_DOCS=[
