@@ -177,7 +177,7 @@ A.registerSkill({
   const fallback=main||amountFrom(q);
   if(!fallback)return {text:tx('Bạn nhập mức Gross hoặc Net mục tiêu. Ví dụ: “Gross 20 triệu, phụ cấp 2 triệu, 1 người phụ thuộc, vùng II, kỳ 01/2027”.','Enter a Gross amount or target Net. Example: “Gross 20 million, 2 million allowance, 1 dependent, region II, period 01/2027”.')};
   const day=dateFor(q),depMatch=q.match(/(\d+)\s*(?:nguoi phu thuoc|npt|dependents?)/),dep=depMatch?Math.max(0,Math.min(20,+depMatch[1])):0;
-  const region=regionFrom(q)||1;
+  const explicitRegion=regionFrom(q),region=explicitRegion||1;
   const allowance=amountAfter(q,'phu cap|allowance')||0;
   const bonus=amountAfter(q,'thuong|bonus')||0;
   const tax=/(khong cu tru|non.?resident)/.test(q)?'nonres':/(khau tru 10|flat.?10)/.test(q)?'flat10':'prog';
