@@ -102,8 +102,8 @@ function cases(){
  '<div class="hr-intel-kpi"><span>Mới</span><b>'+(cc.loaded?counts.new:'—')+'</b><small>Chờ tiếp nhận</small></div>'+
  '<div class="hr-intel-kpi"><span>Đang xử lý</span><b>'+(cc.loaded?counts.doing:'—')+'</b><small>Đang thực hiện</small></div>'+
  '<div class="hr-intel-kpi"><span>Đã hoàn tất / từ chối</span><b>'+(cc.loaded?counts.done+counts.no:'—')+'</b><small>Theo trạng thái nguồn</small></div></div>'+
- panel('Trung tâm yêu cầu hỗ trợ','<p>Dùng chung dữ liệu với phân hệ Yêu cầu hỗ trợ hiện tại. Nhân viên chỉ xem yêu cầu của mình; HR xem theo chính sách RLS. Nội dung chi tiết và thao tác cập nhật trạng thái vẫn xử lý tại màn hình nguồn.</p><div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="go(\'hxTicket\')">Tạo / xử lý yêu cầu</button><button class="hr-intel-btn" onclick="go(\'hxIncident\')">Báo cáo sự cố</button><button class="hr-intel-btn" onclick="hx.aiCaseRefresh()">Làm mới</button></div>')+
- panel('Hàng đợi yêu cầu','<div class="hr-intel-actions">'+filters.map(f=>'<button class="hr-intel-btn '+(cc.filter===f[0]?'primary':'')+'" onclick="hx.aiCaseFilter(\''+f[0]+'\')">'+f[1]+' ('+(cc.loaded?counts[f[0]]:'—')+')</button>').join('')+'</div><div class="hr-intel-form"><label style="grid-column:1/-1">Tìm theo nội dung / bộ phận<input type="search" maxlength="100" value="'+esc(cc.search)+'" placeholder="Nhập từ khóa rồi nhấn Enter" onchange="hx.aiCaseSearch(this.value)"></label></div>'+list)+
+ panel('Trung tâm yêu cầu hỗ trợ','<p>Dùng chung dữ liệu với phân hệ Yêu cầu hỗ trợ hiện tại. Nhân viên chỉ xem yêu cầu của mình; HR xem theo chính sách RLS. Nội dung chi tiết và thao tác cập nhật trạng thái vẫn xử lý tại màn hình nguồn.</p><div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="go(&quot;hxTicket&quot;)">Tạo / xử lý yêu cầu</button><button class="hr-intel-btn" onclick="go(&quot;hxIncident&quot;)">Báo cáo sự cố</button><button class="hr-intel-btn" onclick="hx.aiCaseRefresh()">Làm mới</button></div>')+
+ panel('Hàng đợi yêu cầu','<div class="hr-intel-actions">'+filters.map(f=>'<button class="hr-intel-btn '+(cc.filter===f[0]?'primary':'')+'" onclick="hx.aiCaseFilter(&quot;'+f[0]+'\')">'+f[1]+' ('+(cc.loaded?counts[f[0]]:'—')+')</button>').join('')+'</div><div class="hr-intel-form"><label style="grid-column:1/-1">Tìm theo nội dung / bộ phận<input type="search" maxlength="100" value="'+esc(cc.search)+'" placeholder="Nhập từ khóa rồi nhấn Enter" onchange="hx.aiCaseSearch(this.value)"></label></div>'+list)+
  (cc.error?'<div class="hr-intel-note">'+esc(cc.error)+'</div>':'')+
  '<div class="hr-intel-note">Chỉ đọc metadata cần thiết (mã nội bộ, loại, tiêu đề, trạng thái, ngày tạo); không tải hồ sơ nhân sự, lương, giấy tờ đính kèm hoặc thông tin cá nhân. Thay đổi trạng thái dùng RPC và quyền của phân hệ gốc.</div>';
 }
@@ -422,7 +422,10 @@ Object.assign(window.hx,{
 
  aiWorkflowImport:()=>{const input=$('ai-wf-import-json'),result=parseWorkflowImport(input?.value||'',state.workflowDrafts);if(!result.ok){alert(result.error);return}state.workflowDrafts.push(result.draft);state.activeWorkflowId=result.draft.id;state.workflowPreview=null;if(input)input.value='';draw();alert('Đã nhập bản nháp "'+result.draft.title+'". Quy trình chưa được kích hoạt.')},
 
- aiCaseAdd:()=>go('hxTicket'),\n aiCaseRefresh:()=>startCaseCenterLoad(true),\n aiCaseFilter:k=>{if(['all','new','doing','done','no'].includes(k)){state.caseCenter.filter=k;draw()}},\n aiCaseSearch:v=>{state.caseCenter.search=String(v||'').slice(0,100);draw()},
+ aiCaseAdd:()=>go('hxTicket'),
+ aiCaseRefresh:()=>startCaseCenterLoad(true),
+ aiCaseFilter:k=>{if(['all','new','doing','done','no'].includes(k)){state.caseCenter.filter=k;draw()}},
+ aiCaseSearch:v=>{state.caseCenter.search=String(v||'').slice(0,100);draw()},
  aiPlan:(k,v)=>{if(!['headcount','cost','growth'].includes(k))return;const n=Number(v);if(Number.isFinite(n))state.planning[k]=Math.max(k==='growth'?-100:0,Math.min(k==='cost'?1e9:k==='growth'?300:100000,n));},
  aiTaskRefresh:()=>{const tc=state.taskCenter;tc.loaded=false;tc.metrics=null;tc.items=[];tc.itemsOk=false;tc.itemsOffset=0;tc.itemsHasMore=false;startTaskCenterLoad()},
  aiTaskFilter:k=>{if(['all','open','overdue','dueSoon','unassigned'].includes(k)){state.taskCenter.filter=k;draw()}},
