@@ -53,7 +53,7 @@ function legalSearch(q){
  return {text:tx('Kết quả tra cứu trong thư viện nội bộ. Trạng thái hiệu lực dưới đây chỉ dựa trên ngày đã lưu; cần đối chiếu bản gốc và văn bản sửa đổi/thay thế trước khi áp dụng.','Search results from the internal library. Status below is based only on stored dates; verify the official text and amendments/replacements before applying.'),items:result.map(x=>({text:x.join('\n')})),buttons:[{label:tx('Mở thư viện pháp luật','Open legal library'),run:()=>{if(typeof window.go==='function')window.go('law')}}]};
 }
 A.registerSkill({
- id:'legal-library-search',n:['Tra cứu pháp luật HR','Search HR legislation'],d:['Tìm văn bản, số hiệu, chủ đề và nội dung đã lưu trong thư viện nội bộ','Search saved laws, document numbers and HR topics'],ex:['Tra cứu luật BHXH 2024 và quy định tiền lương đóng'],m:q=>/(luat|nghi dinh|thong tu|nghi quyet|quyet dinh|dieu [0-9]|khoan [0-9]|van ban|phap luat|bhxh|bhyt|bhtn|tncn|thue thu nhap|hop dong lao dong|luong toi thieu)/.test(q)&&!/(tinh|tinh toan|bao nhieu tien|cong thuc).test(q),
+ id:'legal-library-search',n:['Tra cứu pháp luật HR','Search HR legislation'],d:['Tìm văn bản, số hiệu, chủ đề và nội dung đã lưu trong thư viện nội bộ','Search saved laws, document numbers and HR topics'],ex:['Tra cứu luật BHXH 2024 và quy định tiền lương đóng'],m:q=>/(luat|nghi dinh|thong tu|nghi quyet|quyet dinh|dieu [0-9]|khoan [0-9]|van ban|phap luat|bhxh|bhyt|bhtn|tncn|thue thu nhap|hop dong lao dong|luong toi thieu)/.test(q)&&!/(tinh|tinh toan|bao nhieu tien|cong thuc)/.test(q),
  run:q=>legalSearch(q)
 });
 A.registerSkill({
