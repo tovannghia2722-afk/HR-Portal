@@ -18,9 +18,10 @@ This is an additive extension of the existing in-browser `hr-agent.js`. It does 
 - 108/2025/QH15 — Tax Administration Law, effective 2026-07-01.
 - 09/2026/QH16 — tax-law amendment, effective 2026-04-24.
 - 53/2026/QH16 — Social Insurance Law amendment, effective 2027-03-01 (upcoming at the 2026-12-25 baseline).
+- 33/2026/QH16 — tax-law amendment with provisions effective from 2027-01-01 (check its specific transitional clauses).
 - 192/2026/VBHN-LQ-VPQH — consolidated Personal Income Tax Law issued 2026-12-21.
 
-Seed rows are official-document metadata and source links, not a claim that full text has been ingested. The HR administrator must import/verify the official text and split it into article chunks before the agent treats it as searchable legal content.
+Seed rows are official-document metadata and source links, not a claim that full text has been ingested. The HR administrator must import/verify the official text and split it into article chunks before the agent treats it as searchable legal content. Insurance rate rules are percentages (for example, 8 means 8%). PIT bracket rates are decimal fractions (for example, 0.05 means 5%); each bracket object uses `up_to` in VND and `rate`, with the final bracket using `up_to: null`.
 
 ## Safety and operational rules
 1. Never apply an upcoming document before its effective date.
