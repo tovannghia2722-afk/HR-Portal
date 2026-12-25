@@ -155,6 +155,16 @@ const S=[
  run:q=>{const f=findPeople(q);if(f.length>1)return choose(f,"mẫu đánh giá hiệu suất cho");const e=f[0];const body=tx(`ĐÁNH GIÁ HIỆU SUẤT: ${e?e.name:"[Họ tên]"} · Kỳ: [ ]\n\nA. Nhân viên tự đánh giá\n- 3 kết quả nổi bật (có số liệu)\n- 1-2 việc chưa đạt và lý do\n- Hỗ trợ cần từ quản lý\n\nB. Quản lý đánh giá (1-5)\n- Hoàn thành mục tiêu:\n- Chất lượng công việc:\n- Phối hợp:\n- Chủ động:\n- Điểm mạnh (dẫn chứng):\n- Cần cải thiện (dẫn chứng):\n\nC. Mục tiêu kỳ tới (đo được, có hạn)`,
   `PERFORMANCE REVIEW: ${e?e.name:"[Name]"} · Period: [ ]\n\nA. Self review\n- 3 main results (with numbers)\n- 1-2 misses and why\n- Support needed\n\nB. Manager review (1-5)\n- Goals:\n- Quality:\n- Collaboration:\n- Initiative:\n- Strengths (evidence):\n- To improve (evidence):\n\nC. Next goals (measurable, dated)`);
   return R(body,{buttons:[copyBtn(body),openBtn("rv",tx("Mở đánh giá","Open reviews"))]})}},
+
+{id:"payroll-calc-local",n:["Tính BHXH / BHYT / BHTN","Calculate compulsory insurance"],d:["Tính từ bộ quy tắc pháp lý đã được HR xác minh, không tự đoán tỷ lệ","Uses HR-verified legal rules; never guesses rates"],ex:["Tính BHXH trên mức lương đóng 15 triệu","Calculate insurance on a VND 15 million contribution base"],
+ m:q=>/(tinh|tinh giup|bao nhieu|muc dong|khoan dong|chi phi).{0,35}(bhxh|bhyt|bhtn|bao hiem)|(?:bhxh|bhyt|bhtn).{0,35}(tinh|bao nhieu|muc dong)/.test(q),
+ run:async q=>{const amount=hrLegalAmount(q);if(!amount)return R(tx("Bạn nhập mức lương làm căn cứ đóng, ví dụ: Tính BHXH trên mức lương đóng 15 triệu.","Enter the insurance contribution salary base, e.g. calculate on VND 15 million."));const date=hrLegalDate(q);const result=await hrLegalCalculate("insurance",amount,date);return R(result.text,{rows:result.rows,buttons:result.buttons})}},
+{id:"pit-calc-local",n:["Tính thuế TNCN","Calculate personal income tax"],d:["Tính theo kỳ tính thuế và bộ quy tắc đã xác minh","Uses verified rules for the selected tax period"],ex:["Tính thuế TNCN lương gross 25 triệu, 1 người phụ thuộc","Calculate PIT on VND 25 million gross salary, one dependent"],
+ m:q=>/(tinh|tinh giup|bao nhieu|thue phai nop).{0,35}(tncn|thu nhap ca nhan|pit)|(?:tncn|thu nhap ca nhan|pit).{0,35}(tinh|bao nhieu|phai nop)/.test(q),
+ run:async q=>{const amount=hrLegalAmount(q);if(!amount)return R(tx("Bạn nhập lương gross và số người phụ thuộc, ví dụ: Tính thuế TNCN lương gross 25 triệu, 1 người phụ thuộc.","Enter gross salary and number of dependants."));const dep=+(q.match(/(\d+)\s*(?:nguoi phu thuoc|dependents?)/)||[])[1]||0;const date=hrLegalDate(q);const result=await hrLegalCalculate("pit",amount,date,dep);return R(result.text,{rows:result.rows,buttons:result.buttons})}},
+{id:"legal-search-local",n:["Tra cứu luật nội bộ","Search internal legal library"],d:["Tìm trong kho luật HR Portal, lọc hiệu lực và dẫn nguồn chính thức","Search the local HR legal library with status and official sources"],ex:["Tra cứu Luật BHXH và văn bản áp dụng năm 2027","Search Social Insurance Law and rules effective in 2027"],
+ m:q=>/(luat|nghi dinh|thong tu|van ban|dieu [0-9]|quy dinh|bhxh|bhyt|bhtn|tncn|thue|bao hiem|luong toi thieu|social insurance|personal income tax)/.test(q),
+ run:async q=>{const r=await hrLegalSearch(q);return R(r.text,{rows:r.rows,buttons:r.buttons})}},
 {id:"policy",n:["Tra quy chế, luật","Policy lookup"],d:["Tìm trong quy chế đã lập, thư viện luật, tình huống","Company policies, law, cases"],ex:["Quy chế nghỉ phép","Leave policy"],
  m:q=>/quy che|quy dinh|chinh sach|noi quy|\bluat\b|policy|law\b|tinh huong/.test(q),
  run:q=>{const words=q.split(" ").filter(w=>w.length>1&&!/^(quy|che|dinh|chinh|sach|noi|ve|la|gi|the|nao|luat|policy|law|tra|cuu|tim|cong|ty)$/.test(w));
@@ -170,6 +180,66 @@ const S=[
  m:q=>/^(help|tro giup|giup|ban lam duoc gi|huong dan|skill|ky nang|xin chao|chao|hello|hi)\b/.test(q),
  run:()=>R(tx("Mình có các kỹ năng sau. Bấm để thử:","Skills available. Tap to try:"),{items:mine().filter(s=>s.id!=="help").map(s=>({text:`${tx(s.n[0],s.n[1])} — ${tx(s.d[0],s.d[1])}`,buttons:[{label:tx("Thử","Try"),run:()=>ask(tx(s.ex[0],s.ex[1]))}]}))})}
 ];
+
+/* ---------- local legal corpus + deterministic payroll calculators ---------- */
+function hrLegalAmount(q){
+ const m=String(q).match(/(\d+(?:[.,]\d+)?)\s*(triệu|tr|nghìn|ngàn|k|vnd|đồng|dong)?/i);if(!m)return 0;
+ let n=Number(m[1].replace(",","."));
+ const unit=(m[2]||"").toLowerCase();
+ if(unit==="triệu"||unit==="tr")n*=1000000;else if(["nghìn","ngàn","k"].includes(unit))n*=1000;
+ return Number.isFinite(n)&&n>=100000?n:0;
+}
+function hrLegalDate(q){const m=String(q).match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])(?:[-/](0?[1-9]|[12]\d|3[01]))?\b/);return m?m[1]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[3]||"01").padStart(2,"0"):td}
+async function hrLegalSearch(q){
+ const clean=String(q||"").replace(/[^\p{L}\p{N}\s./-]/gu," ").trim();
+ if(!clean)return {text:tx("Nhập nội dung cần tra cứu.","Enter a legal topic to search.")};
+ const terms=clean.split(/\s+/).filter(x=>x.length>1).slice(0,8);
+ let chunks=[],docs=[];
+ try{
+  const ts=terms.map(x=>x.replace(/[^\p{L}\p{N}_-]/gu,"")).filter(Boolean).join(" & ");
+  if(ts){const cr=await sb.from("hr_legal_chunks").select("id,document_id,ordinal,heading,article_ref,content").textSearch("search_vector",ts,{config:"simple"}).limit(12);if(cr.error)throw cr.error;chunks=cr.data||[]}
+  const dr=await sb.from("hr_legal_documents").select("id,document_no,title,document_type,issuer,issued_on,effective_from,effective_to,status,source_url,summary,topics").eq("is_published",true).limit(300);if(dr.error)throw dr.error;docs=dr.data||[];
+ }catch(e){return {text:tx("Kho luật nội bộ chưa sẵn sàng. Quản trị viên cần áp dụng migration 26 và nhập toàn văn văn bản đã xác minh. Agent không gọi API AI bên ngoài và không dùng dữ liệu mẫu để kết luận.","The internal legal library is not ready. HR must apply migration 26 and ingest verified legal text. No external AI API is called.")}}
+ const today=hrLegalDate(q),score=d=>terms.reduce((n,w)=>n+((d.title||"").toLowerCase().includes(w.toLowerCase())?3:0)+((d.document_no||"").toLowerCase().includes(w.toLowerCase())?4:0)+((d.summary||"").toLowerCase().includes(w.toLowerCase())?1:0),0);
+ const sorted=docs.map(d=>({...d,_score:score(d)})).sort((a,b)=>b._score-a._score);
+ const ids=[...new Set(chunks.map(c=>c.document_id))];
+ const chosen=[...ids.map(id=>docs.find(d=>d.id===id)).filter(Boolean),...sorted.filter(d=>d._score>0)].filter((d,i,a)=>a.findIndex(x=>x.id===d.id)===i).slice(0,7);
+ if(!chosen.length)return {text:tx("Chưa tìm thấy văn bản hoặc điều khoản phù hợp trong kho nội bộ. Cần nhập thêm toàn văn và chia theo điều khoản.","No matching text in the internal corpus. More verified full text and article chunks are needed.")};
+ const rows=chosen.map(d=>{const status=d.effective_from>today?tx("Sắp có hiệu lực","Upcoming"):d.effective_to&&d.effective_to<today?tx("Hết hiệu lực","Expired"):d.status==="current"?tx("Được đánh dấu hiện hành","Marked current"):tx("Cần kiểm tra hiệu lực","Verify status");const c=chunks.find(x=>x.document_id===d.id);return [d.document_no+" · "+d.title+(c&&c.article_ref?" · "+c.article_ref:""),status+" · "+(d.effective_from||"?")]});
+ const buttons=chosen.map(d=>({label:d.document_no,run:()=>{try{window.open(d.source_url,"_blank","noopener,noreferrer")}catch(e){}}}));
+ const excerpts=chosen.map(d=>{const c=chunks.find(x=>x.document_id===d.id);return d.document_no+" — "+d.title+(c&&c.article_ref?" ("+c.article_ref+")":"")+"\n"+(c?String(c.content).slice(0,650):(d.summary||tx("Chưa nhập toàn văn.","Full text not ingested.")))+"\nNguồn: "+d.source_url}).join("\n\n");
+ return {text:tx("Kết quả từ kho luật HR Portal. Đây là kết quả tra cứu, không thay thế việc đối chiếu văn bản gốc và văn bản sửa đổi:","Results from the HR Portal legal corpus. Verify the original and amending instruments before relying on them:")+"\n\n"+excerpts,rows,buttons};
+}
+async function hrLegalCalculate(kind,amount,date,dependents=0){
+ let rr;try{rr=await sb.from("hr_legal_rules").select("rule_key,value_json,unit,valid_from,valid_to,source_article,source_document_id").eq("verification_status","verified").lte("valid_from",date).or("valid_to.is.null,valid_to.gte."+date).order("valid_from",{ascending:false}).limit(300);if(rr.error)throw rr.error}catch(e){return {text:tx("Chưa thể tính: kho quy tắc chưa được cài đặt hoặc chưa có quyền đọc. Không tự suy đoán tỷ lệ.","Cannot calculate: verified rule store is unavailable. No rates will be guessed.")}}
+ const rules={};for(const r of rr.data||[])if(rules[r.rule_key]===undefined)rules[r.rule_key]=r;
+ const val=k=>{const r=rules[k];if(!r)return null;const v=r.value_json;return typeof v==="number"?v:typeof v==="string"?Number(v):v&&typeof v.value==="number"?v.value:null};
+ const missing=[],rows=[];
+ if(kind==="insurance"){
+  const keys=["bhxh_employee_rate","bhxh_employer_rate","bhyt_employee_rate","bhyt_employer_rate","bhtn_employee_rate","bhtn_employer_rate"];
+  keys.forEach(k=>{if(val(k)===null)missing.push(k)});
+  if(missing.length)return {text:tx("Chưa tính để tránh sai luật. HR cần xác minh và cấu hình các tham số còn thiếu trong kho quy tắc: ","Calculation blocked to avoid a legal error. HR must verify these parameters: ")+missing.join(", ")};
+  let employee=0,employer=0;
+  for(const [k,label,side] of [["bhxh_employee_rate","BHXH người lao động","e"],["bhyt_employee_rate","BHYT người lao động","e"],["bhtn_employee_rate","BHTN người lao động","e"],["bhxh_employer_rate","BHXH người sử dụng lao động","c"],["bhyt_employer_rate","BHYT người sử dụng lao động","c"],["bhtn_employer_rate","BHTN người sử dụng lao động","c"]]){
+   const rate=val(k);const part=Math.round(amount*rate/100);if(side==="e")employee+=part;else employer+=part;rows.push([label+" ("+rate+"%)",part.toLocaleString("vi-VN")+" ₫"]);
+  }
+  rows.unshift([tx("Mức lương làm căn cứ đóng","Contribution salary base"),amount.toLocaleString("vi-VN")+" ₫"]);
+  rows.push([tx("Tổng người lao động","Employee total"),employee.toLocaleString("vi-VN")+" ₫"],[tx("Tổng người sử dụng lao động","Employer total"),employer.toLocaleString("vi-VN")+" ₫"],[tx("Tổng đóng","Combined total"),(employee+employer).toLocaleString("vi-VN")+" ₫"]);
+ }else{
+  const keys=["pit_personal_deduction_monthly","pit_dependent_deduction_monthly","pit_progressive_brackets","bhxh_employee_rate","bhyt_employee_rate","bhtn_employee_rate"];
+  keys.forEach(k=>{if(!rules[k]||(k!=="pit_progressive_brackets"&&val(k)===null))missing.push(k)});
+  if(missing.length)return {text:tx("Chưa tính thuế để tránh dùng sai biểu thuế hoặc mức giảm trừ. HR cần xác minh: ","PIT calculation blocked until verified brackets, deductions and compulsory insurance rates are configured: ")+[...new Set(missing)].join(", ")};
+  const brackets=rules.pit_progressive_brackets.value_json;
+  if(!Array.isArray(brackets)||!brackets.length)return {text:tx("Biểu thuế lũy tiến đã cấu hình không hợp lệ.","The configured progressive tax brackets are invalid.")};
+  const insurance=["bhxh_employee_rate","bhyt_employee_rate","bhtn_employee_rate"].reduce((s,k)=>s+amount*val(k)/100,0);
+  const taxable=Math.max(0,amount-insurance-val("pit_personal_deduction_monthly")-val("pit_dependent_deduction_monthly")*dependents);
+  let tax=0,lower=0;for(const b of brackets.slice().sort((a,b)=>(a.up_to??Infinity)-(b.up_to??Infinity))){const upper=b.up_to==null?Infinity:Number(b.up_to);const slice=Math.max(0,Math.min(taxable,upper)-lower);tax+=slice*Number(b.rate);if(taxable<=upper)break;lower=upper}
+  rows.push([tx("Lương gross","Gross salary"),amount.toLocaleString("vi-VN")+" ₫"],[tx("BH bắt buộc người lao động","Employee compulsory insurance"),Math.round(insurance).toLocaleString("vi-VN")+" ₫"],[tx("Giảm trừ bản thân","Personal deduction"),val("pit_personal_deduction_monthly").toLocaleString("vi-VN")+" ₫"],[tx("Giảm trừ người phụ thuộc","Dependent deductions"),(val("pit_dependent_deduction_monthly")*dependents).toLocaleString("vi-VN")+" ₫"],[tx("Thu nhập tính thuế","Taxable income"),Math.round(taxable).toLocaleString("vi-VN")+" ₫"],[tx("Thuế TNCN ước tính","Estimated PIT"),Math.round(tax).toLocaleString("vi-VN")+" ₫"]);
+ }
+ const sourceIds=[...new Set(Object.values(rules).filter(r=>r.source_document_id).map(r=>r.source_document_id))];
+ return {text:tx("Kết quả tính theo quy tắc đã xác minh có hiệu lực ngày ","Calculated using verified rules effective ")+date+tx(". Kiểm tra đúng đối tượng, vùng, loại hợp đồng và căn cứ đóng trước khi chốt.",". Confirm employee category, region, contract and contribution base before finalizing."),rows,buttons:sourceIds.map(id=>({label:tx("Nguồn quy tắc","Rule source"),run:()=>go("legalLibrary")}))};
+}
+
 const mine=()=>S.filter(s=>!s.role||hr()||(s.role==="mg"&&isManager()));
 function monthOf(q){const m=q.match(/thang (\d{1,2})(?:[ /](?:nam )?(\d{4}))?|month (\d{1,2})/);
   if(m){const n=+(m[1]||m[3]);if(n>=1&&n<=12){let y=+m[2]||+td.slice(0,4);if(!m[2]&&n>+td.slice(5,7))y--;return y+"-"+String(n).padStart(2,"0")}}
@@ -184,7 +254,7 @@ function navigate(q){
   if(/^(mo|vao|xem|den|di toi|open|go to) /.test(q)&&(hits.length===1||hits[0].s>hits[1].s)){close();go(hits[0].r);return R(tx("Đã mở ","Opened ")+t(hits[0].key))}
   return R(tx("Các trang phù hợp:","Matching pages:"),{buttons:hits.slice(0,6).map(x=>openBtn(x.r,t(x.key)))});
 }
-function answer(raw){
+async function answer(raw){
   const q=norm(raw).replace(/[?!.]+$/,"").trim();
   if(pending){
     if(/^(huy|thoi|cancel|stop)\b/.test(q)){pending=null;return R(tx("Đã bỏ.","Dropped."))}
@@ -212,7 +282,7 @@ function bot(r){
 function ask(raw){
   raw=String(raw||"").trim();if(!raw||!ME)return;open();
   const log=$("hxag-log");log.appendChild(el("div","hxag-u",raw));
-  let r;try{r=answer(raw)}catch(e){console.error("hx-agent",e);r=R(tx("Có lỗi khi xử lý câu này.","Something went wrong."))}
+  let r;try{r=await answer(raw)}catch(e){console.error("hx-agent",e);r=R(tx("Có lỗi khi xử lý câu này.","Something went wrong."))}
   bot(r);
 }
 function build(){
