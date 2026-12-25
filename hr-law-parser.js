@@ -46,7 +46,23 @@
   function splitLongSection(section, maxChars) {
     const limit = Math.max(800, Number(maxChars) || MAX_SECTION_CHARS);
     const text = section.content || '';
-    if (text.length <= limit) return [section];
+    const pageMap = Array.isArray(section._pageMap) ? section._pageMap : [];
+    const pageAt = offset => {
+      let page = section.page_start;
+      for (const marker of pageMap) {
+        if (marker.offset > offset) break;
+        page = marker.page;
+      }
+      return page;
+    };
+    const { _pageMap, ...base } = section;
+    if (text.length <= limit) {
+      return [{
+        ...base,
+        page_start: pageMap.length ? pageAt(0) : section.page_start,
+        page_end: pageMap.length ? pageAt(Math.max(0, text.length - 1)) : section.page_end
+      }];
+    }
 
     const out = [];
     let offset = 0;
@@ -59,7 +75,17 @@
         if (preferred > offset + Math.floor(limit * 0.65)) end = preferred;
       }
       const content = text.slice(offset, end).trim();
-      if (content) out.push({ ...section, content, chunk_index: out.length + 1 });
+      if (content) {
+        const first = offset + text.slice(offset, end).search(/\S/);
+        const last = offset + Math.max(0, text.slice(offset, end).trimEnd().length - 1);
+        out.push({
+          ...base,
+          content,
+          page_start: pageMap.length ? pageAt(first) : section.page_start,
+          page_end: pageMap.length ? pageAt(last) : section.page_end,
+          chunk_index: out.length + 1
+        });
+      }
       offset = end;
       while (offset < text.length && /\s/.test(text[offset])) offset++;
     }
@@ -99,6 +125,7 @@
         content: '',
         page_start: pageNumber,
         page_end: pageNumber,
+        _pageMap: extra && extra.content ? [{ offset: 0, page: pageNumber }] : [],
         ...(extra || {})
       };
     }
@@ -117,6 +144,9 @@
 
     function append(line, pageNumber) {
       if (!current) current = makeSection('body', 'Nội dung văn bản', pageNumber);
+      const offset = current.content ? current.content.length + 1 : 0;
+      current._pageMap = Array.isArray(current._pageMap) ? current._pageMap : [];
+      current._pageMap.push({ offset, page: pageNumber });
       current.content = current.content ? current.content + '\n' + line : line;
       current.page_end = pageNumber;
     }
