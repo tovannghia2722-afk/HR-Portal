@@ -158,6 +158,46 @@ async function legalSearch(q){
   text:tx('Chưa tìm thấy văn bản hoặc điều khoản khớp trong thư viện đã lưu. Thử số hiệu văn bản, chủ đề hoặc điều khoản cụ thể. Trợ lý không tự bịa điều luật khi chưa có nguồn.','No matching document or provision was found in the saved library. Try a document number, topic, or specific article. The assistant will not invent legal provisions without a source.'),
   buttons:[{label:tx('Mở thư viện pháp luật','Open legal library'),run:()=>{if(typeof window.go==='function')window.go('law')}}]
  };
+ const relationsByDoc=new Map();
+ if(client&&ranked.length){
+  const ids=ranked.map(row=>row.d.id);
+  try{
+   const [outgoing,incoming]=await Promise.all([
+    client.from('law_doc_relations')
+     .select('source_document_id,target_document_id,relation_type,source_article,target_article,notes,verification_status')
+     .in('source_document_id',ids).eq('verification_status','verified').limit(100),
+    client.from('law_doc_relations')
+     .select('source_document_id,target_document_id,relation_type,source_article,target_article,notes,verification_status')
+     .in('target_document_id',ids).eq('verification_status','verified').limit(100)
+   ]);
+   const relationRows=[...(outgoing.error?[]:outgoing.data||[]),...(incoming.error?[]:incoming.data||[])];
+   const seen=new Set();
+   relationRows.forEach(rel=>{
+    const key=[rel.source_document_id,rel.target_document_id,rel.relation_type,rel.source_article,rel.target_article].join('|');
+    if(seen.has(key))return;
+    seen.add(key);
+    const from=docRows.find(row=>String(row.id)===String(rel.source_document_id));
+    const to=docRows.find(row=>String(row.id)===String(rel.target_document_id));
+    if(!from||!to)return;
+    const typeLabel={
+     amends:'sửa đổi/bổ sung',replaces:'thay thế',implements:'hướng dẫn/ quy định chi tiết',
+     consolidates:'hợp nhất',suspends:'tạm ngưng/bãi bỏ một phần',guides:'hướng dẫn áp dụng',related:'liên quan'
+    }[rel.relation_type]||rel.relation_type;
+    const summary={
+     document:from,
+     target:to,
+     relation:rel,
+     text:(from.doc_no||from.title)+' '+typeLabel+' '+(to.doc_no||to.title)+
+      (rel.source_article?' · điều nguồn '+rel.source_article:'')+
+      (rel.target_article?' · điều đích '+rel.target_article:'')
+    };
+    [String(from.id),String(to.id)].forEach(id=>{
+     if(!relationsByDoc.has(id))relationsByDoc.set(id,[]);
+     relationsByDoc.get(id).push(summary);
+    });
+   });
+  }catch(_){}
+ }
  const items=ranked.map(({d,matches})=>{
   const no=String(d.doc_no||tx('Chưa có số hiệu','No document number'));
   const title=String(d.title||'');
@@ -180,8 +220,12 @@ async function legalSearch(q){
   const dates=(d.issued_date?tx('Ban hành ','Issued ')+d.issued_date+' · ':'')+
    (d.effective_from?tx('Hiệu lực ','Effective ')+d.effective_from:'')+
    (d.effective_to?' · '+tx('Đến ','Until ')+d.effective_to:'');
+  const related=(relationsByDoc.get(String(d.id))||[]).map(item=>item.text);
+  const relationNote=related.length
+   ? '\nChuỗi văn bản đã xác minh: '+[...new Set(related)].slice(0,5).join(' | ')
+   : '';
   const detail=tx('Trạng thái: ','Status: ')+legalStatus(d,day)+(dates?' · '+dates:'')+
-   '\n'+(snippet||tx('Chưa có toàn văn/điều khoản trong thư viện.','No full text or article excerpt is stored.'));
+   '\n'+(snippet||tx('Chưa có toàn văn/điều khoản trong thư viện.','No full text or article excerpt is stored.'))+relationNote;
   const buttons=[];
   const source=officialUrl(d.url);
   if(source)buttons.push({label:tx('Mở nguồn chính thức','Open official source'),run:()=>window.open(source,'_blank','noopener,noreferrer')});
