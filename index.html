@@ -1923,7 +1923,7 @@ Nhân viên đơn phương nghỉ việc=>Employee resigns unilaterally
 Nhân viên đề nghị điều chỉnh thông tin thuế=>Employee requests a tax information correction
 Nhầm mức lương hợp đồng với lương đóng bảo hiểm=>Confusing contract salary with insurance salary
 Nhập từ khóa hoặc mô tả tình huống=>Enter a keyword or describe the situation
-Nhập từ khóa để tra cứu trực tuyến=>Enter a keyword to search online
+Nhập từ khóa để tra cứu trong kho nội bộ=>Enter a keyword to search online
 Nhập đúng mã từ nguồn cấp=>Enter the exact code from the issuer
 Nội dung mẫu=>Sample content
 Nội dung trả lời (JSON)=>Reply content (JSON)
@@ -5257,7 +5257,7 @@ function legalRenderRemoteFiltered(items,mode,total){
  const results=document.getElementById('hr-legal-results'),count=document.getElementById('hr-legal-count');if(!results)return;
  Object.keys(HR_LEGAL_RESULTS_MAP).forEach(k=>delete HR_LEGAL_RESULTS_MAP[k]);
  items=(Array.isArray(items)?items:[]).slice(0,30);
- if(count)count.textContent=`${items.length} kết quả hiển thị / ${total} kết quả nguồn · ${mode==='live'?'Dữ liệu tra cứu nội bộ':'Dữ liệu đã lưu trước đó'}`;
+ if(count)count.textContent=`${items.length} kết quả hiển thị / ${total} kết quả nguồn · ${mode==='local'?'Kho luật nội bộ HR Portal':mode==='live'?'Dữ liệu tìm kiếm trực tuyến':'Dữ liệu đã lưu trước đó'}`;
  if(!items.length){results.innerHTML=`<div class="hr-legal-empty"><i class="ti ti-file-search"></i><b>Không có kết quả phù hợp với bộ lọc</b><span>Thử bỏ bớt bộ lọc. Đây là sàng lọc sơ bộ từ metadata, không phải xác nhận pháp lý chính thức.</span></div>`;return}
  results.innerHTML=items.map((d,i)=>{
   const id=String(d.provider_id||d.id||('result-'+i));HR_LEGAL_RESULTS_MAP[id]=d;
@@ -5272,7 +5272,7 @@ async function legalSearch(){
  const results=document.getElementById('hr-legal-results'),count=document.getElementById('hr-legal-count');
  if(!results)return;
  if(q.length<2){results.innerHTML=`<div class="hr-legal-empty"><i class="ti ti-search"></i><b>Nhập ít nhất 2 ký tự</b><span>Ví dụ: “làm thêm giờ”, “báo giảm BHXH”, “thuế TNCN”.</span></div>`;if(count)count.textContent='0 kết quả';return}
- results.innerHTML=`<div class="hr-legal-empty"><i class="ti ti-loader-2"></i><b>Đang tra cứu dữ liệu pháp luật…</b><span>Đang tìm văn bản và điều khoản liên quan. Thời gian phản hồi phụ thuộc nguồn API.</span></div>`;if(count)count.textContent='Đang tìm…';
+ results.innerHTML=`<div class="hr-legal-empty"><i class="ti ti-loader-2"></i><b>Đang tra cứu dữ liệu pháp luật…</b><span>Đang tìm trong kho luật nội bộ và chỉ mục điều khoản.</span></div>`;if(count)count.textContent='Đang tìm…';
  try{
   if(!window.hxAgent||typeof window.hxAgent.searchLegal!=='function')throw new Error('Agent nội bộ chưa được nạp');
   const data=await window.hxAgent.searchLegal(q);
@@ -5280,7 +5280,7 @@ async function legalSearch(){
   legalRenderRemote(data.results,'local',q);
  }catch(e){
   if(count)count.textContent='Không kết nối được nguồn dữ liệu';
-  results.innerHTML=`<div class="hr-legal-empty"><i class="ti ti-cloud-off"></i><b>Chưa kết nối được thư viện pháp luật trực tuyến</b><span>${esc(e?.message||'Kiểm tra Edge Function legal-search, secret API và quyền truy cập.')}. Chưa dùng dữ liệu mẫu làm kết luận pháp lý. Hãy thử lại sau khi quản trị viên cấu hình xong kết nối.</span><a href="https://vbpl.vn/" target="_blank" rel="noopener noreferrer">Tra cứu thủ công trên CSDL quốc gia về pháp luật</a></div>`;
+  results.innerHTML=`<div class="hr-legal-empty"><i class="ti ti-cloud-off"></i><b>Chưa truy cập được kho luật nội bộ</b><span>${esc(e?.message||'Kiểm tra migration 26, quyền truy cập và dữ liệu văn bản đã nhập.')}. Chưa dùng dữ liệu mẫu làm kết luận pháp lý. Hãy thử lại sau khi quản trị viên cấu hình xong kết nối.</span><a href="https://vbpl.vn/" target="_blank" rel="noopener noreferrer">Tra cứu thủ công trên CSDL quốc gia về pháp luật</a></div>`;
  }
 }
 function legalExplainRemote(id){
@@ -5329,7 +5329,7 @@ async function legalSaveRule(event){
 
 V.legalLibrary=function(){
  if(!hr())return `<div class="cd"><h2><i class="ti ti-lock"></i>Chỉ dành cho HR/quản lý</h2><p class="mu">Bạn không có quyền truy cập module này.</p></div>`;
- return `<div class="hr-legal-hero"><div><div class="hr-legal-eyebrow">HR OPERATIONS · LEGAL INTELLIGENCE</div><h1>Thư viện Pháp luật HR</h1><p>Tìm văn bản và nội dung điều khoản từ nguồn dữ liệu pháp luật được tích hợp. Kết quả được lưu đệm để tra cứu lại; dữ liệu miễn phí có giới hạn và vẫn cần đối chiếu hiệu lực trên nguồn chính thức.</p><div class="hr-legal-chips"><span><i class="ti ti-search"></i> Tìm theo từ khóa/tình huống</span><span><i class="ti ti-refresh"></i> Đồng bộ định kỳ</span><span><i class="ti ti-shield-check"></i> Có cảnh báo xác minh</span></div></div><div class="hr-legal-hero-icon"><i class="ti ti-scale"></i></div></div>
+ return `<div class="hr-legal-hero"><div><div class="hr-legal-eyebrow">HR OPERATIONS · LEGAL INTELLIGENCE</div><h1>Thư viện Pháp luật HR</h1><p>Tìm kiếm toàn văn và điều khoản trong kho pháp luật nội bộ, có phân loại hiệu lực, lịch sử sửa đổi và nguồn văn bản chính thức. Không phụ thuộc API AI hoặc API tra cứu pháp luật trả phí.</p><div class="hr-legal-chips"><span><i class="ti ti-search"></i> Tìm theo từ khóa/tình huống</span><span><i class="ti ti-database"></i> Kho dữ liệu nội bộ</span><span><i class="ti ti-shield-check"></i> Có cảnh báo xác minh</span></div></div><div class="hr-legal-hero-icon"><i class="ti ti-scale"></i></div></div>
 
  <details class="cd hr-legal-admin" style="margin-bottom:16px"><summary><b><i class="ti ti-database"></i> Quản trị kho luật & quy tắc tính toán</b><span class="mu"> · Chỉ HR</span></summary>
  <div class="hr-legal-admin-grid">
