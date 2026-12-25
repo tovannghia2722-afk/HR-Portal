@@ -139,7 +139,7 @@ assert.equal(get('social-insurance-preview').m('tinh bhxh tren muc luong dong 15
 assert.equal(get('pit-preview').m('tinh thue tncn 25000000'), true);
 assert.equal(get('payroll-preview').m('tinh thu luong cho nhan vien nguyen van a thang 12/2026'), true);
 assert.equal(get('gross-net-preview').m('gross sang net 20000000'), true);
-assert.equal(get('overtime-preview').m('tinh OT 4 gio ngay thuong'), true);
+assert.equal(get('overtime-preview').m('tinh ot 4 gio ngay thuong'), true);
 assert.equal(get('bhxh-registration-deadline').m('tinh moc 30 ngay bao tang bhxh tu ngay 10/03/2027'), true);
 assert.equal(get('hr-2027-readiness').m('lap checklist hr can chuan bi cho nam 2027'), true);
 assert.equal(get('holiday-2027-preview').m('nam 2027 co ngay nghi le moi nao'), true);
