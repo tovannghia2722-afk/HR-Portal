@@ -6,7 +6,7 @@
 const A=window.hxAgent;
 if(!A||typeof A.registerSkill!=='function')return;
 const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/\s+/g,' ').trim();
-const tx=(vi,en)=>window.LANG==='en'?en:vi;
+const tx=(vi,en)=>(typeof LANG!=='undefined'?LANG:window.LANG)==='en'?en:vi;
 const money=n=>Math.round(Number(n)||0).toLocaleString('vi-VN')+' ₫';
 const today=()=>new Date().toISOString().slice(0,10);
 function dateFor(q){
@@ -15,7 +15,7 @@ function dateFor(q){
  const y=String(q||'').match(/\b(20\d{2})\b/);
  return y?y[1]+'-01-01':today();
 }
-const ruleRows=()=>Array.isArray(window.DB&&DB.payroll_rules)?DB.payroll_rules:(window.HXD&&HXD.rows?HXD.rows('payroll_rules'):[]);
+const ruleRows()=>Array.isArray(DB&&DB.payroll_rules)?DB.payroll_rules:(window.HXD&&HXD.rows?HXD.rows('payroll_rules'):[]);
 function rule(key,day){
  const d=day||today(), rows=ruleRows().filter(x=>x.rule_key===key&&x.active!==false&&(!x.effective_from||x.effective_from<=d)&&(!x.effective_to||x.effective_to>=d)).sort((a,b)=>String(b.effective_from||'').localeCompare(String(a.effective_from||'')));
  const r=rows[0]; if(!r)return null;
@@ -101,7 +101,7 @@ A.registerSkill({
   const personal=rule('pit_personal_deduction',day),dependent=rule('pit_dependent_deduction',day);
   if(typeof window.hxPit!=='function'||!personal||!dependent)return {text:tx('Chưa đủ tham số hoặc bộ tính thuế chưa sẵn sàng. Hãy kiểm tra mục Pháp luật HR → Tham số luật.','Tax parameters or the tax calculator are not available. Check HR Legal → Legal parameters.')};
   const taxable=Math.max(0,income-Number(personal.value)-dep*Number(dependent.value));
-  let tax;try{tax=Number(window.hxPit(taxable))}catch(e){return {text:tx('Không thể tính thuế bằng bộ tính hiện có: ','The existing tax engine failed: ')+(e.message||e)}}
+  let tax;const oldPM=PM;try{PM=day.slice(0,7);tax=Number(window.hxPit(taxable))}catch(e){return {text:tx('Không thể tính thuế bằng bộ tính hiện có: ','The existing tax engine failed: ')+(e.message||e)}}finally{PM=oldPM}
   if(!Number.isFinite(tax))return {text:tx('Bộ tính thuế trả về kết quả không hợp lệ.','The tax engine returned an invalid result.')};
   return {text:tx('Ước tính thuế theo tham số đang lưu cho ngày '+day+'. Cần xác minh loại cá nhân cư trú/không cư trú, hợp đồng, khoản miễn/giảm và kỳ tính thuế trước khi khấu trừ.','Estimate using stored parameters for '+day+'. Verify residency, contract type, exemptions and tax period before withholding.'),rows:[['Thu nhập chịu thuế đầu vào',money(income)],['Giảm trừ bản thân',money(personal.value)],['Người phụ thuộc',dep],['Giảm trừ người phụ thuộc',money(Number(dependent.value)*dep)],['Thu nhập tính thuế',money(taxable)],['Thuế TNCN ước tính',money(tax)]],buttons:[{label:tx('Mở tham số và công thức thuế','Open tax parameters and formulas'),run:()=>{if(typeof window.go==='function')window.go('law');setTimeout(()=>window.hx&&window.hx.lawGo&&window.hx.lawGo('params'),80)}}]};
  }
@@ -109,13 +109,13 @@ A.registerSkill({
 A.registerSkill({
  id:'payroll-preview',n:['Xem trước bảng tính lương','Preview payroll calculation'],d:['HR xem bảng tính hiện có theo kỳ đang chọn; không chốt hoặc ghi lương','HR previews the existing calculation for the selected period; no posting or closing'],role:'hr',ex:['Tính thử lương cho nhân viên Nguyễn Văn A'],m:q=>/(tinh thu|tinh luong|bang tinh luong|du tinh luong|payroll preview|payroll calculation)/.test(q),
  run:q=>{
-  const people=Array.isArray(window.P)?P:[],n=norm(q),matches=people.filter(e=>e&&e.name&&n.includes(norm(e.name)));
+  const people=typeof P!=='undefined'&&Array.isArray(P)?P:[],n=norm(q),matches=people.filter(e=>e&&e.name&&n.includes(norm(e.name)));
   if(matches.length>1)return {text:tx('Có nhiều nhân viên khớp; hãy hỏi lại với họ tên đầy đủ.','Multiple employees match; ask again with the full name.')};
   if(!matches.length)return {text:tx('Chưa xác định được nhân viên từ câu hỏi. Hãy nhập họ tên đầy đủ.','Could not identify the employee. Enter the full name.')};
   if(typeof window.calc!=='function')return {text:tx('Bộ tính lương hiện tại chưa sẵn sàng.','The existing payroll engine is not available.')};
-  let r;try{r=window.calc(matches[0])}catch(e){return {text:tx('Không thể tính bằng bộ tính lương hiện có: ','Existing payroll calculation failed: ')+(e.message||e)}}
+  let r;const targetMonth=dateFor(q).slice(0,7),oldPM=PM;try{PM=targetMonth;r=window.calc(matches[0])}catch(e){return {text:tx('Không thể tính bằng bộ tính lương hiện có: ','Existing payroll calculation failed: ')+(e.message||e)}}finally{PM=oldPM}
   if(!r)return {text:tx('Không có dữ liệu tính lương cho nhân viên này.','No payroll calculation data for this employee.')};
-  const pm=typeof window.PM==='string'?window.PM:'kỳ đang chọn';
+  const pm=targetMonth||'kỳ đang chọn';
   return {text:tx('Bản xem trước từ công thức bảng lương hiện có · '+pm+'. Chưa chốt và chưa ghi dữ liệu.','Preview from the existing payroll formula · '+pm+'. Not finalized and nothing was written.'),rows:[['Nhân viên',r.name||matches[0].name],['Lương cơ bản',money(r.sal)],['Phụ cấp',money(r.al)],['Tổng thu nhập',money(r.gross)],['BH người lao động',money(r.b)],['Thuế TNCN',money(r.tax)],['Tạm ứng/khấu trừ',money((r.advance||0)+(r.penalty||0)+(r.other_deductions||0))],['Thực lĩnh dự kiến',money(r.net)]],buttons:[{label:tx('Mở bảng lương','Open payroll'),run:()=>{if(typeof window.go==='function')window.go('pay')}}]};
  }
 });
