@@ -129,6 +129,8 @@ const LEGAL_2027_DOCS=[
  {doc_no:'192/2026/VBHN-LQ-VPQH',title:'Văn bản hợp nhất Luật Thuế thu nhập cá nhân – cập nhật đến 21/12/2026',doc_type:'Văn bản hợp nhất',group_key:'tncn',effective_from:'2026-07-01',effective_to:null,summary:'Văn bản hợp nhất Luật Thuế TNCN 109/2025/QH15, đã cập nhật sửa đổi bởi Luật 09/2026/QH16 và Luật 33/2026/QH16. Phần sửa đổi của Luật 33/2026/QH16 có hiệu lực từ 01/01/2027; cần đối chiếu điều khoản và kỳ tính thuế trước khi cấu hình tham số.',hr_impact:'Dùng làm bản tra cứu hợp nhất; không tự động đổi biểu thuế hay tham số lương nếu chưa đối chiếu điều khoản sửa đổi, văn bản hướng dẫn và kỳ tính thuế áp dụng.'}
 ];
 const LEGAL_2027_RULES=[
+ ['bhtn_cap_multiplier','Trần đóng BHTN = 20 × lương tối thiểu vùng',20,'lần','bhtn','2026-01-01','Luật Việc làm 74/2025/QH15'],
+ ['bhtn_cap_multiplier','Trần đóng BHTN = 20 × lương tối thiểu vùng – 2027',20,'lần','bhtn','2027-01-01','Luật Việc làm 74/2025/QH15'],
  ['region_min_wage_1','Lương tối thiểu vùng I – 2027',5700000,'đ/tháng','luong','2027-01-01','NĐ 399/2026/NĐ-CP'],
  ['region_min_wage_2','Lương tối thiểu vùng II – 2027',5080000,'đ/tháng','luong','2027-01-01','NĐ 399/2026/NĐ-CP'],
  ['region_min_wage_3','Lương tối thiểu vùng III – 2027',4450000,'đ/tháng','luong','2027-01-01','NĐ 399/2026/NĐ-CP'],
