@@ -20,7 +20,7 @@ const SAFE_READ_ONLY=new Set([
  'holiday-2027-preview'
 ]);
 const MAX_STEPS=5;
-const CONNECTOR=/;\s*|\n+|,\s*(?=(?:hay |xem |kiem tra |tim |tra cuu |bao cao |liet ke |ai |cho biet |tinh |mo |doi chieu |review |check |and |please ))|\s+(?:sau do|dong thoi|roi|tiep theo|and then|then|also|va|and)\s+/gi;
+const CONNECTOR=/;\s*|\n+|,\s*(?=(?:hay |vui long |xem |kiem tra |tim |tra cuu |bao cao |liet ke |ai |cho biet |tinh |mo |doi chieu |review |check |and |please ))|\s+(?:sau do|dong thoi|roi|tiep theo|and then|then|also|va|and)\s+/gi;
 const CAPABILITY_QUERY=/(super agent|super super|tro ly toan nang|tro ly thong minh|co the lam gi|nang luc|capabilities|how do you work|ban lam duoc gi)/;
 function cleanPart(value){
  return String(value||'').replace(/^[\s,;.!?]+|[\s,;.!?]+$/g,'')
@@ -32,7 +32,7 @@ function resolve(part){
 }
 function splitCandidates(raw){
  const candidates=[];
- const original=String(raw||'').trim();
+ const original=norm(raw);
  if(!original)return candidates;
  candidates.push([original]);
  const separators=[
@@ -45,7 +45,7 @@ function splitCandidates(raw){
   const parts=original.split(re).map(cleanPart).filter(x=>x.length>=3);
   if(parts.length>1)candidates.push(parts);
  });
- const compound=original.split(/;\s*|\n+|,\s*(?=(?:hãy |vui lòng |xem |kiểm tra |tìm |tra cứu |báo cáo |liệt kê |ai |cho biết |tính |mở |đối chiếu |review |check |and |please ))|\s+(?:sau đó|đồng thời|rồi|tiếp theo|and then|then|also|và|and)\s+/gi).map(cleanPart).filter(x=>x.length>=3);
+ const compound=original.split(CONNECTOR).map(cleanPart).filter(x=>x.length>=3);
  if(compound.length>1)candidates.push(compound);
  return candidates;
 }
@@ -53,11 +53,11 @@ function makePlan(raw){
  let best=null,bestScore=-1;
  for(const parts of splitCandidates(raw)){
   if(parts.length<2)continue;
-  const steps=parts.slice(0,MAX_STEPS).map(resolve);
-  const ids=new Set(steps.filter(x=>x.id).map(x=>x.id));
-  const matched=steps.filter(x=>x.id).length;
-  const score=matched*10+ids.size*6-(steps.length-matched)*2+Math.min(parts.length,MAX_STEPS);
-  if(ids.size>=2&&score>bestScore){best={steps,total:parts.length};bestScore=score}
+  const allSteps=parts.map(resolve);
+  const ids=new Set(allSteps.filter(x=>x.id).map(x=>x.id));
+  const matched=allSteps.filter(x=>x.id).length;
+  const score=matched*10+ids.size*6-(allSteps.length-matched)*2+Math.min(parts.length,MAX_STEPS);
+  if(ids.size>=2&&score>bestScore){best={steps:allSteps.slice(0,MAX_STEPS),total:parts.length,remainder:allSteps.slice(MAX_STEPS).map(x=>x.part)};bestScore=score}
  }
  return best;
 }
@@ -139,7 +139,7 @@ async function orchestrate(raw){
    [tx('Lỗi','Errors'),stats.error]
   ],
   items,
-  ...(wasTruncated?{buttons:[{label:tx('Gửi tiếp phần còn lại','Submit remaining tasks'),run:()=>A.ask(plan.steps.slice(MAX_STEPS).map(x=>x.part).join(' và '))}]}:{})
+  ...(wasTruncated&&plan.remainder.length?{buttons:[{label:tx('Gửi tiếp phần còn lại','Submit remaining tasks'),run:()=>A.ask(plan.remainder.join(' và '))}]}:{})
  };
 }
 const compound=q=>{
