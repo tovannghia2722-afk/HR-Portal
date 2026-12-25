@@ -18,6 +18,7 @@ const definitions=[
  {id:'legal-library-search',label:'Tra cứu pháp luật HR',role:'all',m:q=>/(luat|nghi dinh|thong tu|dieu \d+|bhxh|bhyt|bhtn|tncn)/.test(q)},
  {id:'overtime-preview',label:'Ước tính OT',role:'all',m:q=>/(tinh|uoc tinh).{0,30}(ot|tang ca)|(ot|tang ca).{0,30}(gio|luong)/.test(q)},
  {id:'social-insurance-preview',label:'Ước tính BHXH',role:'all',m:q=>/(bhxh|bhyt|bhtn|bao hiem)/.test(q)},
+ {id:'gross-net-preview',label:'Tính Gross Net',role:'all',m:q=>/gross.{0,10}net|net.{0,10}gross/.test(q)},
  {id:'leave-new',label:'Tạo đơn nghỉ phép',role:'all',m:q=>/(xin|tao|gui).{0,20}(nghi|phep|leave)/.test(q)},
  {id:'approve',label:'Duyệt đơn',role:'manager',m:q=>/cho duyet|can duyet|duyet don|pending approval/.test(q),authorized:false},
  {id:'holiday-2027-preview',label:'Ngày nghỉ lễ 2027',role:'all',m:q=>/(ngay nghi|nghi le|holiday).{0,20}2027/.test(q)}
@@ -115,7 +116,7 @@ assert.equal(skill.m('tra cuu dieu 28 luat bhxh nam 2027 va tinh ot 4 gio tren l
  executed.length=0;
  const long='Báo cáo nhân sự; tra cứu Điều 28 Luật BHXH; tính OT 4 giờ ngày thường; ngày nghỉ lễ 2027; tra cứu Luật BHXH; ước tính BHXH vùng II';
  const longResult=await skill.run(normalize(long),long);
- assert.equal(longResult.items.length,6,'five planned steps plus one restricted/unmatched remainder note');
+ assert.equal(longResult.items.length,5,'exactly five visible steps should be planned');
  assert.ok(longResult.buttons.some(x=>/tiếp tục các bước an toàn/i.test(x.label)));
  assert.equal(executed.length,5);
  const continued=await skill.run('tiep tuc','tiep tuc');
