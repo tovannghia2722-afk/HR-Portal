@@ -292,7 +292,8 @@ window.hxAgent={
 };
 const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.js?v=20261226.36";legalExt.defer=true;
 const loadSuperAgent=()=>{if(document.querySelector('script[data-hr-super-agent]'))return;const agent=document.createElement("script");agent.src="./hr-agent-super.js?v=20261226.4";agent.defer=true;agent.setAttribute("data-hr-super-agent","1");document.head.appendChild(agent)};
-const loadKb=()=>{const kb=document.createElement("script");kb.src="./hr-law-kb.js?v=20261226.2";kb.onload=loadSuperAgent;kb.onerror=loadSuperAgent;document.head.appendChild(kb)};
+const loadKb=()=>{const kb=document.createElement("script");kb.src="./hr-law-kb.js?v=20261226.2";kb.onload=loadModules;kb.onerror=loadModules;document.head.appendChild(kb)};
+const loadModules=()=>{const m=document.createElement("script");m.src="./hr-agent-modules.js?v=20261226.1";m.onload=loadSuperAgent;m.onerror=loadSuperAgent;document.head.appendChild(m)};
 legalExt.onload=loadKb;legalExt.onerror=loadKb;document.head.appendChild(legalExt);
 setInterval(sync,700);sync();
 })();

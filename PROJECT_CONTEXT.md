@@ -672,3 +672,8 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - 59 câu hỏi thực tế cho HR/quản lý/nhân viên: sửa 8 câu định tuyến sai; sau sửa 59/59, không lỗi trang.
 - BHXH, TNCN, Gross→Net, OT khớp tính tay khi có tham số (tham số luật mẫu + gói 2027 vì `bhtn_cap_multiplier` chỉ có trong gói 2027).
 - Chưa test trên Supabase/dữ liệu thật.
+
+## 2026-12-26 — Agent: tra cứu dữ liệu mọi mảng
+- `hr-agent-modules.js` (nạp sau kho luật): thêm mảng mới = thêm một dòng vào `SPEC`. Chỉ đọc, theo RLS; nhân viên chỉ thấy dòng của mình; hỗ trợ/sự cố/sức khỏe chỉ đếm, không hiện nội dung của người khác.
+- "Hôm nay có gì cần xử lý" gom số việc đang chờ.
+- Đã thử với Supabase giả: 84/84 câu định tuyến đúng, 3 vai trò không lỗi. Chưa thử trên dữ liệu thật.
