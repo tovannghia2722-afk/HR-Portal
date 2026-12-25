@@ -16,7 +16,7 @@ const stOf=r=>r.status!=null&&r.status!==''?String(r.status):r.st?String(r.st):r
 const stLabel=s=>(typeof LANG!=='undefined'&&LANG!=='en'&&ST[s])||s||'—';
 const who=id=>(P.find(e=>String(e.id)===String(id))||{}).name||'';
 const uidOf=r=>r.user_id||r.assignee||r.employee_id||null;
-const dateOf=r=>r.due_date||r.end_date||r.scheduled_at||r.work_day||r.start_date||r.date||r.requested_on||r.created_at||'';
+const dateOf=r=>r.exp||r.due_date||r.end_date||r.scheduled_at||r.work_day||r.start_date||r.date||r.requested_on||r.created_at||'';
 /* skill: [id, câu kích hoạt, tên, bảng, trang, quyền, ví dụ] */
 const SPEC=[
 ['mod-candidates',/ung vien|candidate/,'Ứng viên','candidates','rc','hr','Còn mấy ứng viên chờ phỏng vấn'],
@@ -85,7 +85,7 @@ async function query(spec,q){
   if(s){const want=[I18N.vi[s],I18N.en&&I18N.en[s],s].filter(Boolean);rows=rows.filter(r=>want.includes(r.stage));notes.push(t(s))}
  }else if(/dang cho|cho duyet|chua (xong|duyet|xu ly)|dang mo/.test(q)){rows=rows.filter(r=>PEND.includes(stOf(r))||/^(doing|in_progress)$/.test(stOf(r)));notes.push(tx('đang chờ/đang mở','pending/open'))}
  if(/qua han|tre han|overdue/.test(q)){rows=rows.filter(r=>{const d=String(r.due_date||r.end_date||'').slice(0,10);return d&&d<td&&!DONE.includes(stOf(r))});notes.push(tx('quá hạn','overdue'))}
- else if(/sap het han/.test(q)){const lim=new Date(td+'T12:00:00');lim.setDate(lim.getDate()+60);const max=iso(lim);rows=rows.filter(r=>{const d=String(r.expiry_date||r.expires_on||r.expire||r.valid_to||r.end_date||'').slice(0,10);return d&&d>=td&&d<=max});notes.push(tx('hết hạn trong 60 ngày','expiring in 60 days'))}
+ else if(/sap het han/.test(q)){const lim=new Date(td+'T12:00:00');lim.setDate(lim.getDate()+60);const max=iso(lim);rows=rows.filter(r=>{const d=String(r.exp||r.expiry_date||r.expires_on||r.expire||r.valid_to||r.end_date||'').slice(0,10);return d&&d>=td&&d<=max});notes.push(tx('hết hạn trong 60 ngày','expiring in 60 days'))}
  const head=title+(notes.length?' ('+notes.join(', ')+')':'');
  if(!rows.length)return {text:head+': '+tx('không có dòng nào trong dữ liệu bạn được xem.','nothing in the data you can see.'),buttons:[openBtn(route)]};
  const by={};rows.forEach(r=>{const k=stOf(r);if(k){const l=stLabel(k);by[l]=(by[l]||0)+1}});
