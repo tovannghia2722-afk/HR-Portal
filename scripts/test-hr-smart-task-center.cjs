@@ -4,7 +4,6 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const source=fs.readFileSync('hr-intelligence-suite.js','utf8');
-const source=fs.readFileSync('hr-intelligence-suite.js','utf8');
 // Regression guard: detail loaders normalize user IDs into privacy-minimal owner
 // labels, and every detail renderer must consume that normalized field.
 for(const key of ['contractsExpired','contractsDue','documents','employeeTasks']){
