@@ -82,7 +82,6 @@ create index if not exists law_doc_relations_target_idx
 alter table public.law_doc_sections enable row level security;
 alter table public.law_doc_relations enable row level security;
 
-drop policy if exists law_doc_sections_read on public.law_doc_sections;
 create policy law_doc_sections_read on public.law_doc_sections
 for select to authenticated
 using (
@@ -91,13 +90,11 @@ using (
   )
 );
 
-drop policy if exists law_doc_sections_write on public.law_doc_sections;
 create policy law_doc_sections_write on public.law_doc_sections
 for all to authenticated
 using (private.hx_is_hr())
 with check (private.hx_is_hr());
 
-drop policy if exists law_doc_relations_read on public.law_doc_relations;
 create policy law_doc_relations_read on public.law_doc_relations
 for select to authenticated
 using (
@@ -105,7 +102,6 @@ using (
   and exists (select 1 from public.law_docs d where d.id = target_document_id)
 );
 
-drop policy if exists law_doc_relations_write on public.law_doc_relations;
 create policy law_doc_relations_write on public.law_doc_relations
 for all to authenticated
 using (private.hx_is_hr())
