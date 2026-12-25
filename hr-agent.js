@@ -260,7 +260,7 @@ const css=document.createElement("style");css.textContent=`
 @media(max-width:640px){#hxag-fab{bottom:186px;width:46px;padding:0;justify-content:center}#hxag-fab span{display:none}#hxag{left:8px;right:8px;width:auto;bottom:8px;height:calc(100dvh - 70px)}}
 @media print{#hxag,#hxag-fab{display:none!important}}`;
 document.head.appendChild(css);
-window.hxAgent={ask,open,close,skills:()=>ME?mine().map(s=>s.id):[],registerSkill:s=>{if(s&&typeof s.id==="string"&&typeof s.m==="function"&&typeof s.run==="function"&&!S.some(x=>x.id===s.id))S.splice(Math.max(0,S.findIndex(x=>x.id==="policy")),0,s)}};
+window.hxAgent={ask,open,close,skills:()=>ME?mine().map(s=>s.id):[],registerSkill:s=>{if(s&&typeof s.id==="string"&&typeof s.m==="function"&&typeof s.run==="function"&&!S.some(x=>x.id===s.id)){const i=S.findIndex(x=>x.id==="pay");S.splice(i<0?Math.max(0,S.length-1):i,0,s)}},respond:v=>bot(R(String(v||"")))};
 const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.js?v=20261225.29";legalExt.defer=true;document.head.appendChild(legalExt);
 setInterval(sync,700);sync();
 })();
