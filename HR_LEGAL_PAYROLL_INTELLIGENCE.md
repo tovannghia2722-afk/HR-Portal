@@ -17,7 +17,10 @@ This is an additive extension of the existing in-browser `hr-agent.js`. It does 
 - 109/2025/QH15 — Personal Income Tax Law, effective 2026-07-01.
 - 108/2025/QH15 — Tax Administration Law, effective 2026-07-01.
 - 09/2026/QH16 — tax-law amendment, effective 2026-04-24.
-- 53/2026/QH16 — Social Insurance Law amendment, effective 2027-03-01 (upcoming at the 2026-12-25 baseline).
+- 52/2026/QH16 — amendments covering the Labor Code and Employment Law, effective 2027-03-01.
+- 53/2026/QH16 — Social Insurance Law amendment, effective 2027-03-01.
+- 54/2026/QH16 — amendments including the Health Insurance Law, effective 2027-03-01.
+- 57/2026/QH16 — amendments to Occupational Safety and Health Law, effective 2027-03-01.
 - 33/2026/QH16 — tax-law amendment with provisions effective from 2027-01-01 (check its specific transitional clauses).
 - 192/2026/VBHN-LQ-VPQH — consolidated Personal Income Tax Law issued 2026-12-21.
 
