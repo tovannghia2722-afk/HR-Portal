@@ -24,7 +24,7 @@ jobs:
         run: node scripts/check-inline-js.cjs index.html
       - name: Test HR Agent legal and payroll skills
         run: node scripts/test-hr-agent-legal.cjs
-      - name: Test HR Super Agent orchestration and safety
+      - name: Test HR Super Agent specialist routing, orchestration and safety
         run: node scripts/test-hr-agent-super.cjs
       - name: Check Universal Integration Hub security and navigation contract
         run: node scripts/check-universal-integration-hub.cjs
