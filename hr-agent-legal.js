@@ -114,7 +114,7 @@ async function legalSearch(q){
     .filter(token=>token.length>1&&!stop.has(norm(token)))
     .slice(0,10)
     .map(token=>token.replace(/['():&|!<>]/g,''));
-   const query=ftsTerms.filter(Boolean).join(' | ');
+   const query=ftsTerms.filter(Boolean).join(' OR ');
    if(query){
     const result=await client.from('law_doc_sections')
      .select('law_doc_id,section_type,article_no,article_title,clause_no,point_ref,heading,content,page_start,page_end,ordinal')
