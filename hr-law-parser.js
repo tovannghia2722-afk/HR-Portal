@@ -179,13 +179,14 @@
         }
 
         if ((match = RE.point.exec(line)) && state.article_no && current && current.clause_no) {
+          const clauseNo = current.clause_no;
           flush();
           detectedPoints++;
           current = makeSection(
             'point',
-            'Điều ' + state.article_no + ' khoản ' + (current ? current.clause_no : '') + ' điểm ' + match[1].toLowerCase(),
+            'Điều ' + state.article_no + ' khoản ' + clauseNo + ' điểm ' + match[1].toLowerCase(),
             page.pageNumber,
-            { clause_no: current ? current.clause_no : null, point_ref: match[1].toLowerCase(), content: match[2] }
+            { clause_no: clauseNo, point_ref: match[1].toLowerCase(), content: match[2] }
           );
           continue;
         }
