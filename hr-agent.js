@@ -189,11 +189,11 @@ function hrLegalAmount(q){
  if(["triệu","trieu","tr"].includes(unit))n*=1000000;else if(["nghìn","nghin","ngàn","ngan","k"].includes(unit))n*=1000;
  return Number.isFinite(n)&&n>=100000?n:0;
 }
-function hrLegalDate(q){const s=String(q);const m=s.match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])(?:[-/](0?[1-9]|[12]\d|3[01]))?\b/);if(m)return m[1]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[3]||"01").padStart(2,"0");const y=s.match(/(?:năm|nam|year)\s*(20\d{2})|\b(20\d{2})\b/);return y?(y[1]||y[2])+"-01-01":td}
+function hrLegalDate(q){const s=norm(q);const m=s.match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])(?:[-/](0?[1-9]|[12]\d|3[01]))?\b/);if(m)return m[1]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[3]||"01").padStart(2,"0");const y=s.match(/(?:nam|year)\s*(20\d{2})|\b(20\d{2})\b/);return y?(y[1]||y[2])+"-01-01":td}
 async function hrLegalSearch(q){
  const clean=String(q||"").replace(/[^\p{L}\p{N}\s./-]/gu," ").trim();
  if(!clean)return {text:tx("Nhập nội dung cần tra cứu.","Enter a legal topic to search.")};
- const stop=new Set(["tra","cuu","tim","kiem","luat","van","ban","va","la","cho","toi","ve","theo","nam","nay","hien","hanh","ap","dung","nghi","dinh","thong","tu"]);const terms=clean.split(/\s+/).filter(x=>x.length>1&&!stop.has(x.toLowerCase())).slice(0,8);
+ const stop=new Set(["tra","cuu","tim","kiem","luat","van","ban","va","la","cho","toi","ve","theo","nam","nay","hien","hanh","ap","dung","nghi","dinh","thong","tu"]);const terms=clean.split(/\s+/).filter(x=>x.length>1&&!stop.has(norm(x))).slice(0,8);
  let chunks=[],docs=[];
  try{
   const ts=terms.map(x=>x.replace(/[^\p{L}\p{N}_-]/gu,"")).filter(Boolean).join(" & ");
