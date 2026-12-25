@@ -20,7 +20,7 @@ const crypto = require('node:crypto');
 
 const MAX_FILE_BYTES = 12 * 1024 * 1024;
 const TRUSTED_HOSTS = new Set(['vbpl.vn', 'vanban.chinhphu.vn', 'congbao.chinhphu.vn']);
-const DATE_RE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function fail(message) { throw new Error(message); }
 function validDate(value, field, required) {
@@ -39,16 +39,16 @@ function officialUrl(value) {
   return url.href;
 }
 function normalizeText(raw) {
-  return String(raw).replace(/^\\uFEFF/, '').replace(/\\r\\n?/g, '\\n')
-    .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/g, '')
-    .split('\\n').map(line => line.replace(/[\\t ]+/g, ' ').trim()).join('\\n')
-    .replace(/\\n{3,}/g, '\\n\\n').trim();
+  return String(raw).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+    .split('\n').map(line => line.replace(/[\t ]+/g, ' ').trim()).join('\n')
+    .replace(/\n{3,}/g, '\n\n').trim();
 }
 function extractStructure(text) {
-  const lines = text.split('\\n');
+  const lines = text.split('\n');
   const articles = [];
-  const articleRe = /^\\s*Điều\\s+(\\d+[a-zA-Z]?)\\.?\\s*(.*)$/i;
-  const clauseRe = /^\\s*(\\d{1,2}[a-z]?)\\.\\s+(.+)$/i;
+  const articleRe = /^\s*Điều\s+(\d+[a-zA-Z]?)\.?\s*(.*)$/i;
+  const clauseRe = /^\s*(\d{1,2}[a-z]?)\.\s+(.+)$/i;
   let current = null, currentClause = null;
   for (const line of lines) {
     const article = line.match(articleRe);
@@ -61,8 +61,8 @@ function extractStructure(text) {
     if (clause) {
       currentClause = { clause_no: clause[1], text: line };
       current.clauses.push(currentClause);
-    } else if (currentClause) currentClause.text += '\\n' + line;
-    else current.text += '\\n' + line;
+    } else if (currentClause) currentClause.text += '\n' + line;
+    else current.text += '\n' + line;
   }
   return articles.map(article => ({
     ...article,
@@ -86,13 +86,13 @@ function build(manifestPath, outputPath) {
     seen.add(entry.doc_no.trim().toLowerCase());
     const sourcePath = path.resolve(root, entry.source_file);
     if (sourcePath !== root && !sourcePath.startsWith(root + path.sep)) fail(prefix + '.source_file escapes manifest folder');
-    if (!/\\.txt$/i.test(sourcePath)) fail(prefix + '.source_file must be extracted UTF-8 .txt; preserve the signed PDF separately');
+    if (!/\.txt$/i.test(sourcePath)) fail(prefix + '.source_file must be extracted UTF-8 .txt; preserve the signed PDF separately');
     const stat = fs.statSync(sourcePath);
     if (!stat.isFile() || stat.size < 80 || stat.size > MAX_FILE_BYTES) fail(prefix + '.source_file must be a non-empty text file under 12 MiB');
     const raw = fs.readFileSync(sourcePath);
     const text = normalizeText(raw.toString('utf8'));
-    if (text.length < 80 || text.includes('\\uFFFD')) fail(prefix + '.source_file is not valid UTF-8 text or is too short');
-    if (!/^(?:Luật|Bộ luật|Nghị định|Thông tư|Nghị quyết|Quyết định|Pháp lệnh)\\b/i.test(entry.title.trim())) {
+    if (text.length < 80 || text.includes('\uFFFD')) fail(prefix + '.source_file is not valid UTF-8 text or is too short');
+    if (!/^(?:Luật|Bộ luật|Nghị định|Thông tư|Nghị quyết|Quyết định|Pháp lệnh)\b/i.test(entry.title.trim())) {
       fail(prefix + '.title must identify a legal instrument type');
     }
     const issued = validDate(entry.issued_date, prefix + '.issued_date', true);
@@ -137,7 +137,7 @@ function build(manifestPath, outputPath) {
     documents
   };
   fs.mkdirSync(path.dirname(path.resolve(outputPath)), { recursive: true });
-  fs.writeFileSync(outputPath, JSON.stringify(out, null, 2) + '\\n', { flag: 'w' });
+  fs.writeFileSync(outputPath, JSON.stringify(out, null, 2) + '\n', { flag: 'w' });
   return { count: documents.length, output: path.resolve(outputPath), articles: documents.reduce((n, d) => n + d.article_count, 0) };
 }
 
@@ -147,9 +147,9 @@ if (require.main === module) {
     const get = key => { const i = args.indexOf(key); return i >= 0 ? args[i + 1] : null; };
     if (!get('--manifest') || !get('--out')) fail('usage: node scripts/prepare-legal-corpus.cjs --manifest <manifest.json> --out <staging.json>');
     const result = build(get('--manifest'), get('--out'));
-    process.stdout.write('Prepared ' + result.count + ' legal documents / ' + result.articles + ' articles for review: ' + result.output + '\\n');
+    process.stdout.write('Prepared ' + result.count + ' legal documents / ' + result.articles + ' articles for review: ' + result.output + '\n');
   } catch (error) {
-    process.stderr.write('Legal corpus preparation failed: ' + error.message + '\\n');
+    process.stderr.write('Legal corpus preparation failed: ' + error.message + '\n');
     process.exitCode = 1;
   }
 }
