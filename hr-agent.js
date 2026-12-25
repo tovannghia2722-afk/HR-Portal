@@ -279,7 +279,7 @@ function bot(r){
   if(r.buttons)m.appendChild(btns(r.buttons));
   log.appendChild(m);log.scrollTop=Math.max(0,m.offsetTop-log.offsetTop-8);
 }
-function ask(raw){
+async function ask(raw){
   raw=String(raw||"").trim();if(!raw||!ME)return;open();
   const log=$("hxag-log");log.appendChild(el("div","hxag-u",raw));
   let r;try{r=await answer(raw)}catch(e){console.error("hx-agent",e);r=R(tx("Có lỗi khi xử lý câu này.","Something went wrong."))}
