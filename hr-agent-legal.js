@@ -8,11 +8,28 @@ if(!A||typeof A.registerSkill!=='function')return;
 const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/\s+/g,' ').trim();
 const tx=(vi,en)=>(typeof LANG!=='undefined'?LANG:window.LANG)==='en'?en:vi;
 const money=n=>Math.round(Number(n)||0).toLocaleString('vi-VN')+' ₫';
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>{
+ try{
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const p=Object.fromEntries(parts.filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+  return p.year+'-'+p.month+'-'+p.day;
+ }catch(e){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ }
+};
 function dateFor(q){
- const m=String(q||'').match(/(?:thang|ky|tu)\s*(\d{1,2})[\/-](20\d{2})/);
+ const raw=String(q||'');
+ const dmy=raw.match(/\b([0-3]?\d)[/. -]([01]?\d)[/. -](20\d{2})\b/);
+ if(dmy){
+  const day=Number(dmy[1]),month=Number(dmy[2]),year=Number(dmy[3]);
+  const check=new Date(Date.UTC(year,month-1,day));
+  if(check.getUTCFullYear()===year&&check.getUTCMonth()===month-1&&check.getUTCDate()===day)
+   return year+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+ }
+ const m=raw.match(/(?:thang|ky|tu)\s*(\d{1,2})[\/-](20\d{2})/i);
  if(m&&+m[1]>=1&&+m[1]<=12)return m[2]+'-'+String(+m[1]).padStart(2,'0')+'-01';
- const y=String(q||'').match(/\b(20\d{2})\b/);
+ const y=raw.match(/\b(20\d{2})\b/);
  return y?y[1]+'-01-01':today();
 }
 const ruleRows=()=>typeof DB!=='undefined'&&Array.isArray(DB.payroll_rules)?DB.payroll_rules:(window.HXD&&HXD.rows?HXD.rows('payroll_rules'):[]);
@@ -123,48 +140,83 @@ A.registerSkill({
  }
 });
 A.registerSkill({
- id:'social-insurance-preview',n:['Ước tính BHXH, BHYT, BHTN','Estimate social insurance'],d:['Tính thử phần người lao động và người sử dụng lao động từ tham số đang cấu hình','Estimate employee/employer contributions from configured rules'],ex:['Tính BHXH trên mức lương đóng 15.000.000 đồng vùng II'],m:q=>/(tinh|tinh toan|uoc tinh|bao nhieu).{0,35}(bhxh|bhyt|bhtn|bao hiem)|(bhxh|bhyt|bhtn).{0,35}(luong|muc dong|bao nhieu)/.test(q),
+ id:'social-insurance-preview',n:['Ước tính BHXH, BHYT, BHTN','Estimate social insurance'],d:['Tính thử phần người lao động và người sử dụng lao động; tự dừng nếu thiếu tỷ lệ, trần hoặc vùng lương','Estimate employee/employer contributions; blocks incomplete rates, caps or region data'],ex:['Tính BHXH, BHYT, BHTN trên mức lương đóng 15.000.000 đồng vùng II'],m:q=>/(tinh|tinh toan|uoc tinh|bao nhieu).{0,35}(bhxh|bhyt|bhtn|bao hiem)|(bhxh|bhyt|bhtn).{0,35}(luong|muc dong|bao nhieu)/.test(q),
  run:q=>{
-  const base=amountFrom(q);if(!base)return {text:tx('Bạn nhập mức lương làm căn cứ đóng, ví dụ: “Tính BHXH trên mức lương đóng 15.000.000 đồng vùng II”.','Enter the contribution salary base, e.g. “Estimate insurance on 15,000,000 VND, region II”.')};
-  const day=dateFor(q),ref=rule('reference_salary',day),capMul=rule('bh_cap_multiplier',day);
-  const cap=ref&&capMul?Number(ref.value)*Number(capMul.value):null;
-  const insBase=cap?Math.min(base,cap):base;
-  const keys=['bhxh_employee_pct','bhyt_employee_pct','bhxh_employer_pct','bhyt_employer_pct'];
-  const rr=Object.fromEntries(keys.map(k=>[k,rule(k,day)]));
-  const missing=keys.filter(k=>!rr[k]||!Number.isFinite(Number(rr[k].value)));
-  const rows=[];
-  const add=(label,key,b)=>{if(rr[key])rows.push([label,money(b*Number(rr[key].value)/100)+' ('+rr[key].value+'%)'])};
-  add('BHXH – NLĐ','bhxh_employee_pct',insBase);add('BHYT – NLĐ','bhyt_employee_pct',insBase);
-  add('BHXH – NSDLĐ','bhxh_employer_pct',insBase);add('BHYT – NSDLĐ','bhyt_employer_pct',insBase);
-  const region=regionFrom(q),bhtnMul=rule('bhtn_cap_multiplier',day);
-  const minWage=region?rule('region_min_wage_'+region,day):null;
-  const bhtnBase=region&&minWage&&bhtnMul?Math.min(base,Number(minWage.value)*Number(bhtnMul.value)):null;
-  const bhtnKeys=['bhtn_employee_pct','bhtn_employer_pct'];
-  if(bhtnBase!==null){
-   bhtnKeys.forEach(k=>{const x=rule(k,day);if(x)rows.push([k==='bhtn_employee_pct'?'BHTN – NLĐ':'BHTN – NSDLĐ',money(bhtnBase*Number(x.value)/100)+' ('+x.value+'%)'])});
-  }
-  const emp=keys.slice(0,2).reduce((s,k)=>s+(rr[k]?insBase*Number(rr[k].value)/100:0),0)+(bhtnBase!==null&&rule('bhtn_employee_pct',day)?bhtnBase*Number(rule('bhtn_employee_pct',day).value)/100:0);
-  const er=keys.slice(2).reduce((s,k)=>s+(rr[k]?insBase*Number(rr[k].value)/100:0),0)+(bhtnBase!==null&&rule('bhtn_employer_pct',day)?bhtnBase*Number(rule('bhtn_employer_pct',day).value)/100:0);
-  rows.unshift(['Lương đầu vào',money(base)],['Căn cứ sau trần BHXH/BHYT',money(insBase)]);
-  if(cap)rows.push(['Trần BHXH/BHYT theo tham số',money(cap)]);
-  if(bhtnBase!==null)rows.push(['Căn cứ BHTN theo vùng '+region,money(bhtnBase)]);
-  else missing.push('bhtn_cap_multiplier và/hoặc vùng lương tối thiểu để tính trần BHTN');
-  rows.push(['Tổng NLĐ (chỉ các mức đã cấu hình)',money(emp)],['Tổng NSDLĐ (chỉ các mức đã cấu hình)',money(er)]);
-  return {text:tx('Bảng ước tính theo tham số đang lưu cho ngày '+day+'. Chưa xác định đối tượng tham gia, thành phần tiền lương đóng và trường hợp đặc thù. BHTN chỉ được tính khi có đủ tham số trần và vùng lương.','Estimate using configured parameters for '+day+'. Coverage, included salary components and special cases are not determined. Unemployment insurance is calculated only when its cap and region parameters are available.')+(missing.length?'\nThiếu tham số: '+missing.join(', '):'')+(region?'\nVùng người dùng nhập: '+region:'\nChưa xác định vùng lương.'),rows,buttons:[{label:tx('Mở tham số luật','Open legal parameters'),run:()=>{if(typeof window.go==='function')window.go('law');setTimeout(()=>window.hx&&window.hx.lawGo&&window.hx.lawGo('params'),80)}}]};
+  const base=amountFrom(q);
+  if(!base)return {text:tx('Bạn nhập mức lương làm căn cứ đóng và vùng lương, ví dụ: “Tính BHXH, BHYT, BHTN trên mức lương đóng 15.000.000 đồng vùng II”.','Enter the contribution salary base and region, e.g. “Estimate social, health and unemployment insurance on VND 15,000,000, region II”.')};
+  const day=dateFor(q),region=regionFrom(q);
+  const rateKeys=['bhxh_employee_pct','bhyt_employee_pct','bhtn_employee_pct','bhxh_employer_pct','bhyt_employer_pct','bhtn_employer_pct'];
+  const rates=Object.fromEntries(rateKeys.map(k=>[k,rule(k,day)]));
+  const missing=[];
+  if(!region)missing.push('vùng lương (I, II, III hoặc IV)');
+  rateKeys.forEach(k=>{
+   const r=rates[k],v=r?Number(r.value):NaN;
+   if(!r||!Number.isFinite(v)||v<0||v>100)missing.push(k+(r?' (giá trị phải từ 0 đến 100%)':''));
+  });
+  const reference=rule('reference_salary',day);
+  const bhMultiplier=rule('bh_cap_multiplier',day);
+  const bhtnMultiplier=rule('bhtn_cap_multiplier',day);
+  const regionMinimum=region?rule('region_min_wage_'+region,day):null;
+  const positiveParams=[
+   ['reference_salary',reference],
+   ['bh_cap_multiplier',bhMultiplier],
+   ['bhtn_cap_multiplier',bhtnMultiplier],
+   [region?'region_min_wage_'+region:'region_min_wage_(vùng)',regionMinimum]
+  ];
+  positiveParams.forEach(([key,r])=>{
+   const v=r?Number(r.value):NaN;
+   if(!r||!Number.isFinite(v)||v<=0)missing.push(key);
+  });
+  if(missing.length)return {
+   text:tx('Chưa tính để tránh trả kết quả thiếu hoặc sai căn cứ. Cần bổ sung tham số có hiệu lực cho ngày '+day+': ','Calculation blocked to avoid an incomplete or incorrect result. Configure these parameters effective on '+day+': ')+[...new Set(missing)].join(', '),
+   rows:[],
+   buttons:[{label:tx('Mở tham số pháp luật','Open legal parameters'),run:()=>{if(typeof window.go==='function')window.go('law');setTimeout(()=>window.hx&&window.hx.lawGo&&window.hx.lawGo('params'),80)}}]
+  };
+  const bhCap=Number(reference.value)*Number(bhMultiplier.value);
+  const bhtnCap=Number(regionMinimum.value)*Number(bhtnMultiplier.value);
+  if(!Number.isFinite(bhCap)||bhCap<=0||!Number.isFinite(bhtnCap)||bhtnCap<=0)return {text:tx('Không thể tính: trần đóng suy ra từ tham số không hợp lệ.','Cannot calculate: the configured contribution ceiling is invalid.'),rows:[]};
+  const insBase=Math.min(base,bhCap),bhtnBase=Math.min(base,bhtnCap);
+  const contribution=(key,salary)=>Math.round(salary*Number(rates[key].value)/100);
+  const employee=contribution('bhxh_employee_pct',insBase)+contribution('bhyt_employee_pct',insBase)+contribution('bhtn_employee_pct',bhtnBase);
+  const employer=contribution('bhxh_employer_pct',insBase)+contribution('bhyt_employer_pct',insBase)+contribution('bhtn_employer_pct',bhtnBase);
+  const rows=[
+   ['Lương đầu vào',money(base)],
+   ['Căn cứ BHXH/BHYT sau trần',money(insBase)],
+   ['Trần BHXH/BHYT theo tham số',money(bhCap)],
+   ['Căn cứ BHTN theo vùng '+region,money(bhtnBase)],
+   ['Trần BHTN theo vùng '+region,money(bhtnCap)],
+   ['BHXH – NLĐ',money(contribution('bhxh_employee_pct',insBase))+' ('+rates.bhxh_employee_pct.value+'%)'],
+   ['BHYT – NLĐ',money(contribution('bhyt_employee_pct',insBase))+' ('+rates.bhyt_employee_pct.value+'%)'],
+   ['BHTN – NLĐ',money(contribution('bhtn_employee_pct',bhtnBase))+' ('+rates.bhtn_employee_pct.value+'%)'],
+   ['BHXH – NSDLĐ',money(contribution('bhxh_employer_pct',insBase))+' ('+rates.bhxh_employer_pct.value+'%)'],
+   ['BHYT – NSDLĐ',money(contribution('bhyt_employer_pct',insBase))+' ('+rates.bhyt_employer_pct.value+'%)'],
+   ['BHTN – NSDLĐ',money(contribution('bhtn_employer_pct',bhtnBase))+' ('+rates.bhtn_employer_pct.value+'%)'],
+   ['Tổng NLĐ',money(employee)],
+   ['Tổng NSDLĐ',money(employer)],
+   ['Tổng đóng',money(employee+employer)]
+  ];
+  return {
+   text:tx('Bảng ước tính theo tham số đang lưu, có hiệu lực ngày '+day+'. Người dùng phải tự xác định đúng đối tượng tham gia và thành phần tiền lương làm căn cứ đóng; hệ thống không tự kết luận ngoại lệ hoặc thay thế bước kiểm tra hồ sơ.','Estimate based on configured parameters effective '+day+'. The user must confirm coverage and included salary components; the system does not infer exceptions or replace case review.'),
+   rows,
+   buttons:[{label:tx('Mở tham số pháp luật','Open legal parameters'),run:()=>{if(typeof window.go==='function')window.go('law');setTimeout(()=>window.hx&&window.hx.lawGo&&window.hx.lawGo('params'),80)}}]
+  };
  }
 });
 A.registerSkill({
- id:'pit-preview',n:['Ước tính thuế TNCN','Estimate personal income tax'],d:['Ước tính thuế từ thu nhập tính thuế và số người phụ thuộc theo biểu đã cấu hình','Estimate PIT using configured taxable income and dependents'],ex:['Tính thuế TNCN với thu nhập chịu thuế 25.000.000 đồng và 1 người phụ thuộc'],m:q=>/(tinh|uoc tinh|bao nhieu).{0,30}(thue tncn|thue thu nhap ca nhan|pit)|(thue tncn|thue thu nhap ca nhan).{0,30}(thu nhap|tinh|bao nhieu)/.test(q),
+ id:'pit-preview',n:['Ước tính thuế TNCN','Estimate personal income tax'],d:['Ước tính thuế lương theo thu nhập sau bảo hiểm bắt buộc và trước giảm trừ gia cảnh','Estimate wage PIT from income after compulsory insurance and before family deductions'],ex:['Tính thuế TNCN với thu nhập sau BH bắt buộc 25.000.000 đồng và 1 người phụ thuộc'],m:q=>/(tinh|uoc tinh|bao nhieu).{0,30}(thue tncn|thue thu nhap ca nhan|pit)|(thue tncn|thue thu nhap ca nhan).{0,30}(thu nhap|tinh|bao nhieu)/.test(q),
  run:q=>{
   if(/kinh doanh|doanh thu|cung cap suat an|ty le tren doanh thu|business/.test(q))return {text:tx('Câu hỏi thuộc thu nhập từ kinh doanh, không phải khấu trừ lương. Bộ tính này chỉ ước tính TNCN từ tiền lương/tiền công. Hãy tra Luật 33/2026/QH16 và văn bản hướng dẫn trước khi xác định nghĩa vụ thuế kinh doanh.','This concerns business income, not payroll withholding. This calculator estimates PIT on salary/wage income only. Review Law 33/2026/QH16 and its implementing guidance before determining business tax.'),buttons:[{label:tx('Tra cứu Luật 33/2026/QH16','Search Law 33/2026/QH16'),run:()=>A.ask(tx('Tra cứu Luật 33/2026/QH16 Điều 5 khoản 5a và Điều 7 khoản 3, khoản 5 về thu nhập kinh doanh','Search Law 33/2026/QH16 Article 5 Clause 5a and Article 7 Clauses 3 and 5 business income'))}]};
-  const income=amountFrom(q);if(!income)return {text:tx('Bạn nhập thu nhập chịu thuế/tháng, ví dụ: “Tính thuế TNCN với thu nhập chịu thuế 25.000.000 đồng và 1 người phụ thuộc”.','Enter monthly taxable income, e.g. “Estimate PIT on taxable income of 25,000,000 VND with 1 dependent”.')};
-  const m=q.match(/(\d+)\s*(?:nguoi phu thuoc|npt|dependents?)/),dep=m?Math.min(20,Number(m[1])):0,day=dateFor(q);
+  if(/\bgross\b|luong gop|luong truoc khau tru/.test(q)&&!/(sau khi tru bao hiem|after (mandatory )?insurance)/.test(q))return {text:tx('Bạn đang nhập lương Gross. Mục này chỉ nhận thu nhập tháng sau khi đã trừ các khoản bảo hiểm bắt buộc được trừ, nhưng trước giảm trừ bản thân/người phụ thuộc. Hãy dùng máy tính Gross ↔ Net để mô phỏng từ lương Gross.','You entered Gross salary. This preview requires monthly income after deductible compulsory insurance, but before personal/dependent deductions. Use the Gross ↔ Net calculator to simulate from Gross salary.'),buttons:[{label:tx('Mở máy tính Gross ↔ Net','Open Gross ↔ Net calculator'),run:()=>{if(typeof window.go==='function')window.go('netcalc')}}]};
+  const income=amountFrom(q);if(!income)return {text:tx('Bạn nhập thu nhập tháng sau khi trừ bảo hiểm bắt buộc, trước giảm trừ gia cảnh. Ví dụ: “Tính thuế TNCN với thu nhập sau BH bắt buộc 25.000.000 đồng và 1 người phụ thuộc”.','Enter monthly income after compulsory insurance, before family deductions. Example: “Estimate PIT on VND 25,000,000 after compulsory insurance, with 1 dependent”.')};
+  const m=q.match(/(\d+)\s*(?:nguoi phu thuoc|npt|dependents?)/),dep=m?Number(m[1]):0,day=dateFor(q);
+  if(dep<0||dep>20)return {text:tx('Số người phụ thuộc phải nằm trong khoảng 0–20; hãy kiểm tra lại dữ liệu.','The number of dependents must be between 0 and 20; check the input.')};
   const personal=rule('pit_personal_deduction',day),dependent=rule('pit_dependent_deduction',day);
-  if(typeof window.hxPit!=='function'||!personal||!dependent)return {text:tx('Chưa đủ tham số hoặc bộ tính thuế chưa sẵn sàng. Hãy kiểm tra mục Pháp luật HR → Tham số luật.','Tax parameters or the tax calculator are not available. Check HR Legal → Legal parameters.')};
-  const taxable=Math.max(0,income-Number(personal.value)-dep*Number(dependent.value));
+  const personalValue=personal?Number(personal.value):NaN,dependentValue=dependent?Number(dependent.value):NaN;
+  if(typeof window.hxPit!=='function'||!Number.isFinite(personalValue)||personalValue<0||!Number.isFinite(dependentValue)||dependentValue<0)return {text:tx('Chưa đủ tham số hoặc bộ tính thuế chưa sẵn sàng. Hãy kiểm tra mục Pháp luật HR → Tham số luật.','Tax parameters or the tax calculator are not available. Check HR Legal → Legal parameters.')};
+  const taxable=Math.max(0,income-personalValue-dep*dependentValue);
   let tax;const oldPM=PM;try{PM=day.slice(0,7);tax=Number(window.hxPit(taxable))}catch(e){return {text:tx('Không thể tính thuế bằng bộ tính hiện có: ','The existing tax engine failed: ')+(e.message||e)}}finally{PM=oldPM}
-  if(!Number.isFinite(tax))return {text:tx('Bộ tính thuế trả về kết quả không hợp lệ.','The tax engine returned an invalid result.')};
-  return {text:tx('Ước tính thuế theo tham số đang lưu cho ngày '+day+'. Cần xác minh loại cá nhân cư trú/không cư trú, hợp đồng, khoản miễn/giảm và kỳ tính thuế trước khi khấu trừ.','Estimate using stored parameters for '+day+'. Verify residency, contract type, exemptions and tax period before withholding.'),rows:[['Thu nhập chịu thuế đầu vào',money(income)],['Giảm trừ bản thân',money(personal.value)],['Người phụ thuộc',dep],['Giảm trừ người phụ thuộc',money(Number(dependent.value)*dep)],['Thu nhập tính thuế',money(taxable)],['Thuế TNCN ước tính',money(tax)]],buttons:[{label:tx('Mở tham số và công thức thuế','Open tax parameters and formulas'),run:()=>{if(typeof window.go==='function')window.go('law');setTimeout(()=>window.hx&&window.hx.lawGo&&window.hx.lawGo('params'),80)}}]};
+  if(!Number.isFinite(tax)||tax<0)return {text:tx('Bộ tính thuế trả về kết quả không hợp lệ.','The tax engine returned an invalid result.')};
+  return {text:tx('Ước tính theo tham số đang lưu cho kỳ '+day.slice(0,7)+'. Đầu vào phải là thu nhập từ tiền lương/tiền công sau bảo hiểm bắt buộc được trừ và trước giảm trừ gia cảnh; chưa tự xác định cư trú, miễn/giảm khác hoặc các trường hợp đặc thù.','Estimate uses stored parameters for '+day.slice(0,7)+'. Input must be wage/salary income after deductible compulsory insurance and before family deductions; residency, other exemptions and special cases are not inferred.'),rows:[['Thu nhập sau BH bắt buộc, trước giảm trừ gia cảnh',money(income)],['Giảm trừ bản thân',money(personalValue)],['Người phụ thuộc',dep],['Giảm trừ người phụ thuộc',money(dependentValue*dep)],['Thu nhập tính thuế sau giảm trừ gia cảnh',money(taxable)],['Thuế TNCN ước tính',money(tax)]],buttons:[{label:tx('Mở tham số và công thức thuế','Open tax parameters and formulas'),run:()=>{if(typeof window.go==='function')window.go('law');setTimeout(()=>window.hx&&window.hx.lawGo&&window.hx.lawGo('params'),80)}}]};
  }
 });
 A.registerSkill({
@@ -261,6 +313,8 @@ A.registerSkill({
   {text:'01/03/2027 · Lịch nghỉ: thêm ngày 27/07 và 24/11 vào lịch nghỉ, chấm công, ca trực, quy tắc làm việc ngày lễ và bảng lương.'},
   {text:'01/03/2027 · BHXH: cập nhật checklist hồ sơ đăng ký trong 30 ngày, quy trình sổ BHXH điện tử và luồng giải trình hồ sơ chế độ nộp trễ.'},
   {text:'01/03/2027 · Nội quy lao động: kiểm tra thẩm quyền/đầu mối đăng ký nội quy theo phân cấp mới; cập nhật biểu mẫu và quy trình cho thuê lại lao động nếu đơn vị có sử dụng.'},
+  {text:'01/03/2027 · BHYT & nhân lực y tế: rà soát Luật 54/2026/QH16, văn bản hợp nhất 212/2026/VBHN-LQ-VPQH về BHYT và 214/2026/VBHN-LQ-VPQH về khám bệnh, chữa bệnh; kiểm tra hồ sơ chuyên môn/hành nghề theo đúng điều khoản và ngày áp dụng.'},
+  {text:'22/12/2026 · Khiếu nại lao động/ATVSLĐ: cập nhật đầu mối tiếp nhận, phân loại, lưu chứng cứ và theo dõi thời hạn theo Nghị định 451/2026/NĐ-CP sau khi rà soát toàn văn; theo dõi kế hoạch triển khai Luật 54 tại Quyết định 2565/QĐ-TTg.'},
   {text:'01/03/2027 · ATVSLĐ: rà soát Luật 57/2026/QH16 và cập nhật nội dung liên quan sau khi đối chiếu toàn văn và văn bản hướng dẫn.'},
   {text:'Thuế TNCN 2027: tách thu nhập lương/tiền công khỏi thu nhập kinh doanh; Luật 33/2026/QH16 sửa Điều 5 và Điều 7 về cá nhân kinh doanh, không tự động áp dụng vào công thức khấu trừ lương. Đối chiếu VBHN 192/2026 và hướng dẫn.'},
   {text:'Thuế suất/giảm trừ lương: kiểm tra Điều 8–10 VBHN 192/2026/VBHN-LQ-VPQH và tham số đúng kỳ trước khi chốt; không dùng một bộ công thức cho mọi loại thu nhập.'}
@@ -281,6 +335,11 @@ const LEGAL_2027_DOCS=[
  {doc_no:'399/2026/NĐ-CP',title:'Nghị định 399/2026/NĐ-CP – mức lương tối thiểu từ 01/01/2027',doc_type:'Nghị định',issuer:'Chính phủ',issued_date:'2026-11-02',url:'https://vanban.chinhphu.vn/?docid=220166&pageid=27160',tags:'lương tối thiểu 2027; vùng I; vùng II; vùng III; vùng IV; lương giờ; địa bàn áp dụng',group_key:'luong,ld',effective_from:'2027-01-01',summary:'Từ 01/01/2027: Vùng I 5.700.000 đồng/tháng và 27.400 đồng/giờ; Vùng II 5.080.000 và 24.400; Vùng III 4.450.000 và 21.400; Vùng IV 4.040.000 và 19.400. Nghị định 293/2025/NĐ-CP hết hiệu lực cùng ngày.',hr_impact:'Rà soát địa bàn hoạt động của từng cơ sở/chi nhánh, lương theo tháng/giờ, hợp đồng, thỏa ước và quy chế. Không cắt giảm chế độ có lợi hơn đã thỏa thuận hợp pháp.',content:'Điều 3 khoản 1: lương tối thiểu tháng/giờ: Vùng I 5.700.000/27.400; Vùng II 5.080.000/24.400; Vùng III 4.450.000/21.400; Vùng IV 4.040.000/19.400 đồng. Điều 3 khoản 3: cơ sở/chi nhánh áp dụng theo địa bàn; khu/cụm hoạt động trên nhiều vùng có thể áp dụng vùng cao nhất theo điều kiện quy định. Điều 4: mức tối thiểu tháng/giờ áp dụng theo hình thức trả lương. Điều 5 khoản 1–3: hiệu lực 01/01/2027; thay thế NĐ 293/2025; rà soát HĐLĐ, thỏa ước và quy chế; không xóa/cắt chế độ OT, làm đêm và quyền lợi hợp pháp có lợi hơn.'},
  {doc_no:'52/2026/QH16',title:'Luật 52/2026/QH16 – sửa đổi Bộ luật Lao động và Luật Việc làm cùng một số luật liên quan',doc_type:'Luật',issuer:'Quốc hội',issued_date:'2026-11-21',url:'https://vanban.chinhphu.vn/?classid=1&docid=220665&orggroupid=1&pageid=27160',tags:'Bộ luật Lao động 2027; cho thuê lại lao động; ngày nghỉ; 27/07; 24/11; đăng ký nội quy lao động; dịch vụ việc làm',group_key:'ld,bhtn,nn,qc',effective_from:'2027-03-01',summary:'Có hiệu lực 01/03/2027. Sửa đổi một số điều của Bộ luật Lao động, Luật Lưu trữ, Luật Bình đẳng giới, Luật Hoạt động chữ thập đỏ và Luật Việc làm. HR cần rà soát cho thuê lại lao động, lịch nghỉ và thẩm quyền/đầu mối đăng ký nội quy lao động.',hr_impact:'Cập nhật lịch nghỉ từ 2027; rà soát hoạt động cho thuê lại lao động và thông báo nghĩa vụ; cập nhật quy trình đăng ký nội quy lao động theo phân cấp mới; rà soát các thủ tục việc làm liên quan.',content:'Luật có hiệu lực 01/03/2027. Điều 1: sửa đổi Bộ luật Lao động. Nội dung đã đối chiếu trên bản ký: quy định hoạt động cho thuê lại lao động chỉ do doanh nghiệp đủ điều kiện, đã thông báo với cơ quan nhà nước có thẩm quyền và đối với một số công việc nhất định; bổ sung trách nhiệm/thông báo trong quan hệ cho thuê lại lao động. Điều 1 bổ sung ngày nghỉ 27/07 (Ngày Tổ quốc tri ân và Ngày Thương binh, liệt sĩ) và 24/11 (Ngày Văn hóa Việt Nam) vào Điều 112; đồng thời sửa quy định về đăng ký nội quy lao động để có thể ủy quyền cấp xã trong trường hợp luật quy định. Các phần sửa đổi Luật Việc làm và luật khác cần mở bản gốc để đối chiếu theo nghiệp vụ.'},
  {doc_no:'53/2026/QH16',title:'Luật 53/2026/QH16 – sửa đổi, bổ sung Luật Bảo hiểm xã hội',doc_type:'Luật',issuer:'Quốc hội',issued_date:'2026-11-21',url:'https://vanban.chinhphu.vn/?docid=220666&pageid=27160',tags:'Luật BHXH 2027; đăng ký BHXH 30 ngày; sổ BHXH điện tử; hồ sơ chế độ; giải trình hồ sơ trễ hạn',group_key:'bhxh,bhtn,bhyt',effective_from:'2027-03-01',summary:'Có hiệu lực 01/03/2027. Sửa đổi Luật BHXH: hồ sơ đăng ký BHXH bắt buộc của người sử dụng lao động nộp trong 30 ngày kể từ khi NLĐ thuộc diện tham gia; sổ BHXH điện tử là mặc định; hồ sơ hưởng chế độ nộp trễ phải kèm văn bản giải trình.',hr_impact:'Đưa hạn 30 ngày vào checklist tiếp nhận nhân sự và báo tăng BHXH; cập nhật SOP lưu/tra cứu sổ BHXH điện tử; theo dõi hạn nộp hồ sơ chế độ và lưu văn bản giải trình khi nộp trễ.',content:'Luật có hiệu lực 01/03/2027. Điều 1 sửa Điều 11: người nộp hồ sơ giải quyết chế độ BHXH quá hạn phải giải trình bằng văn bản; nếu việc nộp/giải quyết trễ gây thiệt hại quyền lợi hợp pháp thì trách nhiệm bồi thường thực hiện theo pháp luật, trừ lỗi của người thụ hưởng. Điều 1 sửa Điều 18 về trách nhiệm giải quyết đúng hạn; sửa khoản 2 Điều 25: sổ BHXH được cấp bằng bản điện tử, bản giấy cấp khi người tham gia yêu cầu và có giá trị pháp lý như bản điện tử. Điều 1 sửa Điều 28: người sử dụng lao động kê khai và nộp hồ sơ tham gia BHXH bắt buộc trong 30 ngày kể từ ngày NLĐ thuộc đối tượng tham gia; trường hợp tự kê khai cũng áp dụng thời hạn theo luật.'},
+ {doc_no:'54/2026/QH16',title:'Luật 54/2026/QH16 – sửa đổi các luật về y tế, bao gồm Luật Bảo hiểm y tế',doc_type:'Luật',issuer:'Quốc hội',issued_date:'2026-11-21',url:'https://vanban.chinhphu.vn/?classid=1&docid=220667&pageid=27160&typegroupid=3',tags:'BHYT; bảo hiểm y tế; khám bệnh chữa bệnh; dược; nhân lực y tế; 2027',group_key:'bhyt,kcb,duoc,yt',effective_from:'2027-03-01',summary:'Luật sửa đổi, bổ sung một số điều của Luật Trẻ em, Luật Người khuyết tật, Luật Khám bệnh, chữa bệnh, Luật Dược, Luật Người cao tuổi và Luật Bảo hiểm y tế. Ban hành ngày 21/11/2026, hiệu lực 01/03/2027.',hr_impact:'Đối với cơ sở y tế, rà soát các nội dung liên quan BHYT, điều kiện chuyên môn và quy trình phối hợp chuyên môn sau khi đọc đúng điều khoản sửa đổi; không suy ra thay đổi về quyền lợi hoặc mức đóng chỉ từ tên luật.'},
+ {doc_no:'212/2026/VBHN-LQ-VPQH',title:'Văn bản hợp nhất 212/2026/VBHN-LQ-VPQH – Luật Bảo hiểm y tế',doc_type:'Văn bản hợp nhất',issuer:'Văn phòng Quốc hội',issued_date:'2026-12-23',url:'https://vanban.chinhphu.vn/?docid=220827&pageid=27160',tags:'BHYT; bảo hiểm y tế; văn bản hợp nhất; 2026; 2027; cơ sở khám chữa bệnh',group_key:'bhyt,yt',effective_from:'',summary:'Văn bản hợp nhất Luật Bảo hiểm y tế do Văn phòng Quốc hội công bố ngày 23/12/2026. Đây là bản hợp nhất để tra cứu; khi xác định ngày áp dụng phải kiểm tra điều khoản hiệu lực của từng nội dung sửa đổi.',hr_impact:'Dùng làm điểm tra cứu tập trung cho nghiệp vụ BHYT tại cơ sở khám chữa bệnh; HR/Payroll cần đối chiếu điều khoản sửa đổi, đối tượng và hướng dẫn thực hiện trước khi cập nhật quy trình hoặc mức đóng.'},
+ {doc_no:'214/2026/VBHN-LQ-VPQH',title:'Văn bản hợp nhất 214/2026/VBHN-LQ-VPQH – Luật Khám bệnh, chữa bệnh',doc_type:'Văn bản hợp nhất',issuer:'Văn phòng Quốc hội',issued_date:'2026-12-23',url:'https://vanban.chinhphu.vn/?classid=0&docid=220829&pageid=27160',tags:'khám bệnh chữa bệnh; nhân lực y tế; giấy phép hành nghề; đăng ký hành nghề; văn bản hợp nhất',group_key:'kcb,yt,ld',effective_from:'',summary:'Văn bản hợp nhất Luật Khám bệnh, chữa bệnh do Văn phòng Quốc hội công bố ngày 23/12/2026. Văn bản hợp nhất phục vụ tra cứu, không tự tạo một ngày hiệu lực mới cho các quy định được hợp nhất.',hr_impact:'Hỗ trợ HR cơ sở y tế rà soát hồ sơ hành nghề, chức danh chuyên môn, đăng ký hành nghề và yêu cầu nhân sự; phải kiểm tra điều khoản và văn bản hướng dẫn đúng thời điểm áp dụng.'},
+ {doc_no:'2565/QĐ-TTg',title:'Quyết định 2565/QĐ-TTg – kế hoạch thi hành Luật 54/2026/QH16',doc_type:'Quyết định',issuer:'Thủ tướng Chính phủ',issued_date:'2026-12-22',url:'https://vanban.chinhphu.vn/?classid=0&docid=220796&pageid=27160',tags:'kế hoạch thi hành; Luật 54/2026/QH16; BHYT; khám bệnh chữa bệnh; dược; 2027',group_key:'bhyt,kcb,duoc,yt,qc',effective_from:'2026-12-22',summary:'Ban hành kế hoạch triển khai thi hành Luật 54/2026/QH16, liên quan các sửa đổi về y tế và bảo hiểm y tế; ban hành ngày 22/12/2026.',hr_impact:'Theo dõi nhiệm vụ và văn bản hướng dẫn triển khai Luật 54/2026/QH16; phân công đầu mối HR phối hợp phòng BHYT, chuyên môn, pháp chế và tổ chức cán bộ.'},
+ {doc_no:'451/2026/NĐ-CP',title:'Nghị định 451/2026/NĐ-CP – giải quyết khiếu nại trong lĩnh vực lao động và an toàn, vệ sinh lao động',doc_type:'Nghị định',issuer:'Chính phủ',issued_date:'2026-12-22',url:'https://vanban.chinhphu.vn/?classid=1&docid=220795&pageid=27160',tags:'khiếu nại lao động; khiếu nại; an toàn vệ sinh lao động; ATVSLĐ; người lao động; 2026',group_key:'ld,atvs,ldnn',effective_from:'2026-12-22',summary:'Quy định việc giải quyết khiếu nại trong lĩnh vực lao động, an toàn, vệ sinh lao động và người lao động Việt Nam đi làm việc ở nước ngoài theo hợp đồng. Ban hành và có hiệu lực ngày 22/12/2026.',hr_impact:'Rà soát quy trình tiếp nhận, phân loại, bảo toàn chứng cứ, theo dõi thời hạn và phối hợp giải quyết khiếu nại; cần đọc toàn văn để xác định đúng thẩm quyền, trình tự và thời hạn theo từng trường hợp.'},
  {doc_no:'192/2026/VBHN-LQ-VPQH',title:'Văn bản hợp nhất 192/2026/VBHN-LQ-VPQH – Luật Thuế thu nhập cá nhân',doc_type:'Văn bản hợp nhất',issuer:'Văn phòng Quốc hội',issued_date:'2026-12-21',url:'https://vanban.chinhphu.vn/?classid=0&docid=220788&pageid=27160',tags:'PIT; TNCN; biểu thuế 5 bậc; giảm trừ gia cảnh; năm 2027; Luật 109/2025; Luật 09/2026; Luật 33/2026',group_key:'tncn,luong',effective_from:'2026-07-01',summary:'Hợp nhất Luật Thuế TNCN 109/2025/QH15, đã được sửa đổi bởi Luật 09/2026/QH16 và Luật 33/2026/QH16. Luật 33/2026 có hiệu lực từ 01/01/2027; một số khoản áp dụng từ kỳ tính thuế năm 2027.',hr_impact:'Kiểm tra cấu hình kỳ tính thuế, bậc thuế, giảm trừ gia cảnh, bảo hiểm được trừ và các sửa đổi có mốc áp dụng năm 2027 trước khi chốt payroll/khấu trừ.',content:'Phần mở đầu văn bản xác định Luật 109/2025/QH15 hiệu lực 01/07/2026; Luật 09/2026/QH16 hiệu lực 24/04/2026; Luật 33/2026/QH16 hiệu lực 01/01/2027. Điều 8 khoản 2: thu nhập tính thuế từ tiền lương, tiền công trừ các khoản bảo hiểm bắt buộc và các khoản giảm trừ theo Điều 10, Điều 11. Điều 9: biểu thuế lũy tiến tháng gồm 5 bậc: đến 10 triệu 5%; trên 10–30 triệu 10%; trên 30–60 triệu 20%; trên 60–100 triệu 30%; trên 100 triệu 35%. Điều 10: giảm trừ bản thân 15,5 triệu đồng/tháng; mỗi người phụ thuộc 6,2 triệu đồng/tháng. Phải xác định đúng kỳ tính thuế và các điều khoản có thời điểm áp dụng riêng.'},
  {doc_no:'33/2026/QH16 (Luật sửa đổi thuế)',title:'Luật 33/2026/QH16 – sửa đổi Luật Thuế TNCN (nguồn giới thiệu của Bộ Tài chính)',doc_type:'Luật',issuer:'Quốc hội',issued_date:'2026-11-20',url:'https://congbao.chinhphu.vn/van-ban/luat-so-33-2026-qh16-472129/72241.htm',tags:'thuế TNCN; Luật 33/2026/QH16; Điều 3 Luật 33; Điều 5 khoản 5a; Điều 7 khoản 3; khoản 5; cá nhân kinh doanh; suất ăn bệnh viện; kỳ tính thuế 2027',group_key:'tncn',effective_from:'2027-01-01',summary:'Luật được thông qua ngày 20/11/2026, hiệu lực 01/01/2027. Điều 3 sửa Luật TNCN: bổ sung miễn thuế cho cá nhân cư trú có thu nhập kinh doanh cung cấp suất ăn cho cơ sở giáo dục/cơ sở khám chữa bệnh; sửa cách lựa chọn phương pháp tính thuế của cá nhân kinh doanh có doanh thu đến 10 tỷ đồng. Khoản sửa đổi về lựa chọn phương pháp áp dụng từ kỳ tính thuế 2027.',hr_impact:'Phân biệt thu nhập từ kinh doanh với tiền lương/tiền công khi tư vấn và cấu hình thuế. Không áp dụng quy tắc doanh thu/cá nhân kinh doanh vào phép tính khấu trừ lương. Đơn vị y tế chỉ cần rà soát điều kiện nếu có hoạt động cung cấp suất ăn bởi cá nhân kinh doanh cư trú; phải kiểm tra hướng dẫn chi tiết và hồ sơ chứng minh.',content:'Điều 5 Luật Thuế TNCN – khoản 5a (được bổ sung bởi Điều 3 Luật 33/2026/QH16): miễn thuế TNCN của cá nhân cư trú đối với thu nhập từ kinh doanh cung cấp suất ăn cho cơ sở giáo dục, giáo dục nghề nghiệp, giáo dục đại học hoặc cơ sở khám bệnh, chữa bệnh theo pháp luật chuyên ngành. Điều 7 Luật Thuế TNCN – khoản 3 và khoản 5 (được sửa đổi bởi Điều 3 Luật 33/2026/QH16): cá nhân kinh doanh có doanh thu năm trên ngưỡng không phải nộp thuế đến 10 tỷ đồng được lựa chọn tính thuế theo thu nhập tính thuế hoặc theo tỷ lệ trên doanh thu tính thuế; Chính phủ được giao điều chỉnh ngưỡng doanh thu và thời gian áp dụng ổn định. Điều 4 Luật 33/2026/QH16: Luật có hiệu lực từ 01/01/2027; khoản 2 Điều 3 áp dụng từ kỳ tính thuế năm 2027. Phạm vi HR tiền lương: phần sửa đổi TNCN tại Điều 3 Luật 33 hướng vào thu nhập kinh doanh, không phải sửa công thức thu nhập từ tiền lương/tiền công tại Điều 8, biểu thuế lương tại Điều 9 hoặc giảm trừ gia cảnh tại Điều 10 của Luật TNCN hợp nhất 192/2026/VBHN-LQ-VPQH. Đây là bản tóm lược từ bài giới thiệu chính thức của Bộ Tài chính trên Cổng Chính sách Chính phủ; mở nguồn để đối chiếu văn bản gốc và hướng dẫn thi hành.'},
  {doc_no:'43/2026/QH16',title:'Nghị quyết 43/2026/QH16 – giảm 30% thuế TNCN từ kinh doanh và thuế TNDN',doc_type:'Nghị quyết',issuer:'Quốc hội',issued_date:'2026-08-24',url:'https://vanban.chinhphu.vn/?docid=219330&pageid=27160',tags:'TNCN kinh doanh; giảm 30% thuế; cá nhân cư trú; doanh thu không quá 10 tỷ; thuế TNDN; kỳ tính thuế 2026 2027',group_key:'tncn,tndn',effective_from:'2026-08-24',summary:'Điều 1 khoản 1: giảm 30% số thuế TNCN phải nộp của kỳ tính thuế 2026 và 2027 từ thu nhập kinh doanh của cá nhân cư trú có doanh thu năm không quá 10 tỷ đồng. Điều 1 khoản 2: giảm 30% số thuế TNDN phải nộp năm 2026 và 2027 cho doanh nghiệp/tổ chức đủ điều kiện có doanh thu năm không quá 10 tỷ đồng, có ngoại lệ đối với doanh nghiệp hình thành do chia/tách sau ngày Nghị quyết có hiệu lực mà tổng doanh thu vượt ngưỡng. Điều 2: hiệu lực 24/08/2026, áp dụng cho kỳ tính thuế 2026 và 2027; Chính phủ quy định chi tiết.',hr_impact:'Không áp dụng ưu đãi TNCN từ thu nhập kinh doanh vào lương nhân viên. Đơn vị chỉ liên quan nếu có nghiệp vụ khấu trừ/kê khai/nộp thay cho cá nhân kinh doanh hoặc cần phối hợp hồ sơ thuế TNDN của đơn vị. Đọc Nghị định 398/2026/NĐ-CP để xử lý thủ tục và điều kiện chi tiết.',content:'Điều 1 khoản 1: giảm 30% số thuế TNCN phải nộp của kỳ tính thuế năm 2026 và 2027 đối với thu nhập từ kinh doanh của cá nhân cư trú có mức doanh thu hằng năm không quá 10 tỷ đồng. Điều 1 khoản 2: giảm 30% số thuế TNDN phải nộp năm 2026 và 2027 đối với thu nhập của doanh nghiệp, tổ chức thành lập theo pháp luật Việt Nam có mức doanh thu hằng năm không quá 10 tỷ đồng; loại trừ doanh nghiệp hình thành từ chia/tách sau ngày Nghị quyết có hiệu lực nếu tổng doanh thu vượt 10 tỷ đồng; số giảm TNDN được tính trên số thuế phải nộp sau ưu đãi khác. Điều 2 khoản 1: Nghị quyết có hiệu lực từ 24/08/2026, áp dụng cho kỳ tính thuế năm 2026 và 2027. Điều 2 khoản 2: Chính phủ quy định chi tiết. Nội dung ưu đãi PIT nêu tại khoản 1 Điều 1 dành cho thu nhập từ kinh doanh, không phải tiền lương/tiền công của người lao động.'},
