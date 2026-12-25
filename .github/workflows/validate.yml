@@ -30,6 +30,8 @@ jobs:
         run: node scripts/check-route-link-integrity.cjs
       - name: Check HR Intelligence Suite safety and navigation contract
         run: node scripts/check-hr-intelligence-suite.cjs
+      - name: Parse HR Agent JavaScript
+        run: node --check hr-agent.js
       - name: Check HR Legal and Payroll Intelligence contracts
         run: node scripts/check-hr-legal-payroll-intelligence.cjs
       - name: Test HR Smart Task Center aggregate-only queue
