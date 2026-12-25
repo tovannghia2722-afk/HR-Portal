@@ -13,7 +13,7 @@ try {
     '1. Quy định thứ nhất.', '2. Quy định thứ hai.',
     'Điều 2. Đối tượng áp dụng', '1. Đối tượng thứ nhất.',
     'Văn bản này có hiệu lực thi hành theo quy định tại điều khoản cuối.'
-  ].join('\\n');
+  ].join('\n');
   fs.writeFileSync(path.join(root, 'law.txt'), text, 'utf8');
   const manifest = {
     documents: [{
