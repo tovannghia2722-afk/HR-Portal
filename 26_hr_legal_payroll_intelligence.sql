@@ -1,7 +1,5 @@
 -- HR Legal & Payroll Intelligence — additive-only schema
 -- Does not alter existing HR tables, RPCs, triggers, or employee records.
-create extension if not exists pgcrypto;
-
 create table if not exists public.hr_legal_documents (
   id uuid primary key default gen_random_uuid(),
   document_no text not null unique,
@@ -132,6 +130,7 @@ values
 ('108/2025/QH15','Luật Quản lý thuế','law','Quốc hội','2025-12-10','2026-07-01','current','https://vanban.chinhphu.vn/default.aspx?classid=1&docid=216541&pageid=27160','Cổng văn bản Chính phủ','Luật Quản lý thuế.','{TNCN,thue,quyet_toan}',true),
 ('09/2026/QH16','Luật sửa đổi các luật thuế','amending_law','Quốc hội','2026-04-24','2026-04-24','current','https://vanban.chinhphu.vn/?docid=218095&pageid=27160','Cổng văn bản Chính phủ','Văn bản sửa đổi một số quy định về thuế, cần áp dụng cùng luật gốc.','{TNCN,thue}',true),
 ('53/2026/QH16','Luật sửa đổi, bổ sung một số điều của Luật Bảo hiểm xã hội','amending_law','Quốc hội','2026-11-21','2027-03-01','upcoming','https://vanban.chinhphu.vn/?docid=220666&orggroupid=1&pageid=27160','Cổng văn bản Chính phủ','Đã ban hành; hiệu lực từ 01/03/2027. Không áp dụng trước ngày hiệu lực.','{BHXH,2027}',true),
+('33/2026/QH16','Luật sửa đổi, bổ sung một số điều của các luật về thuế','amending_law','Quốc hội','2026-11-20','2027-01-01','upcoming','https://vanban.chinhphu.vn/?docid=220788&pageid=27160','Cổng văn bản Chính phủ','Văn bản sửa đổi có quy định liên quan Luật Thuế TNCN; hiệu lực chung từ 01/01/2027, cần kiểm tra điều khoản áp dụng riêng.','{TNCN,thue,2027}',true),
 ('192/2026/VBHN-LQ-VPQH','Văn bản hợp nhất Luật Thuế thu nhập cá nhân','consolidated','Văn phòng Quốc hội','2026-12-21','2026-12-21','current','https://vanban.chinhphu.vn/?classid=2629&docid=220788&pageid=27160','Cổng văn bản Chính phủ','Văn bản hợp nhất phản ánh các sửa đổi đến thời điểm ban hành; dùng để tra cứu cùng các luật sửa đổi gốc.','{TNCN,thue,2027}',true)
 on conflict (document_no) do update set
  title=excluded.title, document_type=excluded.document_type, issuer=excluded.issuer,
