@@ -193,7 +193,7 @@ function hrLegalDate(q){const s=norm(q);const m=s.match(/\b(20\d{2})[-/](0?[1-9]
 async function hrLegalSearch(q){
  const clean=String(q||"").replace(/[^\p{L}\p{N}\s./-]/gu," ").trim();
  if(!clean)return {text:tx("Nhập nội dung cần tra cứu.","Enter a legal topic to search.")};
- const stop=new Set(["tra","cuu","tim","kiem","luat","van","ban","va","la","cho","toi","ve","theo","nam","nay","hien","hanh","ap","dung","nghi","dinh","thong","tu"]);const terms=clean.split(/\s+/).filter(x=>x.length>1&&!stop.has(norm(x))).slice(0,8);
+ const stop=new Set(["tra","cuu","tim","kiem","van","ban","va","la","cho","toi","ve","theo","nam","nay","hien","hanh","ap","dung"]);const terms=clean.split(/\s+/).filter(x=>x.length>1&&!stop.has(norm(x))).slice(0,8);
  let chunks=[],docs=[];
  try{
   const ts=terms.map(x=>x.replace(/[^\p{L}\p{N}_-]/gu,"")).filter(Boolean).join(" & ");
