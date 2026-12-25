@@ -8,7 +8,7 @@ if(!A||typeof A.registerSkill!=='function')return;
 const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/\s+/g,' ').trim();
 const tx=(vi,en)=>window.LANG==='en'?en:vi;
 const money=n=>Math.round(Number(n)||0).toLocaleString('vi-VN')+' ₫';
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>new Date().toISOString().slice(0,10);\nfunction dateFor(q){const m=String(q||'').match(/(?:thang|ky|tu)\\s*(\\d{1,2})[\\/-](20\\d{2})/);if(m&&+m[1]>=1&&+m[1]<=12)return m[2]+'-'+String(+m[1]).padStart(2,'0')+'-01';const y=String(q||'').match(/\\b(20\\d{2})\\b/);return y?y[1]+'-01-01':today()}
 const ruleRows=()=>Array.isArray(window.DB&&DB.payroll_rules)?DB.payroll_rules:(window.HXD&&HXD.rows?HXD.rows('payroll_rules'):[]);
 function rule(key,day){
  const d=day||today(), rows=ruleRows().filter(x=>x.rule_key===key&&x.active!==false&&(!x.effective_from||x.effective_from<=d)&&(!x.effective_to||x.effective_to>=d)).sort((a,b)=>String(b.effective_from||'').localeCompare(String(a.effective_from||'')));
@@ -60,7 +60,7 @@ A.registerSkill({
  id:'social-insurance-preview',n:['Ước tính BHXH, BHYT, BHTN','Estimate social insurance'],d:['Tính thử phần người lao động và người sử dụng lao động từ tham số đang cấu hình','Estimate employee/employer contributions from configured rules'],ex:['Tính BHXH trên mức lương đóng 15.000.000 đồng vùng II'],m:q=>/(tinh|tinh toan|uoc tinh|bao nhieu).{0,35}(bhxh|bhyt|bhtn|bao hiem)|(bhxh|bhyt|bhtn).{0,35}(luong|muc dong|bao nhieu)/.test(q),
  run:q=>{
   const base=amountFrom(q);if(!base)return {text:tx('Bạn nhập mức lương làm căn cứ đóng, ví dụ: “Tính BHXH trên mức lương đóng 15.000.000 đồng vùng II”.','Enter the contribution salary base, e.g. “Estimate insurance on 15,000,000 VND, region II”.')};
-  const day=today(),ref=rule('reference_salary',day),capMul=rule('bh_cap_multiplier',day);
+  const day=dateFor(q),ref=rule('reference_salary',day),capMul=rule('bh_cap_multiplier',day);
   const cap=ref&&capMul?Number(ref.value)*Number(capMul.value):null;
   const insBase=cap?Math.min(base,cap):base;
   const keys=['bhxh_employee_pct','bhyt_employee_pct','bhxh_employer_pct','bhyt_employer_pct'];
