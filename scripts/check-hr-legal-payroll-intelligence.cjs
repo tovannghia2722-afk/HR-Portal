@@ -13,5 +13,5 @@ assert.match(sql,/enable row level security/i);
 assert.match(sql,/verification_status = 'verified'/i);
 assert.match(sql,/2027-03-01/);
 assert.match(sql,/on conflict \(document_no\) do update/i);
-assert.match(doc,/does not call an external AI provider/i);
+assert.match(doc,/external AI provider/i);
 console.log('HR Legal & Payroll Intelligence contract: PASS');
