@@ -132,14 +132,16 @@ A.registerSkill({
  id:'legal-2027-package',n:['Cập nhật bộ luật HR 2027','Update HR legal pack 2027'],d:['Nạp có kiểm soát các văn bản và mức lương tối thiểu 2027 đã đối chiếu nguồn Chính phủ','Import verified 2027 legal documents and minimum-wage parameters'],role:'hr',ex:['Cập nhật bộ dữ liệu pháp luật HR 2027'],m:q=>/(cap nhat|nap|them|import|update|load).{0,30}(luat|phap luat|van ban|du lieu).{0,20}2027|bo (du lieu )?(luat|phap luat) 2027/.test(q),
  run:()=>({text:tx('Gói dữ liệu 2027 đã đối chiếu nguồn Chính phủ gồm 4 văn bản và 4 tham số lương tối thiểu vùng. Không ghi đè tham số 2026; dữ liệu mới dùng ngày hiệu lực 01/01/2027 hoặc 01/03/2027. Bấm xác nhận để nạp vào thư viện và payroll_rules.','The verified 2027 pack contains 4 legal documents and 4 regional minimum-wage parameters. It does not overwrite 2026 values; new rows are effective 2027-01-01 or 2027-03-01. Confirm to import into the legal library and payroll_rules.'),rows:[['Văn bản',LEGAL_2027_DOCS.length],['Tham số',LEGAL_2027_RULES.length],['Ngày áp dụng lương tối thiểu','01/01/2027'],['Ngày áp dụng các sửa đổi luật','01/03/2027']],buttons:[
   {label:tx('Xác nhận nạp dữ liệu 2027','Confirm 2027 import'),primary:true,run:async()=>{
-   if(!window.HXD||typeof HXD.load!=='function'||typeof HXD.save!=='function')throw new Error('Kho dữ liệu pháp luật chưa sẵn sàng.');
-   await HXD.load('law_docs');if(HXD.err.law_docs)throw new Error('Không tải được law_docs: '+HXD.err.law_docs);
-   await HXD.load('payroll_rules');if(HXD.err.payroll_rules)throw new Error('Không tải được payroll_rules: '+HXD.err.payroll_rules);
-   let docsAdded=0,rulesAdded=0;
-   for(const d of LEGAL_2027_DOCS){if(HXD.rows('law_docs').some(x=>String(x.doc_no||'').trim()===d.doc_no))continue;await HXD.save('law_docs',d);docsAdded++}
-   for(const p of LEGAL_2027_RULES){if(HXD.rows('payroll_rules').some(x=>x.rule_key===p[0]&&x.effective_from===p[5]))continue;const saved=await HXD.save('payroll_rules',{rule_key:p[0],label:p[1],numeric_value:p[2],unit:p[3],group_key:p[4],effective_from:p[5],law_doc:p[6],active:true});if(Array.isArray(window.DB&&DB.payroll_rules)&&saved&&!DB.payroll_rules.some(x=>String(x.id)===String(saved.id)))DB.payroll_rules.push(saved);rulesAdded++}
-   if(typeof window.draw==='function')window.draw();
-   return tx('Đã nạp '+docsAdded+' văn bản và '+rulesAdded+' tham số mới. Dữ liệu 2026 được giữ nguyên; kiểm tra lại phân vùng địa bàn và các thỏa thuận có lợi hơn trước khi chạy lương 2027.','Imported '+docsAdded+' documents and '+rulesAdded+' parameters. 2026 data was preserved; verify regional mappings and more favorable agreements before running 2027 payroll.');
+   try{
+    if(!window.HXD||typeof HXD.load!=='function'||typeof HXD.save!=='function')throw new Error('Kho dữ liệu pháp luật chưa sẵn sàng.');
+    await HXD.load('law_docs');if(HXD.err.law_docs)throw new Error('Không tải được law_docs: '+HXD.err.law_docs);
+    await HXD.load('payroll_rules');if(HXD.err.payroll_rules)throw new Error('Không tải được payroll_rules: '+HXD.err.payroll_rules);
+    let docsAdded=0,rulesAdded=0;
+    for(const d of LEGAL_2027_DOCS){if(HXD.rows('law_docs').some(x=>String(x.doc_no||'').trim()===d.doc_no))continue;await HXD.save('law_docs',d);docsAdded++}
+    for(const p of LEGAL_2027_RULES){if(HXD.rows('payroll_rules').some(x=>x.rule_key===p[0]&&x.effective_from===p[5]))continue;const saved=await HXD.save('payroll_rules',{rule_key:p[0],label:p[1],numeric_value:p[2],unit:p[3],group_key:p[4],effective_from:p[5],law_doc:p[6],active:true});if(Array.isArray(window.DB&&DB.payroll_rules)&&saved&&!DB.payroll_rules.some(x=>String(x.id)===String(saved.id)))DB.payroll_rules.push(saved);rulesAdded++}
+    if(typeof window.draw==='function')window.draw();
+    A.respond(tx('Đã nạp '+docsAdded+' văn bản và '+rulesAdded+' tham số mới. Dữ liệu 2026 được giữ nguyên; kiểm tra lại phân vùng địa bàn và các thỏa thuận có lợi hơn trước khi chạy lương 2027.','Imported '+docsAdded+' documents and '+rulesAdded+' parameters. 2026 data was preserved; verify regional mappings and more favorable agreements before running 2027 payroll.'));
+   }catch(e){A.respond(tx('Không thể nạp dữ liệu 2027: ','Could not import the 2027 pack: ')+(e&&e.message||e))}
   }},
   {label:tx('Để sau','Later'),run:()=>{}}
  ]})
