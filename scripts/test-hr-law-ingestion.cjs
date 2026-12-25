@@ -74,14 +74,23 @@ assert.ok(rows.every(row => row.is_active === false), 'new sections must stay st
 assert.ok(rows.some(row => row.section_type === 'point' && row.clause_no === '1' && row.point_ref === 'b'));
 assert.throws(() => parser.toDatabaseRows(0, 'not-a-uuid', sample), /Invalid legal document id|Invalid ingest id/);
 
-const longPages = [{
-  pageNumber: 3,
-  text: 'Điều 10. Nội dung\n' + Array.from({ length: 220 }, (_, i) => 'Đoạn nội dung pháp luật số ' + i + ' quy định trách nhiệm và trình tự thực hiện.').join('\n')
-}];
+const longPages = [
+  {
+    pageNumber: 3,
+    text: 'Điều 10. Nội dung\\n' + Array.from({ length: 18 }, (_, i) => 'Đoạn nội dung pháp luật số ' + i + ' quy định trách nhiệm và trình tự thực hiện.').join('\\n')
+  },
+  {
+    pageNumber: 4,
+    text: Array.from({ length: 30 }, (_, i) => 'Đoạn tiếp theo số ' + (i + 18) + ' quy định nghĩa vụ và căn cứ thực hiện.').join('\\n')
+  }
+];
 const longParsed = parser.parsePages(longPages, { maxSectionChars: 800 });
 assert.ok(longParsed.sections.length > 1, 'long content should be split into bounded chunks');
 assert.ok(longParsed.sections.every(section => section.content.length <= 800));
-assert.ok(longParsed.sections.every(section => section.page_start === 3 && section.page_end === 3));
+assert.ok(longParsed.sections.some(section => section.page_start === 3 && section.page_end === 3));
+assert.ok(longParsed.sections.some(section => section.page_start === 4),
+  'later chunks must cite the later source page, not the whole article page range');
+assert.ok(longParsed.sections.every(section => section.page_end >= section.page_start));
 
 const noStructure = parser.parsePages([{ pageNumber: 1, text: 'Văn bản không nhận diện được số Điều nhưng vẫn có toàn văn hợp lệ và có đủ nội dung để lưu.' }]);
 assert.equal(noStructure.stats.has_article_structure, false);
