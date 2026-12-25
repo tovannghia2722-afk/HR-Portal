@@ -81,7 +81,7 @@ assert.equal(skill.m('tra cuu dieu 28 luat bhxh nam 2027 va tinh ot 4 gio tren l
  const deniedResult=await skill.run(normalize(denied),denied);
  assert.equal(executed.length,1);
  assert.equal(executed[0].id,'report');
- assert.equal(deniedResult.rows[2][1],1);
+ assert.equal(deniedResult.rows[3][1],1);
  assert.ok(deniedResult.items.some(x=>/không có quyền|not authorized/i.test(x.text)));
 
  const capabilities=await skill.run('super agent co the lam gi','super agent co the lam gi');
@@ -101,15 +101,16 @@ assert.equal(skill.m('tra cuu dieu 28 luat bhxh nam 2027 va tinh ot 4 gio tren l
  assert.deepEqual(executed.map(x=>x.id),['legal-library-search','legal-library-search']);
 
  executed.length=0;
- const incomplete='Ước tính BHXH trên lương đóng 20.000.000 đồng vùng II';
+ const incomplete='Ước tính BHXH trên lương đóng 20.000.000 đồng vùng II và tính OT 4 giờ ngày thường trên lương 20.000.000';
  const incompleteResult=await skill.run(normalize(incomplete),incomplete);
- assert.equal(incompleteResult.rows[0][1],1);
+ assert.equal(incompleteResult.rows[0][1],2);
  assert.equal(incompleteResult.rows[1][1],1,'missing parameters should be flagged for review');
  assert.ok(incompleteResult.items.some(x=>/cần rà soát|review before applying/i.test(x.text)));
 
  executed.length=0;
- const empty='Tính Gross Net 20.000.000';
+ const empty='Tính Gross Net 20.000.000 và tra cứu Điều 28 Luật BHXH';
  const emptyResult=await skill.run(normalize(empty),empty);
+ assert.equal(emptyResult.rows[0][1],1);
  assert.equal(emptyResult.rows[5][1],1,'an empty tool result must be counted as an error');
  assert.ok(emptyResult.items.some(x=>/Kết quả không hợp lệ|Invalid result/.test(x.text)));
 
