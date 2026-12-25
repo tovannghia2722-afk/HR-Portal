@@ -649,3 +649,7 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 
 ## 2026-12-25.25 · Chữ trang danh sách nhân viên đồng bộ
 - Cỡ chữ `.empd` từ 7–12px lên 11–13.5px; tên và mã canh trái; chú thích thẻ không bị cắt. Đã test Chromium 1280/390 px.
+
+## 2026-12-25.26 · Cỡ chữ tối thiểu 11px cho giao diện
+- 61 quy tắc CSS (menu, mã tình huống, phím tắt, nhãn) từ 9–10.5px lên 11px; không đổi văn bản in.
+- Đã đo 147 trang: số trang còn chữ <11px giảm từ 147 còn 4; không tràn ngang ở 1280/390 px.
