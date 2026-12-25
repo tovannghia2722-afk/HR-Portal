@@ -33,9 +33,8 @@ function validDate(value, field, required) {
 function officialUrl(value) {
   let url;
   try { url = new URL(value); } catch (_) { fail('url must be an absolute HTTPS official-source URL'); }
-  if (url.protocol !== 'https:' || !TRUSTED_HOSTS.has(url.hostname.toLowerCase())) {
-    fail('url host must be vbpl.vn, vanban.chinhphu.vn or congbao.chinhphu.vn');
-  }
+  if (url.protocol !== 'https:') fail('url must be an HTTPS official-source URL');
+  if (!TRUSTED_HOSTS.has(url.hostname.toLowerCase())) fail('url host must be vbpl.vn, vanban.chinhphu.vn or congbao.chinhphu.vn');
   return url.href;
 }
 function normalizeText(raw) {
