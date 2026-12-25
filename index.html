@@ -3435,6 +3435,8 @@ function side(){
   return seg+(MODE=="me"?pl("ti-plus",t("hero_leave"),"go('leave')")+pl("ti-user",t("nav_me"),"go('me')")+`<div class="sl">${t("features")}</div>`+M.map(ni).join(""):`<div class="sl">${t("manage_group")}</div>`+G.map(ni).join(""));
 }
 const setMode=m=>{if(m==="mg"&&!canManage())return;MODE=m;go(m=="me"?"home":(hr()?"emp":"analytics"))};
+// Expose explicitly for sidebar inline onclick handlers.
+window.setMode=setMode;
 
 const CMD=[[/phỏng vấn|phong van|interview/,"interviews"],[/ca làm|ca lam|shift/,"shifts"],[/phân ca|phan ca/,"shiftassign"],[/tăng ca|tang ca|overtime/,"overtime"],[/tạm ứng|tam ung|advance/,"advances"],[/thưởng kpi|thuong kpi|bonus/,"bonuses"],[/chuyển phép|chuyen phep|carryover/,"carryovers"],[/đào tạo|dao tao|training/,"training"],[/onboarding|nhận việc|nhan viec/,"onboarding"],[/phụ lục|phu luc/,"addenda"],[/lương|luong|payroll/,"pay"],[/chấm|cham|check|attendance/,"att"],[/nghỉ|nghi|phép|phep|đơn|don|leave/,"leave"],[/lịch|lich|calendar/,"cal"],[/nhân viên|nhan vien|staff/,"emp"],[/báo cáo|bao cao|report/,"rp"],[/hồ sơ|ho so|profile|mật khẩu|mat khau|password/,"me"],[/cài đặt|cai dat|setting|ngày lễ|holiday|sao lưu|backup/,"set"],[/trang chủ|home/,"home"]];
 function cmd(tx){tx=(tx||"").toLowerCase().trim();if(!tx)return;const m=CMD.find(x=>x[0].test(tx));if(!m||(!hr()&&["emp","rp","set"].includes(m[1]))){MSG=t("cmd_unknown");return draw()}go(m[1])}
