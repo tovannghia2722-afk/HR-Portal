@@ -37,30 +37,62 @@ function docs(){
  const a=window.HXD&&HXD.rows?HXD.rows('law_docs'):[];
  const b=typeof DB!=='undefined'&&Array.isArray(DB.law_docs)?DB.law_docs:[];
  const c=typeof DB!=='undefined'&&Array.isArray(DB.doc_records)?DB.doc_records:[];
- const map=new Map();[...a,...b,...c].forEach(x=>{if(x&&x.title)map.set(String(x.id||x.doc_no||x.title),x)});
+ const map=new Map();
+ [...a,...b,...c].forEach(x=>{
+  if(!x||!x.title)return;
+  const key=String(x.id||x.doc_no||x.title);
+  const old=map.get(key)||{};
+  map.set(key,{...old,...x});
+ });
  return [...map.values()];
 }
-const stop=new Set(('va la cua cho voi trong tren duoi theo ve nhu nao gi the mot cac cua va ho so nhan su can toi tu hien hanh ap dung quy dinh van ban luat dieu khoan').split(' '));
+const stop=new Set(('va la cua cho voi trong tren duoi theo ve nhu nao gi the mot cac cua va ho so nhan su can toi hien hanh ap dung quy dinh van ban luat dieu khoan ve cua tai').split(' '));
+function legalStatus(d,day){
+ const from=d.effective_from||'',to=d.effective_to||'';
+ if(d.status==='replaced')return tx('Đã bị thay thế','Replaced');
+ if(!from)return tx('Chưa xác định hiệu lực','Effective date unknown');
+ if(from>day)return tx('Chưa có hiệu lực','Not yet effective');
+ if(to&&to<day)return tx('Đã hết hiệu lực','Expired');
+ return tx('Còn hiệu lực theo ngày đã lưu','In force per stored dates');
+}
 function legalSearch(q){
  const terms=norm(q).split(/[^a-z0-9]+/).filter(x=>x.length>1&&!stop.has(x));
- const rows=docs().map(d=>{
-  const title=norm(d.title||''),no=norm(d.doc_no||''),tags=norm(d.tags||''),summary=norm(d.summary||''),body=norm(d.content||d.full_text||d.hr_impact||'');
-  let score=0;terms.forEach(t=>{if(no.includes(t))score+=9;if(title.includes(t))score+=7;if(tags.includes(t))score+=4;if(summary.includes(t))score+=2;if(body.includes(t))score+=1});
-  return {d,score,body};
- }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5);
  const day=today();
- if(!rows.length)return {text:tx('Chưa tìm thấy văn bản phù hợp trong thư viện HR Portal đã tải. Bạn có thể mở Thư viện Pháp luật để kiểm tra hoặc bổ sung văn bản gốc. Mình không tự suy đoán điều luật khi chưa có nguồn.','No matching document was found in the loaded HR Portal library. Open the legal library to review or add the official source. I will not infer a legal rule without a source.'),buttons:[{label:tx('Mở thư viện pháp luật','Open legal library'),run:()=>{if(typeof window.go==='function')window.go('law')}}]};
- const result=rows.map(({d,body})=>{
-  const from=d.effective_from||'',to=d.effective_to||'';
-  const status=d.status==='replaced'?tx('Đã thay thế','Replaced'):!from?tx('Chưa xác định hiệu lực','Effective date unknown'):from>day?tx('Chưa có hiệu lực','Not yet effective'):to&&to<day?tx('Đã hết hiệu lực','Expired'):tx('Đang trong thời hạn theo dữ liệu lưu','In force per stored dates');
-  const snippet=String(d.summary||d.hr_impact||d.content||'').replace(/\s+/g,' ').slice(0,360);
-  return [String(d.doc_no||'Văn bản chưa có số hiệu')+' · '+String(d.title||''),status+(from?' · từ '+from:'')+(to?' · đến '+to:''),snippet||tx('Chưa có nội dung điều khoản; chỉ có metadata.','No clause text stored; metadata only.')];
+ const rows=docs().map(d=>{
+  const title=norm(d.title||''),no=norm(d.doc_no||''),tags=norm(d.tags||''),summary=norm(d.summary||''),impact=norm(d.hr_impact||''),body=norm(d.content||d.full_text||'');
+  let score=0;
+  terms.forEach(t=>{
+   if(no===t)score+=18;else if(no.includes(t))score+=10;
+   if(title.includes(t))score+=7;
+   if(tags.includes(t))score+=5;
+   if(summary.includes(t))score+=3;
+   if(impact.includes(t))score+=2;
+   if(body.includes(t))score+=4;
+  });
+  return {d,score};
+ }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6);
+ if(!rows.length)return {text:tx('Chưa tìm thấy văn bản khớp trong thư viện đã lưu. Thử số hiệu văn bản, chủ đề hoặc điều khoản cụ thể. Trợ lý không tự bịa điều luật khi chưa có nguồn.','No matching document was found in the loaded library. Try a document number, topic, or specific article. The assistant will not invent legal provisions without a source.'),buttons:[{label:tx('Mở thư viện pháp luật','Open legal library'),run:()=>{if(typeof window.go==='function')window.go('law')}}]};
+ const items=rows.map(({d})=>{
+  const no=String(d.doc_no||tx('Chưa có số hiệu','No document number'));
+  const title=String(d.title||'');
+  const snippet=String(d.content||d.summary||d.hr_impact||'').replace(/\s+/g,' ').slice(0,520);
+  const dates=(d.issued_date?tx('Ban hành ','Issued ')+d.issued_date+' · ':'')+(d.effective_from?tx('Hiệu lực ','Effective ')+d.effective_from:'')+(d.effective_to?' · '+tx('Đến ','Until ')+d.effective_to:'');
+  const detail=tx('Trạng thái: ','Status: ')+legalStatus(d,day)+(dates?' · '+dates:'')+'\n'+(snippet||tx('Chưa có trích yếu/điều khoản trong thư viện.','No summary or article excerpt is stored.'));
+  const buttons=[];
+  if(d.url&&/^https:\/\//i.test(String(d.url)))buttons.push({label:tx('Mở nguồn chính thức','Open official source'),run:()=>window.open(String(d.url),'_blank','noopener,noreferrer')});
+  return {text:no+' · '+title+'\n'+detail,buttons};
  });
- return {text:tx('Kết quả tra cứu trong thư viện nội bộ. Trạng thái hiệu lực dưới đây chỉ dựa trên ngày đã lưu; cần đối chiếu bản gốc và văn bản sửa đổi/thay thế trước khi áp dụng.','Search results from the internal library. Status below is based only on stored dates; verify the official text and amendments/replacements before applying.'),items:result.map(x=>({text:x.join('\n')})),buttons:[{label:tx('Mở thư viện pháp luật','Open legal library'),run:()=>{if(typeof window.go==='function')window.go('law')}}]};
+ return {text:tx('Kết quả tra cứu nội bộ. Nội dung và trạng thái phản ánh dữ liệu đã lưu, không phải xác nhận pháp lý tự động. Mở nguồn chính thức để kiểm tra toàn văn, phụ lục và văn bản sửa đổi trước khi áp dụng.','Internal library results. Content and status reflect stored data, not an automatic legal determination. Open the official source to verify the full text, appendices and amendments before applying.'),items,buttons:[{label:tx('Mở thư viện pháp luật','Open legal library'),run:()=>{if(typeof window.go==='function')window.go('law')}}]};
 }
 A.registerSkill({
- id:'legal-library-search',n:['Tra cứu pháp luật HR','Search HR legislation'],d:['Tìm văn bản, số hiệu, chủ đề và nội dung đã lưu trong thư viện nội bộ','Search saved laws, document numbers and HR topics'],ex:['Tra cứu luật BHXH 2024 và quy định tiền lương đóng'],m:q=>/(luat|nghi dinh|thong tu|nghi quyet|quyet dinh|dieu [0-9]|khoan [0-9]|van ban|phap luat|bhxh|bhyt|bhtn|tncn|thue thu nhap|hop dong lao dong|luong toi thieu)/.test(q)&&!/(tinh|tinh toan|bao nhieu tien|cong thuc)/.test(q),
- run:q=>legalSearch(q)
+ id:'legal-library-search',n:['Tra cứu pháp luật HR','Search HR legislation'],d:['Tìm văn bản, số hiệu, chủ đề và trích điều khoản trong thư viện nội bộ; mở nguồn Chính phủ','Search laws, topics and saved article excerpts; open official government sources'],ex:['Tra cứu Điều 28 Luật BHXH và hạn báo tăng năm 2027'],m:q=>/(luat|nghi dinh|thong tu|nghi quyet|quyet dinh|dieu [0-9]|khoan [0-9]|van ban|phap luat|bhxh|bhyt|bhtn|tncn|thue thu nhap|hop dong lao dong|luong toi thieu|nghi le)/.test(q)&&!/(tinh|tinh toan|bao nhieu tien|cong thuc)/.test(q),
+ run:async q=>{
+  if(window.HXD&&typeof HXD.load==='function'){
+   await HXD.load('law_docs');
+   if(HXD.err&&HXD.err.law_docs)throw new Error(tx('Không tải được thư viện văn bản: ','Could not load the legal library: ')+HXD.err.law_docs);
+  }
+  return legalSearch(q);
+ }
 });
 A.registerSkill({
  id:'social-insurance-preview',n:['Ước tính BHXH, BHYT, BHTN','Estimate social insurance'],d:['Tính thử phần người lao động và người sử dụng lao động từ tham số đang cấu hình','Estimate employee/employer contributions from configured rules'],ex:['Tính BHXH trên mức lương đóng 15.000.000 đồng vùng II'],m:q=>/(tinh|tinh toan|uoc tinh|bao nhieu).{0,35}(bhxh|bhyt|bhtn|bao hiem)|(bhxh|bhyt|bhtn).{0,35}(luong|muc dong|bao nhieu)/.test(q),
