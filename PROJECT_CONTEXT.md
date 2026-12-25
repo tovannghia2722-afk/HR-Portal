@@ -661,3 +661,9 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - Lối vào: nút "Trợ lý" góc phải và ô gõ lệnh nhanh ở cuối trang (`cmd()` chuyển sang agent).
 - Đã test bằng Playwright với Supabase giả (HR, nhân viên, 1280/390px). Chưa test trên Supabase thật.
 - Khi sửa hr-agent.js, đổi `?v=` trong index.html.
+
+## 2026-12-26 — Kho kiến thức luật cho HR Super Agent
+- `hr-law-kb.js`: 18 chủ đề hay hỏi (2026–2027), trả lời tại chỗ kèm căn cứ, không cần API hay nạp PDF. Nạp sau `hr-agent-legal.js`, trước `hr-agent-super.js`; skill `law-knowledge` nằm trong `SAFE_READ_ONLY`.
+- Khi luật đổi: sửa mảng `K`, đổi `CHECKED`, đổi `?v=` trong `hr-agent.js`.
+- Sửa lỗi "thai sản" bị hiểu là câu hỏi "ai" nên không tạo được đơn nghỉ.
+- Lưu ý: bộ tính BHXH/thuế vẫn cần tham số trong Supabase (Pháp luật HR → Tham số luật).

@@ -11,6 +11,7 @@ const ID='super-agent-orchestrate';
 const SAFE_READ_ONLY=new Set([
  'report',
  'legal-library-search',
+ 'law-knowledge',
  'social-insurance-preview',
  'pit-preview',
  'gross-net-preview',
@@ -22,7 +23,7 @@ const SAFE_READ_ONLY=new Set([
 const AGENTS=[
  {id:'cb-payroll',label:()=>tx('Chuyên viên C&B & tiền lương','C&B and Payroll Specialist'),scope:()=>tx('Lương, thu nhập, thuế TNCN và ước tính làm thêm giờ.','Payroll, compensation, personal income tax and overtime estimates.'),skills:['pay','payroll-preview','gross-net-preview','pit-preview','overtime-preview']},
  {id:'talent',label:()=>tx('Chuyên viên tuyển dụng & hội nhập','Talent Acquisition and Onboarding Specialist'),scope:()=>tx('Phỏng vấn, tuyển chọn và kế hoạch nhận việc.','Interviewing, selection and onboarding plans.'),skills:['interview','onboarding']},
- {id:'insurance-legal',label:()=>tx('Chuyên viên BHXH & pháp lý','Social Insurance and HR Legal Specialist'),scope:()=>tx('Tra cứu văn bản, BHXH/BHYT/BHTN, thời hạn và lịch tuân thủ.','Legal research, social/health/unemployment insurance, deadlines and compliance calendar.'),skills:['legal-library-search','social-insurance-preview','bhxh-registration-deadline','hr-2027-readiness','holiday-2027-preview']},
+ {id:'insurance-legal',label:()=>tx('Chuyên viên BHXH & pháp lý','Social Insurance and HR Legal Specialist'),scope:()=>tx('Tra cứu văn bản, BHXH/BHYT/BHTN, thời hạn và lịch tuân thủ.','Legal research, social/health/unemployment insurance, deadlines and compliance calendar.'),skills:['law-knowledge','legal-library-search','social-insurance-preview','bhxh-registration-deadline','hr-2027-readiness','holiday-2027-preview']},
  {id:'hr-operations',label:()=>tx('Chuyên viên vận hành nhân sự','HR Operations Specialist'),scope:()=>tx('Nghỉ phép, chấm công, hợp đồng, chính sách và tác vụ HR thường ngày.','Leave, attendance, contracts, policies and day-to-day HR operations.'),skills:['leave-new','approve','leave-balance','off','my-leave','check','att','expiring','policy','person','help']},
  {id:'people-analytics',label:()=>tx('Chuyên viên phân tích nhân sự','People Analytics Specialist'),scope:()=>tx('Báo cáo tổng hợp và chỉ số nhân sự theo quyền hiện có.','Aggregate HR reporting and people metrics within existing permissions.'),skills:['report']},
  {id:'governance-control',label:()=>tx('Chuyên viên kiểm soát & tuân thủ','HR Governance and Control Specialist'),scope:()=>tx('Biểu mẫu đánh giá, rà soát quy trình và kiểm soát nội bộ HR.','Performance review templates, process review and HR internal controls.'),skills:['review']}

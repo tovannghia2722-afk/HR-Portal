@@ -87,7 +87,7 @@ function leaveDraft(q,raw){
 /* ---------- danh sách skill ---------- */
 const S=[
 {id:"leave-new",n:["Xin nghỉ phép","Request leave"],d:["Soạn đơn từ một câu, bạn xác nhận rồi gửi","Draft from one sentence, you confirm"],ex:["Xin nghỉ ngày mai vì việc gia đình","Request leave tomorrow"],
- m:q=>/(xin|tao|gui|dang ky|request|apply).{0,20}(nghi|phep|leave)|^nghi (phep |om )?(ngay |hom |mai|thu |tu |\d)/.test(q)&&!/(ai |danh sach|bao nhieu|con lai|lich su)/.test(q),
+ m:q=>/(xin|tao|gui|dang ky|request|apply).{0,20}(nghi|phep|leave)|^nghi (phep |om )?(ngay |hom |mai|thu |tu |\d)/.test(q)&&!/(\bai\b|danh sach|bao nhieu|con lai|lich su|may thang|may ngay)/.test(q),
  run:leaveDraft},
 {id:"approve",n:["Duyệt đơn nghỉ","Approve leave"],d:["Xem và duyệt đơn đang chờ","Review pending requests"],role:"mg",ex:["Đơn nào đang chờ duyệt","Pending approvals"],
  m:q=>/cho duyet|can duyet|duyet don|viec can xu ly|pending|approv/.test(q),
@@ -291,7 +291,8 @@ window.hxAgent={
  respond:v=>bot(R(String(v||"")))
 };
 const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.js?v=20261226.35";legalExt.defer=true;
-const loadSuperAgent=()=>{if(document.querySelector('script[data-hr-super-agent]'))return;const agent=document.createElement("script");agent.src="./hr-agent-super.js?v=20261226.3";agent.defer=true;agent.setAttribute("data-hr-super-agent","1");document.head.appendChild(agent)};
-legalExt.onload=loadSuperAgent;legalExt.onerror=loadSuperAgent;document.head.appendChild(legalExt);
+const loadSuperAgent=()=>{if(document.querySelector('script[data-hr-super-agent]'))return;const agent=document.createElement("script");agent.src="./hr-agent-super.js?v=20261226.4";agent.defer=true;agent.setAttribute("data-hr-super-agent","1");document.head.appendChild(agent)};
+const loadKb=()=>{const kb=document.createElement("script");kb.src="./hr-law-kb.js?v=20261226.1";kb.onload=loadSuperAgent;kb.onerror=loadSuperAgent;document.head.appendChild(kb)};
+legalExt.onload=loadKb;legalExt.onerror=loadKb;document.head.appendChild(legalExt);
 setInterval(sync,700);sync();
 })();
