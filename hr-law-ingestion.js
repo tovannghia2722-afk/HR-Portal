@@ -532,7 +532,8 @@
       target_article: document.getElementById('hr-law-relation-target-article').value.trim() || null,
       notes: document.getElementById('hr-law-relation-notes').value.trim() || null,
       verification_status: verified ? 'verified' : 'unverified',
-      verified_at: verified ? new Date().toISOString() : null
+      verified_at: verified ? new Date().toISOString() : null,
+      verified_by: verified && window.ME ? window.ME.id : null
     };
     const saved = await supabaseClient().from('law_doc_relations').upsert(payload, {
       onConflict: 'source_document_id,target_document_id,relation_type,source_article,target_article'
