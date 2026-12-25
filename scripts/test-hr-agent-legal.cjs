@@ -111,7 +111,7 @@ const window = {
 
 vm.runInNewContext(extensionSource, {
   window, DB, HXD, P, calc, LANG: 'vi', PM: '2026-12',
-  Date, Map, Set, Math, Number, String, Array, Object, RegExp, Promise, Error
+  Date, Map, Set, Math, Number, String, Array, Object, RegExp, Promise, Error, URL
 }, { filename: 'hr-agent-legal.js' });
 
 const get = id => {
@@ -127,6 +127,9 @@ const expectedSkills = [
   'payroll-preview',
   'gross-net-preview',
   'overtime-preview',
+  'bhxh-registration-deadline',
+  'hr-2027-readiness',
+  'holiday-2027-preview',
   'legal-2027-package'
 ];
 assert.deepEqual(skills.map(s => s.id), expectedSkills);
@@ -137,6 +140,9 @@ assert.equal(get('pit-preview').m('tinh thue tncn 25000000'), true);
 assert.equal(get('payroll-preview').m('tinh thu luong cho nhan vien nguyen van a thang 12/2026'), true);
 assert.equal(get('gross-net-preview').m('gross sang net 20000000'), true);
 assert.equal(get('overtime-preview').m('tinh OT 4 gio ngay thuong'), true);
+assert.equal(get('bhxh-registration-deadline').m('tinh moc 30 ngay bao tang bhxh tu ngay 10/03/2027'), true);
+assert.equal(get('hr-2027-readiness').m('lap checklist hr can chuan bi cho nam 2027'), true);
+assert.equal(get('holiday-2027-preview').m('nam 2027 co ngay nghi le moi nao'), true);
 assert.equal(get('legal-2027-package').m('cap nhat bo du lieu phap luat hr 2027'), true);
 
 const pit = get('pit-preview').run(
@@ -204,7 +210,19 @@ assert.equal(writes.length, 0, 'preview must not write before confirmation');
   assert.ok(legal.items.some(x => x.text.includes('399/2026/NĐ-CP')));
   assert.ok(legal.items.find(x => x.text.includes('399/2026/NĐ-CP')).buttons.some(b => b.label === 'Mở nguồn chính thức'));
 
-  console.log('HR Agent tests passed: 7 skills, PIT, payroll preview, Gross-Net simulation, daytime/nighttime OT guard, 16-document import, HR-field preservation, insurance caps, async legal search and idempotency.');
+  const deadline = get('bhxh-registration-deadline').run('tinh moc 30 ngay bao tang bhxh tu ngay 10/03/2027');
+  assert.equal(deadline.rows[0][1], '10/03/2027');
+  assert.equal(deadline.rows[1][1], '09/04/2027');
+
+  const readiness = get('hr-2027-readiness').run();
+  assert.equal(readiness.items.length, 6);
+  const holidays = get('holiday-2027-preview').run();
+  assert.equal(holidays.rows[0][1], '27/07/2027 · Thứ ba');
+  assert.equal(holidays.rows[1][1], '24/11/2027 · Thứ tư');
+
+  const officialUrl = get('legal-library-search').run;
+  assert.ok(officialUrl);
+  console.log('HR Agent tests passed: 10 skills, PIT, payroll preview, Gross-Net simulation, daytime/nighttime OT guard, 16-document import, HR-field preservation, insurance caps, async legal search and idempotency.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
