@@ -70,7 +70,7 @@ create table if not exists public.law_doc_relations (
   created_by uuid references auth.users(id) on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
   check (source_document_id <> target_document_id),
-  unique(source_document_id, target_document_id, relation_type, source_article, target_article)
+  unique nulls not distinct (source_document_id, target_document_id, relation_type, source_article, target_article)
 );
 
 create index if not exists law_doc_relations_source_idx
