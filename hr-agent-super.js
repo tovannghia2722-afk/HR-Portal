@@ -19,6 +19,19 @@ const SAFE_READ_ONLY=new Set([
  'hr-2027-readiness',
  'holiday-2027-preview'
 ]);
+const AGENTS=[
+ {id:'cb-payroll',label:()=>tx('Chuyên viên C&B & tiền lương','C&B and Payroll Specialist'),scope:()=>tx('Lương, thu nhập, thuế TNCN và ước tính làm thêm giờ.','Payroll, compensation, personal income tax and overtime estimates.'),skills:['pay','payroll-preview','gross-net-preview','pit-preview','overtime-preview']},
+ {id:'talent',label:()=>tx('Chuyên viên tuyển dụng & hội nhập','Talent Acquisition and Onboarding Specialist'),scope:()=>tx('Phỏng vấn, tuyển chọn và kế hoạch nhận việc.','Interviewing, selection and onboarding plans.'),skills:['interview','onboarding']},
+ {id:'insurance-legal',label:()=>tx('Chuyên viên BHXH & pháp lý','Social Insurance and HR Legal Specialist'),scope:()=>tx('Tra cứu văn bản, BHXH/BHYT/BHTN, thời hạn và lịch tuân thủ.','Legal research, social/health/unemployment insurance, deadlines and compliance calendar.'),skills:['legal-library-search','social-insurance-preview','bhxh-registration-deadline','hr-2027-readiness','holiday-2027-preview']},
+ {id:'hr-operations',label:()=>tx('Chuyên viên vận hành nhân sự','HR Operations Specialist'),scope:()=>tx('Nghỉ phép, chấm công, hợp đồng, chính sách và tác vụ HR thường ngày.','Leave, attendance, contracts, policies and day-to-day HR operations.'),skills:['leave-new','approve','leave-balance','off','my-leave','check','att','expiring','policy','person','help']},
+ {id:'people-analytics',label:()=>tx('Chuyên viên phân tích nhân sự','People Analytics Specialist'),scope:()=>tx('Báo cáo tổng hợp và chỉ số nhân sự theo quyền hiện có.','Aggregate HR reporting and people metrics within existing permissions.'),skills:['report']},
+ {id:'governance-control',label:()=>tx('Chuyên viên kiểm soát & tuân thủ','HR Governance and Control Specialist'),scope:()=>tx('Biểu mẫu đánh giá, rà soát quy trình và kiểm soát nội bộ HR.','Performance review templates, process review and HR internal controls.'),skills:['review']}
+];
+function specialistFor(step){
+ const profile=AGENTS.find(x=>x.skills.includes(step&&step.id));
+ return profile||{id:'general',label:()=>tx('Điều phối chung','General coordination'),scope:()=>tx('Nhiệm vụ chưa có hồ sơ chuyên viên riêng.','No dedicated specialist profile is mapped to this task.'),skills:[]};
+}
+function specialistLabel(step){return tx('Chuyên viên phụ trách','Assigned specialist')+': '+specialistFor(step).label();}
 const MAX_STEPS=5;
 const MEMORY_TTL=10*60*1000;
 const CONTINUE_QUERY=/^(tiep tuc|lam tiep|continue|next steps|resume)(?: nua)?$/;
@@ -125,6 +138,11 @@ function capabilityResult(){
   {label:tx('Nghiệp vụ HR','HR operations'),ids:catalog.filter(x=>/leave|approve|attendance|payroll|pay$|contract|onboarding|interview|person|policy|review|expiring/.test(x.id))}
  ];
  const items=groups.filter(g=>g.ids.length).map(g=>({text:g.label+': '+g.ids.map(x=>x.label).join(' · ')}));
+  const available=new Set(catalog.map(x=>x.id));
+  AGENTS.forEach(agent=>{
+   const skills=agent.skills.filter(id=>available.has(id));
+   if(skills.length)items.push({text:agent.label()+' — '+agent.scope()+' '+tx('Kỹ năng: ','Skills: ')+skills.map(id=>(catalog.find(x=>x.id===id)||{}).label||id).join(' · ')});
+  });
  return {
   text:tx('HR Super Agent hiện điều phối các kỹ năng đã được tích hợp trong HR Portal; không tự tạo quyền mới hay tự hành động ngoài phạm vi người đăng nhập. Có thể giao nhiều việc trong một câu. Các bước đọc/tính toán thuộc danh sách an toàn sẽ được phối hợp; thao tác duyệt, thay đổi hoặc dữ liệu cá nhân nhạy cảm cần mở riêng và xác nhận.','HR Super Agent orchestrates skills already integrated in HR Portal; it does not create new permissions or act outside the signed-in user’s scope. You can delegate multiple tasks in one request. Allowlisted read/calculation steps can be composed; approvals, changes and sensitive personal data require a separate action and confirmation.'),
   rows:[[tx('Kỹ năng đang khả dụng','Available skills'),catalog.length],[tx('Số bước tối đa mỗi lượt','Maximum steps per request'),MAX_STEPS],[tx('Chạy kết hợp tự động','Automatic composition'),'Chỉ đọc / tính toán an toàn · Read/calculation only']],
@@ -147,6 +165,7 @@ async function orchestrate(raw){
  const total=plan.steps.length,items=[],remembered=[],stats={done:0,review:0,approval:0,denied:0,unknown:0,error:0};
  for(let i=0;i<total;i++){
   const step=plan.steps[i],prefix=tx('Bước '+(i+1),'Step '+(i+1));
+  const specialist=step.id?specialistLabel(step):'';
   if(!step.id){
    stats.unknown++;
    items.push({text:prefix+' · '+tx('Chưa nhận diện được kỹ năng','No matching skill')+'\n'+step.part+'\n'+tx('Chưa chạy bước này. Hãy diễn đạt bằng tên nghiệp vụ hoặc tách thành yêu cầu riêng.','This step was not run. Use a clearer HR task name or submit it separately.')});
@@ -196,7 +215,7 @@ async function orchestrate(raw){
  if(restrictedRemainder.length)items.push({text:tx('Còn '+restrictedRemainder.length+' bước chưa được đưa vào chuỗi tự động vì cần quyền, kiểm tra hoặc xác nhận riêng. Hãy gửi từng yêu cầu riêng để xem xét.','There are '+restrictedRemainder.length+' remaining steps not included in automatic continuation because they require permissions, review or separate confirmation. Submit them individually for review.')});
  const wasTruncated=plan.total>(plan.continued?MAX_STEPS:MAX_STEPS);
  return {
-  text:tx('Đã lập kế hoạch và phối hợp '+total+' bước. Các kết quả được kiểm tra cơ bản về nội dung; cảnh báo/thiếu tham số được đánh dấu để rà soát. Bước nhạy cảm hoặc có khả năng ghi dữ liệu vẫn cần thao tác riêng.','Planned and coordinated '+total+' steps. Results received a basic content check; warnings or missing parameters are flagged for review. Sensitive or potentially mutating steps still require a separate action.'),
+  text:tx('Đã lập kế hoạch và điều phối '+total+' bước. qua các hồ sơ chuyên viên nghiệp vụ. Đây là định tuyến quy tắc trên kỹ năng có sẵn, không phải các mô hình AI độc lập. Kết quả được kiểm tra cơ bản; bước nhạy cảm hoặc có khả năng ghi dữ liệu vẫn cần thao tác riêng.','Planned and routed '+total+' steps. through specialist profiles. This is deterministic routing over existing skills, not independent AI models. Results receive a basic check; sensitive or potentially mutating steps still require a separate action.'),
   rows:[
    [tx('Đã hoàn tất','Completed'),stats.done],
    [tx('Cần rà soát kết quả','Needs review'),stats.review],
