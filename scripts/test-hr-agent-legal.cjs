@@ -33,7 +33,9 @@ const DB = {
     rule('bhxh_employer_pct', 17.5, '2025-07-01'),
     rule('bhyt_employer_pct', 3, '2025-07-01'),
     rule('bhtn_employer_pct', 1, '2026-01-01'),
-    rule('region_min_wage_2', 4730000, '2026-01-01')
+    rule('region_min_wage_2', 4730000, '2026-01-01'),
+    rule('pit_personal_deduction', 15500000, '2026-07-01'),
+    rule('pit_dependent_deduction', 6200000, '2026-07-01')
   ]
 };
 const HXD = {
