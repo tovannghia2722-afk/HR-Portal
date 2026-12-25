@@ -34,9 +34,10 @@ function sessionState(){
  if(session.key!==key||(session.at&&now-session.at>MEMORY_TTL))session={key,at:0,last:[],continuation:[]};
  return session;
 }
-function remember(steps){
+function remember(steps,append){
  const state=sessionState();
- state.last=(steps||[]).map(x=>({id:x.id,label:x.label,status:x.status||'unknown'})).slice(-MAX_STEPS);
+ const fresh=(steps||[]).map(x=>({id:x.id,label:x.label,status:x.status||'unknown'}));
+ state.last=(append?state.last:[]).concat(fresh).slice(-(MAX_STEPS*2));
  state.at=Date.now();
 }
 function memorySummary(){
@@ -191,7 +192,7 @@ async function orchestrate(raw){
  const safeRemainder=(plan.remainder||[]).filter(x=>x&&x.id&&x.authorized&&SAFE_READ_ONLY.has(x.id)).map(x=>x.part);
  const restrictedRemainder=(plan.remainder||[]).filter(x=>!x||!x.id||!x.authorized||!SAFE_READ_ONLY.has(x.id));
  state.continuation=safeRemainder.slice(0,MAX_STEPS);
- remember(remembered);
+ remember(remembered,!!plan.continued);
  if(restrictedRemainder.length)items.push({text:tx('Còn '+restrictedRemainder.length+' bước chưa được đưa vào chuỗi tự động vì cần quyền, kiểm tra hoặc xác nhận riêng. Hãy gửi từng yêu cầu riêng để xem xét.','There are '+restrictedRemainder.length+' remaining steps not included in automatic continuation because they require permissions, review or separate confirmation. Submit them individually for review.')});
  const wasTruncated=plan.total>(plan.continued?MAX_STEPS:MAX_STEPS);
  return {
