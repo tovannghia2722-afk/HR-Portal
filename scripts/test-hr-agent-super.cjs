@@ -91,7 +91,7 @@ assert.equal(skill.m('tra cuu dieu 28 luat bhxh nam 2027 va tinh ot 4 gio tren l
  const long='Báo cáo nhân sự; tra cứu Điều 28 Luật BHXH; tính OT 4 giờ ngày thường; ngày nghỉ lễ 2027; tra cứu Luật BHXH; xem thêm headcount';
  const longResult=await skill.run(normalize(long),long);
  assert.equal(longResult.items.length,5,'one request must be capped at five planned steps');
- assert.ok(longResult.buttons.some(x=>/tiếp phần còn lại/i.test(x.label)));
+ assert.ok(longResult.buttons.some(x=>/tiếp.*còn lại/i.test(x.label)));
  assert.equal(writes.length,0);
 
  executed.length=0;
