@@ -174,7 +174,7 @@ async function orchestrate(raw){
   }
   if(!step.authorized){
    stats.denied++;
-   items.push({text:prefix+' · '+tx('Cần quyền phù hợp','Permission required')+'\n'+specialist+'\n'+tx('Hồ sơ chuyên viên chỉ định tuyến nghiệp vụ; không cấp quyền. Tài khoản hiện tại không được phép chạy bước này. Không truy cập dữ liệu.','The current account is not authorized for this step. No data was accessed.')});
+   items.push({text:prefix+' · '+tx('Cần quyền phù hợp','Permission required')+'\n'+specialist+'\n'+tx('Hồ sơ chuyên viên chỉ định tuyến nghiệp vụ; không cấp quyền. Tài khoản hiện tại không có quyền chạy bước này. Không truy cập dữ liệu.','The current account is not authorized for this step. No data was accessed.')});
    remembered.push({id:step.id,label:step.label,status:'blocked'});
    continue;
   }
