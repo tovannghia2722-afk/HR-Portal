@@ -208,7 +208,7 @@ async function hrLegalSearch(q){
  const rows=chosen.map(d=>{const status=d.effective_from>today?tx("Sắp có hiệu lực","Upcoming"):d.effective_to&&d.effective_to<today?tx("Hết hiệu lực","Expired"):d.status==="current"?tx("Được đánh dấu hiện hành","Marked current"):tx("Cần kiểm tra hiệu lực","Verify status");const c=chunks.find(x=>x.document_id===d.id);return [d.document_no+" · "+d.title+(c&&c.article_ref?" · "+c.article_ref:""),status+" · "+(d.effective_from||"?")]});
  const buttons=chosen.map(d=>({label:d.document_no,run:()=>{try{window.open(d.source_url,"_blank","noopener,noreferrer")}catch(e){}}}));
  const excerpts=chosen.map(d=>{const c=chunks.find(x=>x.document_id===d.id);return d.document_no+" — "+d.title+(c&&c.article_ref?" ("+c.article_ref+")":"")+"\n"+(c?String(c.content).slice(0,650):(d.summary||tx("Chưa nhập toàn văn.","Full text not ingested.")))+"\nNguồn: "+d.source_url}).join("\n\n");
- return {text:tx("Kết quả từ kho luật HR Portal. Đây là kết quả tra cứu, không thay thế việc đối chiếu văn bản gốc và văn bản sửa đổi:","Results from the HR Portal legal corpus. Verify the original and amending instruments before relying on them:")+"\n\n"+excerpts,rows,buttons};
+ const results=chosen.map(d=>{const c=chunks.find(x=>x.document_id===d.id);return {id:d.id,provider_id:d.id,name:d.title,code:d.document_no,type_name:d.document_type,agency_name:d.issuer,issued_date:d.issued_on,effective_date:d.effective_from,expired_date:d.effective_to,status_name:d.effective_from>today?"Sắp có hiệu lực":d.effective_to&&d.effective_to<today?"Hết hiệu lực":d.status==="current"?"Được đánh dấu hiện hành":"Cần kiểm tra hiệu lực",content_preview:c?String(c.content).slice(0,900):(d.summary||"Chưa nhập toàn văn."),source_url:d.source_url,field_name:(d.topics||[]).join(", ")}});return {text:tx("Kết quả từ kho luật HR Portal. Đây là kết quả tra cứu, không thay thế việc đối chiếu văn bản gốc và văn bản sửa đổi:","Results from the HR Portal legal corpus. Verify the original and amending instruments before relying on them:")+"\\n\\n"+excerpts,rows,buttons,results,mode:"local"};
 }
 async function hrLegalCalculate(kind,amount,date,dependents=0){
  let rr;try{rr=await sb.from("hr_legal_rules").select("rule_key,value_json,unit,valid_from,valid_to,source_article,source_document_id").eq("verification_status","verified").lte("valid_from",date).or("valid_to.is.null,valid_to.gte."+date).order("valid_from",{ascending:false}).limit(300);if(rr.error)throw rr.error}catch(e){return {text:tx("Chưa thể tính: kho quy tắc chưa được cài đặt hoặc chưa có quyền đọc. Không tự suy đoán tỷ lệ.","Cannot calculate: verified rule store is unavailable. No rates will be guessed.")}}
@@ -330,6 +330,6 @@ const css=document.createElement("style");css.textContent=`
 @media(max-width:640px){#hxag-fab{bottom:186px;width:46px;padding:0;justify-content:center}#hxag-fab span{display:none}#hxag{left:8px;right:8px;width:auto;bottom:8px;height:calc(100dvh - 70px)}}
 @media print{#hxag,#hxag-fab{display:none!important}}`;
 document.head.appendChild(css);
-window.hxAgent={ask,open,close,skills:()=>ME?mine().map(s=>s.id):[]};
+window.hxAgent={ask,open,close,searchLegal:hrLegalSearch,skills:()=>ME?mine().map(s=>s.id):[]};
 setInterval(sync,700);sync();
 })();
