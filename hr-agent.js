@@ -87,10 +87,10 @@ function leaveDraft(q,raw){
 /* ---------- danh sách skill ---------- */
 const S=[
 {id:"leave-new",n:["Xin nghỉ phép","Request leave"],d:["Soạn đơn từ một câu, bạn xác nhận rồi gửi","Draft from one sentence, you confirm"],ex:["Xin nghỉ ngày mai vì việc gia đình","Request leave tomorrow"],
- m:q=>/(xin|tao|gui|dang ky|request|apply).{0,20}(nghi|phep|leave)|^nghi (phep |om )?(ngay |hom |mai|thu |tu |\d)/.test(q)&&!/(\bai\b|danh sach|bao nhieu|con lai|lich su|may thang|may ngay)/.test(q),
+ m:q=>/(xin|tao|gui|dang ky|muon|cho (em|toi|minh)|request|apply).{0,20}(nghi(?! (huu|viec))|phep|leave)|^nghi (phep |om )?(ngay |hom |mai|thu |tu |\d)/.test(q)&&!/(\bai\b|danh sach|bao nhieu|con lai|lich su|may thang|may ngay)/.test(q),
  run:leaveDraft},
 {id:"approve",n:["Duyệt đơn nghỉ","Approve leave"],d:["Xem và duyệt đơn đang chờ","Review pending requests"],role:"mg",ex:["Đơn nào đang chờ duyệt","Pending approvals"],
- m:q=>/cho duyet|can duyet|duyet don|viec can xu ly|pending|approv/.test(q),
+ m:q=>/cho duyet|can (toi |minh )?duyet|duyet khong|duyet don|viec can xu ly|pending|approv/.test(q),
  run:()=>{
   const w=L.filter(l=>l.status=="Cho"&&l.user_id!=ME.id);
   const more=[["overtime_records","overtime",tx("Tăng ca","Overtime")],["salary_advances","advances",tx("Tạm ứng","Advances")],["attendance_adjustments","attAdjust",tx("Điều chỉnh công","Adjustments")],["shift_swap_requests","shiftSwaps",tx("Đổi ca","Shift swaps")]]
@@ -104,7 +104,7 @@ const S=[
  run:q=>{const f=hr()?findPeople(q):[];if(f.length>1)return choose(f,"phép còn lại của");const e=f[0]||ME,total=12+(+e.carry||0),u=used(e.id);
   return R(tx(`${e===ME?"Bạn":e.name} còn ${total-u} ngày phép năm.`,`${e===ME?"You have":e.name+" has"} ${total-u} annual leave days left.`),{rows:[[tx("Được hưởng","Entitled"),total],[tx("Đã dùng / đang chờ","Used / pending"),u]],buttons:[openBtn("leave")]})}},
 {id:"off",n:["Ai đang nghỉ","Who is off"],d:["Người nghỉ hôm nay hoặc ngày bạn hỏi","People off on a date"],ex:["Ai nghỉ hôm nay","Who is off tomorrow"],
- m:q=>/\bai\b.{0,15}nghi|nghi (hom nay|ngay mai)\??$|danh sach nghi|who.{0,8}(off|leave)/.test(q),
+ m:q=>/\bai\b.{0,15}(nghi|vang)|vang (hom nay|mat)|nghi (hom nay|ngay mai)\??$|danh sach nghi|who.{0,8}(off|leave)/.test(q),
  run:q=>{const day=dates(q)[0]||td,src=(C&&C.length?C:L).filter(l=>l.status=="Duyet"&&dl(l.from_date,l.to_date).includes(day));
   const names=[...new Set(src.map(l=>String(l.user_id)))].map(id=>person(id).name==="?"?(src.find(l=>String(l.user_id)===id).name||"?"):person(id).name);
   return R(names.length?tx(`Ngày ${fd(day)} có ${names.length} người nghỉ:`,`${names.length} off on ${fd(day)}:`):tx(`Ngày ${fd(day)} không có ai nghỉ (theo đơn đã duyệt bạn được xem).`,`Nobody is off on ${fd(day)} (approved requests you can see).`),{rows:names.slice(0,15).map((n,i)=>[i+1,n]),buttons:[openBtn("cal",tx("Mở lịch nghỉ","Open calendar"))]})}},
@@ -123,13 +123,13 @@ const S=[
  run:q=>{const m=monthOf(q),a=AT.filter(x=>x.user_id==ME.id&&String(x.day).startsWith(m)&&x.check_in),miss=a.filter(x=>!x.check_out&&x.day!==td),now=AT.find(x=>x.user_id==ME.id&&x.day===td);
   return R(tx(`Tháng ${m.slice(5)}/${m.slice(0,4)}:`,`${m.slice(5)}/${m.slice(0,4)}:`),{rows:[[tx("Ngày có chấm công","Days checked in"),a.length],[tx("Thiếu giờ ra","Missing check-out"),miss.length?miss.map(x=>fd(x.day).slice(0,5)).join(", "):0],[tx("Hôm nay","Today"),now&&now.check_in?(now.check_out?tx("Đã vào và ra","In and out"):tx("Đã vào","Checked in")):tx("Chưa chấm","Not yet")]],buttons:[openBtn("att")]})}},
 {id:"pay",n:["Lương của tôi","My payslip"],d:["Thực nhận theo tháng","Net pay by month"],ex:["Lương tháng này","My pay this month"],
- m:q=>/\bluong\b|phieu luong|thuc nhan|salary|payslip|\bpay\b/.test(q)&&!/khong luong/.test(q),
+ m:q=>/(nhan|linh|duoc).{0,12}bao nhieu tien|\bluong\b|phieu luong|thuc nhan|salary|payslip|\bpay\b/.test(q)&&!/khong luong/.test(q),
  run:q=>{const f=hr()?findPeople(q):[];if(f.length>1)return choose(f,"lương của");const e=f[0]||ME,m=monthOf(q),keep=PM;let row,locked;
   try{PM=m;locked=RUN.some(x=>x.month==m);row=payRows().find(x=>String(x.id)===String(e.id))}finally{PM=keep}
   if(!row||(!row.sal&&!row.net))return R(tx("Chưa có dữ liệu lương cho tháng này.","No pay data for that month."));
   return R(tx(`${e===ME?"Lương của bạn":e.name} tháng ${m.slice(5)}/${m.slice(0,4)}${locked?" (đã chốt)":" (tạm tính, chưa chốt)"}:`,`${e===ME?"Your pay":e.name}, ${m.slice(5)}/${m.slice(0,4)}${locked?" (closed)":" (estimate)"}:`),{rows:[[tx("Lương cơ bản","Base"),money(row.sal)],[tx("Phụ cấp","Allowance"),money(row.al)],[tx("Bảo hiểm","Insurance"),money(row.b)],[tx("Thuế TNCN","Income tax"),money(row.tax)],[tx("Thực nhận","Net"),money(row.net)]],buttons:[openBtn("pay",tx("Mở bảng lương","Open payroll"))]})}},
 {id:"report",n:["Báo cáo nhân sự nhanh","Headcount report"],d:["Sĩ số, phòng ban, người mới, sinh nhật","Headcount, departments, joiners, birthdays"],role:"hr",ex:["Báo cáo nhân sự","Headcount report"],
- m:q=>/bao cao nhan su|bao nhieu (nhan vien|nhan su|nguoi)|tong (so )?(nhan vien|nhan su)|si so|headcount|people report/.test(q),
+ m:q=>/sinh nhat|bao cao nhan su|bao nhieu (nhan vien|nhan su|nguoi)|tong (so )?(nhan vien|nhan su)|si so|headcount|people report/.test(q),
  run:()=>{const a=active(),m=td.slice(0,7),by={};a.forEach(e=>{const k=e.dept||tx("Chưa có phòng","No department");by[k]=(by[k]||0)+1});
   const top=Object.entries(by).sort((x,y)=>y[1]-x[1]),joined=a.filter(e=>String(e.start_date||"").startsWith(m)).length,bd=a.filter(e=>String(e.birthday||"").slice(5,7)===m.slice(5)).length;
   const rows=[[tx("Đang làm việc","Active"),a.length],[tx("Vào làm tháng này","Joined this month"),joined],[tx("Sinh nhật tháng này","Birthdays this month"),bd],...top];
@@ -161,7 +161,7 @@ const S=[
   const hit=(DB.doc_records||[]).filter(r=>r.category==="policy").map(r=>[r,words.filter(w=>norm(r.title).includes(w)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,5);
   return R(hit.length?tx("Quy chế nội bộ liên quan:","Related company policies:"):tx("Chưa thấy quy chế nội bộ khớp. Bạn có thể tra tiếp ở đây (mình không tự diễn giải luật):","No matching company policy. Look further here (I do not interpret law):"),{rows:hit.map(x=>[x[0].doc_no||"•",x[0].title]),buttons:[openBtn("law",tx("Thư viện luật","Law library")),openBtn("legalLibrary",tx("Tra cứu văn bản","Legal search")),openBtn("cases",tx("180 tình huống","180 cases")),hit.length?openBtn("docReg",tx("Mở sổ văn bản","Open register")):null]})}},
 {id:"person",n:["Tra cứu nhân viên","Find employee"],d:["Phòng, chức vụ, liên hệ theo quyền","Department, role, contact"],ex:["Tìm nhân viên Minh An","Find employee"],
- m:q=>/^(tim|thong tin|ho so|find|who is)\b|^nhan vien /.test(q)&&findPeople(q).length>0,
+ m:q=>/^(tim|thong tin|ho so|find|who is)\b|^nhan vien |so dien thoai|\bsdt\b|\bemail\b|chuc vu|phong ban nao/.test(q)&&findPeople(q).length>0,
  run:q=>{const f=findPeople(q);if(f.length>1)return choose(f,"thông tin");const e=f[0];
   const rows=[[tx("Phòng ban","Department"),e.dept||"—"],[tx("Chức vụ","Position"),e.pos||"—"]];
   if(hr()||e.id===ME.id)rows.push(["Email",e.email||"—"],[tx("Điện thoại","Phone"),e.phone||"—"],[tx("Ngày vào","Start date"),fd(e.start_date)||"—"]);
@@ -290,9 +290,9 @@ window.hxAgent={
  registerSkill:s=>{if(s&&typeof s.id==="string"&&typeof s.m==="function"&&typeof s.run==="function"&&!S.some(x=>x.id===s.id)){if(s.priority===true||Number(s.priority)>0)S.unshift(s);else{const i=S.findIndex(x=>x.id==="pay");S.splice(i<0?Math.max(0,S.length-1):i,0,s)}}},
  respond:v=>bot(R(String(v||"")))
 };
-const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.js?v=20261226.35";legalExt.defer=true;
+const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.js?v=20261226.36";legalExt.defer=true;
 const loadSuperAgent=()=>{if(document.querySelector('script[data-hr-super-agent]'))return;const agent=document.createElement("script");agent.src="./hr-agent-super.js?v=20261226.4";agent.defer=true;agent.setAttribute("data-hr-super-agent","1");document.head.appendChild(agent)};
-const loadKb=()=>{const kb=document.createElement("script");kb.src="./hr-law-kb.js?v=20261226.1";kb.onload=loadSuperAgent;kb.onerror=loadSuperAgent;document.head.appendChild(kb)};
+const loadKb=()=>{const kb=document.createElement("script");kb.src="./hr-law-kb.js?v=20261226.2";kb.onload=loadSuperAgent;kb.onerror=loadSuperAgent;document.head.appendChild(kb)};
 legalExt.onload=loadKb;legalExt.onerror=loadKb;document.head.appendChild(legalExt);
 setInterval(sync,700);sync();
 })();

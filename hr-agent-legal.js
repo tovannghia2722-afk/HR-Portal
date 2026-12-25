@@ -359,7 +359,7 @@ function openNetCalc(){
  if(typeof window.go==='function')window.go('netcalc');
 }
 A.registerSkill({
- id:'gross-net-preview',n:['Tính thử Gross ↔ Net','Gross ↔ Net preview'],d:['Mô phỏng Gross sang Net hoặc Net ngược về Gross bằng máy tính lương đã có','Simulate Gross-to-Net or Net-to-Gross using the existing payroll calculator'],ex:['Tính Net từ Gross 20.000.000 đồng, phụ cấp 2.000.000, 1 người phụ thuộc, vùng II, tháng 01/2027'],m:q=>/(gross.{0,12}net|net.{0,12}gross|luong gop|luong thuc linh|thuc nhan|mo phong luong)/.test(q),
+ id:'gross-net-preview',n:['Tính thử Gross ↔ Net','Gross ↔ Net preview'],d:['Mô phỏng Gross sang Net hoặc Net ngược về Gross bằng máy tính lương đã có','Simulate Gross-to-Net or Net-to-Gross using the existing payroll calculator'],ex:['Tính Net từ Gross 20.000.000 đồng, phụ cấp 2.000.000, 1 người phụ thuộc, vùng II, tháng 01/2027'],m:q=>/(gross.{0,40}\bnet\b|\bnet\b.{0,40}gross|luong gop|luong thuc linh|thuc nhan|mo phong luong)/.test(q),
  run:q=>{
   const api=window.hx&&window.hx.ncPreview;
   if(typeof api!=='function')return {text:tx('Máy tính Gross ↔ Net chưa sẵn sàng. Hãy mở trang Máy tính Gross ↔ Net để sử dụng.','Gross ↔ Net calculator is not ready. Open the Gross ↔ Net calculator page.'),buttons:[{label:tx('Mở máy tính Gross ↔ Net','Open Gross ↔ Net calculator'),run:openNetCalc}]};

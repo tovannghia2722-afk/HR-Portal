@@ -667,3 +667,8 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - Khi luật đổi: sửa mảng `K`, đổi `CHECKED`, đổi `?v=` trong `hr-agent.js`.
 - Sửa lỗi "thai sản" bị hiểu là câu hỏi "ai" nên không tạo được đơn nghỉ.
 - Lưu ý: bộ tính BHXH/thuế vẫn cần tham số trong Supabase (Pháp luật HR → Tham số luật).
+
+## 2026-12-26 — Kiểm thử toàn bộ agent (Supabase giả)
+- 59 câu hỏi thực tế cho HR/quản lý/nhân viên: sửa 8 câu định tuyến sai; sau sửa 59/59, không lỗi trang.
+- BHXH, TNCN, Gross→Net, OT khớp tính tay khi có tham số (tham số luật mẫu + gói 2027 vì `bhtn_cap_multiplier` chỉ có trong gói 2027).
+- Chưa test trên Supabase/dữ liệu thật.
