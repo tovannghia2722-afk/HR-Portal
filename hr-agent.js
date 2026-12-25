@@ -214,7 +214,7 @@ function ask(raw){
   const log=$("hxag-log");log.appendChild(el("div","hxag-u",raw));
   let r;try{r=answer(raw)}catch(e){console.error("hx-agent",e);r=R(tx("Có lỗi khi xử lý câu này.","Something went wrong."))}
   if(r&&typeof r.then==="function"){
-    const pending=bot(R(tx("Đang tra cứu thư viện pháp luật…","Searching the legal library…")));
+    const pending=bot(R(tx("Đang xử lý và phối hợp kỹ năng HR…","Processing and coordinating HR skills…")));
     Promise.resolve(r).then(value=>{if(pending&&pending.isConnected)pending.remove();bot(value||R(tx("Không có kết quả.","No result.")))})
       .catch(e=>{console.error("hx-agent-async",e);if(pending&&pending.isConnected)pending.remove();bot(R(tx("Tra cứu chưa thành công: ","Search failed: ")+(e&&e.message||e)))});
     return;
@@ -222,18 +222,22 @@ function ask(raw){
   bot(r);
 }
 function build(){
-  const p=el("section");p.id="hxag";p.setAttribute("role","dialog");p.setAttribute("aria-label",tx("Trợ lý HR","HR Agent"));
-  p.innerHTML='<header><b><i class="ti ti-robot"></i> <span></span></b><button type="button" class="hxag-x" aria-label="Close">✕</button></header><div id="hxag-log" aria-live="polite"></div><div class="hxag-chips"></div><form><input id="hxag-in" autocomplete="off"><button type="submit" class="pri" aria-label="Send"><i class="ti ti-arrow-up"></i></button></form>';
-  p.querySelector("header span").textContent=tx("Trợ lý HR","HR Agent");
-  p.querySelector("#hxag-in").placeholder=tx("Ví dụ: xin nghỉ ngày mai","e.g. request leave tomorrow");
+  const p=el("section");p.id="hxag";p.setAttribute("role","dialog");p.setAttribute("aria-label",tx("Trợ lý HR Super Agent","HR Super Agent"));
+  p.innerHTML='<header><div class="hxag-brand"><b><i class="ti ti-robot"></i> <span></span></b><small class="hxag-subtitle"></small></div><button type="button" class="hxag-x" aria-label="Close">✕</button></header><div id="hxag-log" aria-live="polite"></div><div class="hxag-chips"></div><form><input id="hxag-in" autocomplete="off"><button type="submit" class="pri" aria-label="Send"><i class="ti ti-arrow-up"></i></button></form>';
+  p.querySelector("header span").textContent=tx("HR Super Agent","HR Super Agent");
+  p.querySelector(".hxag-subtitle").textContent=tx("Điều phối kỹ năng HR · kiểm soát quyền & xác nhận","HR skill orchestration · permission & approval controls");
+  p.querySelector("#hxag-in").placeholder=tx("Gõ yêu cầu, có thể giao nhiều việc cùng lúc…","Describe a task, or delegate multiple tasks…");
   p.querySelector(".hxag-x").onclick=close;
   p.querySelector("form").onsubmit=e=>{e.preventDefault();const i=$("hxag-in"),v=i.value;i.value="";ask(v)};
   p.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
   const chips=p.querySelector(".hxag-chips");
   const list=hr()?["approve","report","expiring","off","help"]:isManager()?["approve","off","leave-balance","pay","help"]:["leave-balance","att","pay","off","help"];
   list.forEach(id=>{const s=S.find(x=>x.id===id),b=el("button","",tx(s.n[0],s.n[1]));b.type="button";b.onclick=()=>ask(tx(s.ex[0],s.ex[1]));chips.appendChild(b)});
+  const multi=el("button","hxag-multi-chip",tx("Thử giao nhiều việc","Try multi-task"));
+  multi.type="button";multi.onclick=()=>ask(tx("Tra cứu Điều 28 Luật BHXH năm 2027 và tính OT 4 giờ ngày thường trên lương 20.000.000 đồng","Search Article 28 of the 2027 Social Insurance Law and estimate 4 weekday overtime hours on a 20,000,000 VND wage"));
+  chips.appendChild(multi);
   document.body.appendChild(p);
-  bot(R(tx("Chào bạn! Gõ việc cần làm bằng câu thường. Mình chạy ngay trong app, không gửi dữ liệu ra ngoài, và luôn hỏi lại trước khi ghi.","Hi! Type what you need. I run inside the app, send no data outside, and ask before saving anything.")));
+  bot(R(tx("Chào bạn! Mình là HR Super Agent, có thể phân rã một yêu cầu thành nhiều bước, chọn kỹ năng phù hợp, ghép kết quả và giữ các thao tác ghi dữ liệu ở chế độ chờ xác nhận. Mình chạy trên dữ liệu ứng dụng đã được phân quyền; không tự gửi dữ liệu ra ngoài hay tự chốt lương.","Hi! I’m HR Super Agent. I can break a request into steps, choose relevant skills, combine results and keep writes pending confirmation. I use only permission-scoped app data; I do not send data externally or finalize payroll automatically.")));
 }
 function open(){if(!ME)return;if(!$("hxag"))build();const p=$("hxag");if(!p.classList.contains("on")){opener=document.activeElement;p.classList.add("on");if(innerWidth>640)$("hxag-in").focus()}}
 function close(){const p=$("hxag");if(p){p.classList.remove("on");if(opener&&opener.isConnected)opener.focus()}}
@@ -249,6 +253,9 @@ const css=document.createElement("style");css.textContent=`
 #hxag{position:fixed;right:18px;bottom:18px;z-index:1200;width:min(390px,calc(100vw - 24px));height:min(600px,calc(100dvh - 36px));display:none;flex-direction:column;background:var(--cd-solid,#fff);color:var(--tx,#111);border:1px solid var(--bd-strong,#ccd);border-radius:18px;box-shadow:0 24px 60px rgba(10,20,50,.3);overflow:hidden;font-size:13.5px;text-align:left}
 #hxag.on{display:flex}
 #hxag header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd-strong,#ccd);font-size:15px}
+#hxag .hxag-brand{display:flex;flex-direction:column;gap:2px;min-width:0}
+#hxag .hxag-brand b{font-size:15px;line-height:1.2}
+#hxag .hxag-subtitle{font-size:10.5px;font-weight:550;color:var(--mu,#667085);line-height:1.3}
 #hxag button{width:auto;margin:0;padding:6px 11px;border:1px solid var(--bd-strong,#ccd);border-radius:999px;background:transparent;color:inherit;font-size:12.5px;line-height:1.3;cursor:pointer;box-shadow:none;text-align:left}
 #hxag button.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 #hxag-log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -266,7 +273,25 @@ const css=document.createElement("style");css.textContent=`
 @media(max-width:640px){#hxag-fab{bottom:186px;width:46px;padding:0;justify-content:center}#hxag-fab span{display:none}#hxag{left:8px;right:8px;width:auto;bottom:8px;height:calc(100dvh - 70px)}}
 @media print{#hxag,#hxag-fab{display:none!important}}`;
 document.head.appendChild(css);
-window.hxAgent={ask,open,close,skills:()=>ME?mine().map(s=>s.id):[],registerSkill:s=>{if(s&&typeof s.id==="string"&&typeof s.m==="function"&&typeof s.run==="function"&&!S.some(x=>x.id===s.id)){const i=S.findIndex(x=>x.id==="pay");S.splice(i<0?Math.max(0,S.length-1):i,0,s)}},respond:v=>bot(R(String(v||"")))};
-const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.js?v=20261225.34";legalExt.defer=true;document.head.appendChild(legalExt);
+window.hxAgent={
+ ask,open,close,
+ skills:()=>ME?mine().map(s=>s.id):[],
+ catalog:()=>ME?mine().map(s=>({id:s.id,label:t(s.n&&s.n[0]||s.id),description:t(s.d&&s.d[0]||""),role:s.role||"all"})):[],
+ resolveSkill:(raw,exclude)=>{
+  const q=norm(raw).replace(/[?!.]+$/,"").trim(),skip=new Set(Array.isArray(exclude)?exclude:[exclude].filter(Boolean));
+  const s=S.find(x=>!skip.has(x.id)&&typeof x.m==="function"&&x.m(q));
+  return s?{id:s.id,label:t(s.n&&s.n[0]||s.id),description:t(s.d&&s.d[0]||""),role:s.role||"all",authorized:mine().includes(s)}:null;
+ },
+ runSkill:(id,raw)=>{
+  const s=S.find(x=>x.id===id),q=norm(raw).replace(/[?!.]+$/,"").trim();
+  if(!s||!mine().includes(s))return R(tx("Yêu cầu này cần quyền HR/quản lý phù hợp.","This request requires the appropriate HR/manager permission."));
+  return s.run(q,String(raw||""));
+ },
+ registerSkill:s=>{if(s&&typeof s.id==="string"&&typeof s.m==="function"&&typeof s.run==="function"&&!S.some(x=>x.id===s.id)){if(s.priority===true||Number(s.priority)>0)S.unshift(s);else{const i=S.findIndex(x=>x.id==="pay");S.splice(i<0?Math.max(0,S.length-1):i,0,s)}}},
+ respond:v=>bot(R(String(v||"")))
+};
+const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.js?v=20261226.35";legalExt.defer=true;
+const loadSuperAgent=()=>{if(document.querySelector('script[data-hr-super-agent]'))return;const agent=document.createElement("script");agent.src="./hr-agent-super.js?v=20261226.1";agent.defer=true;agent.setAttribute("data-hr-super-agent","1");document.head.appendChild(agent)};
+legalExt.onload=loadSuperAgent;legalExt.onerror=loadSuperAgent;document.head.appendChild(legalExt);
 setInterval(sync,700);sync();
 })();
