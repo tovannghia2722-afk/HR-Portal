@@ -203,16 +203,22 @@ const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 function btns(list){const w=el("div","hxag-btns");(list||[]).filter(Boolean).forEach(b=>{const x=el("button",b.primary?"pri":"",b.label);x.type="button";x.onclick=()=>b.run();w.appendChild(x)});return w}
 function bot(r){
-  const log=$("hxag-log");if(!log)return;const m=el("div","hxag-m");m.appendChild(el("div","hxag-t",r.text));
+  const log=$("hxag-log");if(!log)return null;const m=el("div","hxag-m");m.appendChild(el("div","hxag-t",r.text));
   if(r.rows&&r.rows.length){const g=el("div","hxag-rows");r.rows.forEach(x=>{g.appendChild(el("span","",String(x[0])));g.appendChild(el("b","",String(x[1])))});m.appendChild(g)}
   (r.items||[]).forEach(i=>{const d=el("div","hxag-item");d.appendChild(el("div","",i.text));d.appendChild(btns(i.buttons));m.appendChild(d)});
   if(r.buttons)m.appendChild(btns(r.buttons));
-  log.appendChild(m);log.scrollTop=Math.max(0,m.offsetTop-log.offsetTop-8);
+  log.appendChild(m);log.scrollTop=Math.max(0,m.offsetTop-log.offsetTop-8);return m;
 }
 function ask(raw){
   raw=String(raw||"").trim();if(!raw||!ME)return;open();
   const log=$("hxag-log");log.appendChild(el("div","hxag-u",raw));
   let r;try{r=answer(raw)}catch(e){console.error("hx-agent",e);r=R(tx("Có lỗi khi xử lý câu này.","Something went wrong."))}
+  if(r&&typeof r.then==="function"){
+    const pending=bot(R(tx("Đang tra cứu thư viện pháp luật…","Searching the legal library…")));
+    Promise.resolve(r).then(value=>{if(pending&&pending.isConnected)pending.remove();bot(value||R(tx("Không có kết quả.","No result.")))})
+      .catch(e=>{console.error("hx-agent-async",e);if(pending&&pending.isConnected)pending.remove();bot(R(tx("Tra cứu chưa thành công: ","Search failed: ")+(e&&e.message||e)))});
+    return;
+  }
   bot(r);
 }
 function build(){
@@ -261,6 +267,6 @@ const css=document.createElement("style");css.textContent=`
 @media print{#hxag,#hxag-fab{display:none!important}}`;
 document.head.appendChild(css);
 window.hxAgent={ask,open,close,skills:()=>ME?mine().map(s=>s.id):[],registerSkill:s=>{if(s&&typeof s.id==="string"&&typeof s.m==="function"&&typeof s.run==="function"&&!S.some(x=>x.id===s.id)){const i=S.findIndex(x=>x.id==="pay");S.splice(i<0?Math.max(0,S.length-1):i,0,s)}},respond:v=>bot(R(String(v||"")))};
-const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.js?v=20261225.33";legalExt.defer=true;document.head.appendChild(legalExt);
+const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.js?v=20261225.34";legalExt.defer=true;document.head.appendChild(legalExt);
 setInterval(sync,700);sync();
 })();
