@@ -66,7 +66,7 @@ const window = {
 };
 
 vm.runInNewContext(extensionSource, {
-  window, DB, HXD, P, calc,
+  window, DB, HXD, P, calc, LANG: 'vi', PM: '2026-12',
   Date, Map, Set, Math, Number, String, Array, Object, RegExp, Promise, Error
 }, { filename: 'hr-agent-legal.js' });
 
