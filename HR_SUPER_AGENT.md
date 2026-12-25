@@ -59,3 +59,21 @@ The context stores only the last skill labels/statuses and pending allowlisted r
 Users can ask “tóm tắt kết quả vừa rồi” to see the last plan's skill names/statuses, or “tiếp tục” to process the next batch of safe read-only steps. Continuation never auto-runs sensitive, unauthorized or mutating work.
 
 Every composed result receives a basic structural/content check: null/empty/error results are marked as failed; known missing-parameter or unresolved-result messages are marked for review. This check is a quality signal, not an independent legal or payroll audit. Each step also explains why its registered skill was selected.
+
+
+## Multi-agent HR Workforce profiles
+
+The Super Agent now exposes six deterministic specialist profiles over the existing local skill registry:
+
+- **C&B and Payroll** — payslips, payroll previews, gross/net, PIT and overtime.
+- **Talent Acquisition and Onboarding** — interview kits and onboarding plans.
+- **Social Insurance and HR Legal** — legal library, BHXH/BHYT/BHTN previews, registration deadlines and compliance dates.
+- **HR Operations** — leave, attendance, contract expiry, policy lookup and routine HR tasks.
+- **People Analytics** — aggregate headcount and workforce reporting.
+- **Governance and Control** — performance review templates and HR process review.
+
+The selected existing skill ID determines the specialist profile. A response identifies the assigned profile and summarizes which profiles participated in a compound plan. The capability view lists only profile skills present in the signed-in user's existing catalog.
+
+These are **deterministic specialist profiles, not six independent AI models or six new chatbots**. They add no database objects, external AI calls, background agents or permissions. The specialist map is descriptive routing metadata only: every actual skill still passes through the existing role gate, and only the existing `SAFE_READ_ONLY` allowlist can run automatically. Leave submission, approvals, employee-level lookups and other sensitive or mutating actions remain separate actions with their existing confirmation and authorization flow.
+
+Prompt text cannot override the allowlist or `mine()` permission checks. A request that mixes an aggregate report with a restricted action may execute only the permitted read-only report; the restricted step remains blocked or requires the existing separate action.
