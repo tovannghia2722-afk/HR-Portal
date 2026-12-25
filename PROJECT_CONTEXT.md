@@ -634,3 +634,7 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - HR Portal có thao tác kiểm tra Gateway và xác thực metadata phía server trước khi lưu cấu hình.
 - Deno tests + CI contract checks; không thêm migration SQL hoặc thay schema/RLS/ACL production.
 - Giai đoạn sau mới bổ sung secret store, registry dùng chung, adapter vendor, queue/idempotency và luồng đồng bộ sau khi có API/hợp đồng/quyền chính thức.
+
+## 2026-12-25.22 · Sửa: HR bấm "Quản lý" không vào được
+- Trang danh bạ nhân viên gọi `isActive` nằm trong closure khác → `ReferenceError`, trang Nhân viên trắng. Dùng `empIsActive` ở script chính.
+- Đã test Chromium 1280/390 px, vai trò HR và trưởng phòng, Supabase giả.

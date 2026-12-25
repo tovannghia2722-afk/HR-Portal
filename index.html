@@ -12,7 +12,7 @@
      ║                                   công thức), "hx-law", "hx-payroll" ║
      ║  6/6 CÔNG VIỆC · OKR · LƯU TRỮ   : "hx-work","hx-extra","hx-extra2","hx-wire"║
      ╚══════════════════════════════════════════════════════════════════╝ -->
-<meta name="hr-build" content="2026-12-25.21">
+<meta name="hr-build" content="2026-12-25.22">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
@@ -2937,6 +2937,8 @@ async function bulkResetEmails(all=false){
   const ok=report.filter(x=>!x.error),bad=report.filter(x=>x.error);
   alert((LANG==="en"?"Reset email requests: ":"Yêu cầu email thành công: ")+ok.length+"/"+report.length+(bad.length?"\n\n"+(LANG==="en"?"Failed:":"Thất bại:")+"\n"+bad.map(x=>x.email+" — "+x.error).join("\n"):""));
 }
+/* trang danh bạ nằm ở script chính nên cần hàm riêng (isActive kia nằm trong closure khác) */
+function empIsActive(e){return !['inactive','resigned','terminated','nghi_viec','nghỉ việc','da nghi','đã nghỉ','offboarded','left'].includes(String((e&&e.status)||'').toLowerCase())}
 const EMP_DIRECTORY_UI={q:'',dept:'',state:'all',role:'all',sort:'name',page:1,size:10};
 function empDirectoryFiltered(){
  const q=String(EMP_DIRECTORY_UI.q||'').trim().toLocaleLowerCase('vi');
@@ -2944,8 +2946,8 @@ function empDirectoryFiltered(){
   const hay=[e.name,e.employee_code,e.email,e.dept,e.pos,e.phone].join(' ').toLocaleLowerCase('vi');
   if(q&&!hay.includes(q))return false;
   if(EMP_DIRECTORY_UI.dept&&String(e.dept||'')!==EMP_DIRECTORY_UI.dept)return false;
-  if(EMP_DIRECTORY_UI.state==='active'&&!isActive(e))return false;
-  if(EMP_DIRECTORY_UI.state==='inactive'&&isActive(e))return false;
+  if(EMP_DIRECTORY_UI.state==='active'&&!empIsActive(e))return false;
+  if(EMP_DIRECTORY_UI.state==='inactive'&&empIsActive(e))return false;
   if(EMP_DIRECTORY_UI.role!=='all'&&String(e.role||'nv')!==EMP_DIRECTORY_UI.role)return false;
   return true;
  }).sort((a,b)=>{
@@ -2966,10 +2968,10 @@ function empDirectorySetSize(size){EMP_DIRECTORY_UI.size=[10,20,50].includes(Num
 function empDirectoryEnterpriseView(){
  if(VIEW_USER)return empDetail(VIEW_USER);
  const rows=empDirectoryFiltered(),depts=[...new Set(P.map(e=>String(e.dept||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
- const active=P.filter(isActive).length,inactive=P.length-active,hrCount=P.filter(e=>e.role==='hr').length,H=LANG==='en',w=(a,b)=>H?b:a;
+ const active=P.filter(empIsActive).length,inactive=P.length-active,hrCount=P.filter(e=>e.role==='hr').length,H=LANG==='en',w=(a,b)=>H?b:a;
  const ea=v=>esc(String(v??'')).replace(/"/g,'&quot;');
- const status=e=>isActive(e)?(String(e.status||'').toLowerCase().includes('thử')?w('Thử việc','Probation'):w('Đang làm việc','Active')):w('Đã nghỉ / không hoạt động','Inactive');
- const sc=e=>isActive(e)?(String(e.status||'').toLowerCase().includes('thử')?'probation':'active'):'inactive';
+ const status=e=>empIsActive(e)?(String(e.status||'').toLowerCase().includes('thử')?w('Thử việc','Probation'):w('Đang làm việc','Active')):w('Đã nghỉ / không hoạt động','Inactive');
+ const sc=e=>empIsActive(e)?(String(e.status||'').toLowerCase().includes('thử')?'probation':'active'):'inactive';
  const dateText=v=>{if(!v)return '—';const d=new Date(String(v).slice(0,10)+'T00:00:00');return Number.isNaN(d.getTime())?'—':d.toLocaleDateString(H?'en-US':'vi-VN')};
  const tenure=e=>{if(!e.start_date)return '—';const d=new Date(String(e.start_date).slice(0,10)+'T00:00:00');if(Number.isNaN(d.getTime()))return '—';const now=new Date();let months=Math.max(0,(now.getFullYear()-d.getFullYear())*12+now.getMonth()-d.getMonth()-(now.getDate()<d.getDate()?1:0));const years=Math.floor(months/12);months%=12;return years?(H?years+'y '+months+'m':years+' năm '+months+' tháng'):(H?months+' months':months+' tháng')};
  const total=rows.length,pages=Math.max(1,Math.ceil(total/EMP_DIRECTORY_UI.size));
@@ -9703,7 +9705,7 @@ Object.assign(window.hx,{dvCopy:()=>{try{navigator.clipboard.writeText(GS);DV.ms
           else if(p){const w=document.createElement('div');w.className='tw-auto';p.insertBefore(w,t);w.appendChild(t)}}
         if(t.dataset.hxw)setTops(t)})};
     new MutationObserver(()=>{if(!q)q=requestAnimationFrame(fix)}).observe(document.body,{childList:true,subtree:true});fix()})();
-  window.HR_BUILD='2026-12-25.21';
+  window.HR_BUILD='2026-12-25.22';
 })();
 </script>
 <!-- [hx-records] Chức năng dùng chung mọi ngành: khối độc lập, cần 15_hospital_tools.sql -->
