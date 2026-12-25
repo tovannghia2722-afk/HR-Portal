@@ -5315,7 +5315,7 @@ async function legalImportDocument(event){
 async function legalSaveRule(event){
  event.preventDefault();if(!hr())return;
  const form=event.target,read=k=>String(form.elements[k]?.value||"").trim();
- let value;try{value=JSON.parse(read("value_json"))}catch(e){alert("Giá trị phải là JSON hợp lệ. Ví dụ tỷ lệ: 8; biểu thuế: [{\\"up_to\\":10000000,\\"rate\\":0.05},{\\"up_to\\":null,\\"rate\\":0.1}].");return}
+ let value;try{value=JSON.parse(read("value_json"))}catch(e){alert("Giá trị phải là JSON hợp lệ. Ví dụ tỷ lệ: 8; biểu thuế: mảng các đối tượng gồm up_to và rate.");return}
  const doc=await sb.from("hr_legal_documents").select("id").eq("document_no",read("source_document_no")).maybeSingle();
  if(doc.error||!doc.data){alert("Phải chọn số hiệu văn bản đã có trong kho.");return}
  const verified=!!form.elements.verified?.checked;
