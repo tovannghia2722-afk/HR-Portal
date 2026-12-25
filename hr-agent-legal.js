@@ -216,7 +216,7 @@ A.registerSkill({
  }
 });
 A.registerSkill({
- id:'bhxh-registration-deadline',n:['Mốc 30 ngày báo tăng BHXH','BHXH registration deadline'],d:['Ước tính mốc 30 ngày từ ngày người lao động thuộc diện tham gia BHXH bắt buộc','Estimate the 30-day employer filing window from the worker eligibility date'],role:'hr',ex:['Tính mốc 30 ngày báo tăng BHXH từ ngày 10/03/2027'],m:q=>/(30 ngay|30 days|han bao tang|bao tang bhxh|nop ho so tham gia bhxh|dang ky bhxh).{0,40}(tu ngay|ngay|tu|from|eligible)| (bhxh|bao hiem xa hoi).{0,35}(30 ngay|han bao tang)/.test(q),
+ id:'bhxh-registration-deadline',n:['Mốc 30 ngày báo tăng BHXH','BHXH registration deadline'],d:['Ước tính mốc 30 ngày từ ngày người lao động thuộc diện tham gia BHXH bắt buộc','Estimate the 30-day employer filing window from the worker eligibility date'],role:'hr',ex:['Tính mốc 30 ngày báo tăng BHXH từ ngày 10/03/2027'],m:q=>/(30 ngay|30 days|han bao tang|bao tang bhxh|nop ho so tham gia bhxh|dang ky bhxh).{0,40}(tu ngay|ngay|tu|from|eligible)|(bhxh|bao hiem xa hoi).{0,35}(30 ngay|han bao tang)/.test(q),
  run:q=>{
   const m=q.match(/(?:tu ngay|ngay thuoc doi tuong tu|ngay bat dau|from|eligible from)\s*(\d{1,2})[\/-](\d{1,2})[\/-](20\d{2})/)||q.match(/(?:tu ngay|ngay thuoc doi tuong tu|ngay bat dau|from|eligible from)\s*(20\d{2})-(\d{1,2})-(\d{1,2})/);
   if(!m)return {text:tx('Bạn nhập ngày người lao động bắt đầu thuộc diện BHXH bắt buộc. Ví dụ: “Tính mốc 30 ngày báo tăng BHXH từ ngày 10/03/2027”.','Enter the date the worker becomes subject to compulsory social insurance. Example: “Calculate the 30-day filing window from 10/03/2027”.')};
