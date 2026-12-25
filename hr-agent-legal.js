@@ -8,7 +8,13 @@ if(!A||typeof A.registerSkill!=='function')return;
 const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/\s+/g,' ').trim();
 const tx=(vi,en)=>window.LANG==='en'?en:vi;
 const money=n=>Math.round(Number(n)||0).toLocaleString('vi-VN')+' ₫';
-const today=()=>new Date().toISOString().slice(0,10);\nfunction dateFor(q){const m=String(q||'').match(/(?:thang|ky|tu)\\s*(\\d{1,2})[\\/-](20\\d{2})/);if(m&&+m[1]>=1&&+m[1]<=12)return m[2]+'-'+String(+m[1]).padStart(2,'0')+'-01';const y=String(q||'').match(/\\b(20\\d{2})\\b/);return y?y[1]+'-01-01':today()}
+const today=()=>new Date().toISOString().slice(0,10);
+function dateFor(q){
+ const m=String(q||'').match(/(?:thang|ky|tu)\s*(\d{1,2})[\/-](20\d{2})/);
+ if(m&&+m[1]>=1&&+m[1]<=12)return m[2]+'-'+String(+m[1]).padStart(2,'0')+'-01';
+ const y=String(q||'').match(/\b(20\d{2})\b/);
+ return y?y[1]+'-01-01':today();
+}
 const ruleRows=()=>Array.isArray(window.DB&&DB.payroll_rules)?DB.payroll_rules:(window.HXD&&HXD.rows?HXD.rows('payroll_rules'):[]);
 function rule(key,day){
  const d=day||today(), rows=ruleRows().filter(x=>x.rule_key===key&&x.active!==false&&(!x.effective_from||x.effective_from<=d)&&(!x.effective_to||x.effective_to>=d)).sort((a,b)=>String(b.effective_from||'').localeCompare(String(a.effective_from||'')));
