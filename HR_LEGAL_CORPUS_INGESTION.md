@@ -72,3 +72,24 @@ The staging file contains `law_docs`-compatible fields, complete `content`, SHA-
 - PDF download, OCR, digital-signature verification, amendment graph construction and automatic Supabase import are intentionally not implemented.
 - Article indexing recognizes common Vietnamese `Điều N` and numbered-clause layouts; unusual tables, annexes and multi-level numbering need human review.
 - This pipeline prepares full text; it does not itself certify legal validity or resolve conflicts between instruments.
+
+
+## HR Portal browser ingestion (additive extension)
+
+The offline prepare-legal-corpus.cjs workflow above remains the review-only batch option. A separate HR-only UI is now added to the existing Pháp luật HR → Văn bản tab for direct PDF/TXT ingestion into the HR Portal.
+
+- HR selects an existing law_docs record; a new catalogue is not created.
+- PDF text extraction runs in the browser with pinned PDF.js 6.5.438. Only the PDF.js library/worker code is fetched from the pinned CDN; the selected document contents are parsed locally in the browser.
+- The original source PDF/TXT is uploaded only after HR clicks import, to the existing private hr-docs Storage bucket under a document-specific path.
+- The parser identifies Vietnamese PHẦN, CHƯƠNG, PHỤ LỤC, Điều, numbered khoản and lettered điểm, and preserves page references for each extracted chunk.
+- Each import gets a UUID and SHA-256. Its sections are staged inactive; a single invoker-rights activation RPC switches the active version after all chunks are present. An earlier version remains stored and traceable as inactive.
+- Verified relations between documents (amends, replaces, implements, consolidates, suspends, guides, related) are shown in HR Agent legal answers. Unverified relations are not treated as authoritative.
+- Scanned-image-only PDFs are rejected in this first release; no OCR or AI inference is performed. Table-heavy layouts and unusual legal formatting still need HR/legal review.
+
+### Database rollout prerequisite
+
+The browser ingestion UI checks whether both law_doc_sections and law_doc_relations are available before enabling its import controls. When the additive migration has not been applied, the UI displays a setup notice and keeps the buttons disabled. This avoids uploading files that cannot yet be indexed.
+
+The new SQL file is 26_law_document_fulltext_ingestion.sql. It adds the section and relationship tables, indexes, RLS policies, law_docs source/version metadata and an invoker-rights active-version switch. It is committed for review only: it has not been applied to Supabase in this change. Apply it to staging first, validate RLS/Storage/CI and a non-sensitive official legal PDF, then follow the project's normal approval process before any production rollout.
+
+The original offline batch staging tool and this browser importer complement each other: the first is suitable for preparing and reviewing source batches outside the live system; the second is the HR-controlled path for storing an original in private Storage and activating a searchable version in the existing portal library.
