@@ -138,7 +138,7 @@ async function orchestrate(raw){
  if(CONTINUE_QUERY.test(query)){
   if(!state.continuation.length)return {text:tx('Không có bước đọc/tính toán nào đang chờ tiếp tục trong phiên này. Bạn có thể gửi lại yêu cầu trước đó.','There are no pending safe read/calculation steps to continue in this session. You can resend the previous request.')};
   const queued=state.continuation.splice(0,MAX_STEPS);
-  plan={steps:queued.map(resolve),total:queued.length,remainder:state.continuation.map(x=>x),continued:true};
+  plan={steps:queued.map(resolve),total:queued.length+state.continuation.length,remainder:state.continuation.map(resolve),continued:true};
  }else{
   plan=makePlan(raw);
  }
