@@ -48,3 +48,14 @@ Example compound request:
 The agent can run the legal lookup and overtime preview together. A compound request that includes “xin nghỉ” or “duyệt đơn” will run only any safe aggregate/read-only steps and provide a separate action to continue the leave or approval workflow.
 
 The interface deliberately tells the user when a step was completed, needs a separate action, was blocked by permissions, or could not be recognized. It must never describe a planned or blocked step as completed.
+
+
+## Session context and result quality (2026-12)
+
+The orchestrator keeps a short-lived, in-memory session context for up to 10 minutes. It is scoped to the signed-in user, role and language. A change in any of those values resets the context. Closing/reloading the browser also clears it.
+
+The context stores only the last skill labels/statuses and pending allowlisted read/calculation task phrases needed for the explicit “continue” action. It does not store raw tool results, employee records, result amounts, or a persistent conversation transcript. There is no localStorage, IndexedDB, or Supabase persistence for this context.
+
+Users can ask “tóm tắt kết quả vừa rồi” to see the last plan's skill names/statuses, or “tiếp tục” to process the next batch of safe read-only steps. Continuation never auto-runs sensitive, unauthorized or mutating work.
+
+Every composed result receives a basic structural/content check: null/empty/error results are marked as failed; known missing-parameter or unresolved-result messages are marked for review. This check is a quality signal, not an independent legal or payroll audit. Each step also explains why its registered skill was selected.
