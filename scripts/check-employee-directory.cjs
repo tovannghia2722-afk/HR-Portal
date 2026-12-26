@@ -45,6 +45,16 @@ const mustHave=[
   '@media(min-width:901px)',
   '@media(max-width:900px)',
   'prefers-reduced-motion:reduce',
+  'content="2026-12-26.29"',
+  'function empDirectoryQuickFilter(kind)',
+  'function empDirectoryResetFilters()',
+  'aria-label="Select employees on this page" '+(pageAllSelected?',
+  'empDirectoryQuickFilter(\\'active\\')',
+  'empDirectoryQuickFilter(\\'inactive\\')',
+  'empDirectoryQuickFilter(\\'hr\\')',
+  'empd-filter-reset',
+  'role="button" tabindex="0"',
+  '.empd-kpis>div[role="button"]:focus-visible',
   ':focus-visible',
 ];
 for(const fragment of mustHave) assert.ok(html.includes(fragment),'Missing employee directory contract: '+fragment);
