@@ -956,7 +956,7 @@ aside{overflow-x:hidden;overflow-y:auto}aside::-webkit-scrollbar{width:0}
 .hr-employee-code-label{font-size:11px!important;letter-spacing:.04em!important}
 .hr-employee-code-value{font-size:13px!important;margin-top:2px!important}
 .hr-employee-code-hint{font-size:11px!important}
-.hr-profile-identifiers{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap;margin-top:12px;max-width:100%}
+.hr-profile-quality-meter{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin:12px 0 8px}.hr-profile-quality-meter span{display:block;height:100%;background:var(--ac);border-radius:inherit;transition:width .2s}.hr-profile-quality-meta{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:12px}.hr-profile-quality-meta span{color:var(--mu)}.hr-profile-timeline{display:grid;gap:0;margin-top:8px}.hr-profile-timeline-item{position:relative;display:flex;gap:12px;padding:0 0 15px 2px}.hr-profile-timeline-item:not(:last-child):before{content:"";position:absolute;left:6px;top:13px;bottom:0;width:1px;background:var(--bd)}.hr-profile-timeline-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--ac);border:2px solid var(--cd);box-shadow:0 0 0 1px var(--ac);margin-top:4px}.hr-profile-timeline-item b{font-size:13px}.hr-profile-timeline-item .mu{font-size:12px;margin-top:3px}@media(max-width:600px){.hr-profile-quality-meta{align-items:flex-start;flex-direction:column}}.hr-profile-identifiers{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap;margin-top:12px;max-width:100%}
 .hr-profile-id-chip{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;padding:7px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg-elev);color:var(--tx)}
 .hr-profile-id-chip>i{flex:0 0 auto;color:var(--mu);font-size:15px}
 .hr-profile-id-chip span{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -3157,6 +3157,31 @@ function empDetail(id){
   const manager=P.find(x=>String(x.id)===String(e.manager_id));
   const statusText=({active:LANG==="en"?"Active":"Đang làm việc",probation:LANG==="en"?"Probation":"Thử việc",unpaid_leave:LANG==="en"?"Unpaid leave":"Nghỉ không lương",suspended:LANG==="en"?"Suspended":"Tạm hoãn",terminated:LANG==="en"?"Terminated":"Đã nghỉ việc"})[String(e.status||"").toLowerCase()]||e.status||"—";
   const profileDate=v=>{if(!v)return "—";const d=new Date(String(v).slice(0,10)+"T00:00:00");return Number.isNaN(d.getTime())?"—":d.toLocaleDateString(LANG==="en"?"en-US":"vi-VN")};
+  const profileFields=[
+    [LANG==="en"?"Employee code":"Mã nhân viên",e.employee_code],
+    [LANG==="en"?"Email":"Email",e.email],
+    [LANG==="en"?"Phone":"Điện thoại",e.phone],
+    [LANG==="en"?"Department":"Phòng ban",e.dept],
+    [LANG==="en"?"Position":"Chức vụ",e.pos],
+    [LANG==="en"?"Start date":"Ngày vào làm",e.start_date],
+    [LANG==="en"?"Tax code":"Mã số thuế",e.tax_code],
+    [LANG==="en"?"Social insurance number":"Mã số BHXH",e.social_insurance_number]
+  ];
+  const profileMissing=profileFields.filter(x=>!String(x[1]||"").trim());
+  const profileEvents=[
+    e.start_date&&{date:e.start_date,title:LANG==="en"?"Started employment":"Bắt đầu làm việc",detail:e.pos||e.dept||""},
+    e.official_date&&{date:e.official_date,title:LANG==="en"?"Official employment date":"Ngày chính thức",detail:""},
+    e.probation_end&&{date:e.probation_end,title:LANG==="en"?"Probation completed":"Kết thúc thử việc",detail:""},
+    e.exit_date&&{date:e.exit_date,title:LANG==="en"?"Employment ended":"Kết thúc làm việc",detail:""},
+    ...cons.flatMap(c=>[
+      c.start_date&&{date:c.start_date,title:(LANG==="en"?"Contract started: ":"Bắt đầu hợp đồng: ")+(c.type||""),detail:""},
+      c.end_date&&{date:c.end_date,title:(LANG==="en"?"Contract ended: ":"Kết thúc hợp đồng: ")+(c.type||""),detail:""}
+    ]),
+    ...lvs.flatMap(l=>[
+      l.from_date&&{date:l.from_date,title:(LANG==="en"?"Leave started: ":"Bắt đầu nghỉ: ")+(l.type||""),detail:l.status||""},
+      l.to_date&&{date:l.to_date,title:(LANG==="en"?"Leave ended: ":"Kết thúc nghỉ: ")+(l.type||""),detail:l.status||""}
+    ])
+  ].filter(x=>x&&/^\d{4}-\d{2}-\d{2}/.test(String(x.date||""))).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,12);
   return `<div class="cd" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class="av" style="width:64px;height:64px;font-size:24px">${esc(e.name.trim().charAt(0).toUpperCase())}</div><div style="flex:1;min-width:200px"><h2 style="border:0;padding:0 0 0 14px;margin:0 0 4px;font-size:20px">${esc(e.name)}</h2><div class="mu">${esc(e.pos)||"—"} · ${esc(e.dept)||"—"}</div><div class="hr-profile-identifiers"><div class="hr-profile-id-chip hr-profile-id-main"><i class="ti ti-id-badge-2"></i><span><small>${LANG==="en"?"EMPLOYEE CODE":"MÃ NHÂN VIÊN"}</small><b>${esc(e.employee_code||(LANG==="en"?"Not assigned":"Chưa cấp mã"))}</b></span></div><div class="hr-profile-id-chip"><i class="ti ti-receipt-tax"></i><span><small>${LANG==="en"?"PERSONAL TAX CODE":"MÃ SỐ THUẾ"}</small><b>${esc(e.tax_code||"—")}</b></span></div><div class="hr-profile-id-chip"><i class="ti ti-shield-check"></i><span><small>${LANG==="en"?"SOCIAL INSURANCE":"MÃ SỐ BHXH"}</small><b>${esc(e.social_insurance_number||"—")}</b></span></div></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="sm" onclick="go('pay',{month:PM})"><i class="ti ti-cash"></i> ${t("nav_pay")}</button><button class="sm" onclick="go('att')"><i class="ti ti-clock"></i> ${t("nav_att")}</button><button class="sm" onclick="go('ct')"><i class="ti ti-file-invoice"></i> ${t("nav_ct")}</button><button class="sm" onclick="go('emp')"><i class="ti ti-arrow-left"></i> ${t("personal")}</button></div></div>
   <div class="row"><div><div class="cd"><h2><i class="ti ti-user"></i> ${t("profile_title")}</h2><div class="f"><div><span class="mu">${t("email")}</span><br><b>${esc(e.email)}</b></div><div><span class="mu">${t("phone")}</span><br><b>${esc(e.phone)||"—"}</b></div><div><span class="mu">${t("birthday")}</span><br><b>${e.birthday||"—"}</b></div><div><span class="mu">${t("start_date")}</span><br><b>${e.start_date||"—"}</b></div><div><span class="mu">${t("salary")}</span><br><b style="color:var(--ok)">${vnd(s.sal)}</b></div><div><span class="mu">${t("allowance")}</span><br><b style="color:var(--ok)">${vnd(s.al)}</b></div></div></div>
   <div class="cd"><h2><i class="ti ti-briefcase"></i> ${LANG==="en"?"Employment overview":"Thông tin công tác"}</h2><div class="f">
@@ -3167,7 +3192,10 @@ function empDetail(id){
     <div><span class="mu">${LANG==="en"?"Official date":"Ngày chính thức"}</span><br><b>${profileDate(e.official_date)}</b></div>
     <div><span class="mu">${LANG==="en"?"Probation end":"Kết thúc thử việc"}</span><br><b>${profileDate(e.probation_end)}</b></div>
     <div><span class="mu">${LANG==="en"?"Exit date":"Ngày nghỉ việc"}</span><br><b>${profileDate(e.exit_date)}</b></div>
-  </div></div>${hr()?editEmpForm(e,s):""}<div class="cd"><h2><i class="ti ti-clock"></i> ${t("att_history")}</h2><div class="tw"><table><thead><tr><th>${t("col_date")}</th><th class="mid">${t("col_in")}</th><th class="mid">${t("col_out")}</th></tr></thead><tbody>${atts.length?atts.map(a=>`<tr><td>${a.day}</td><td class="mid">${a.check_in?new Date(a.check_in).toTimeString().slice(0,5):"—"}</td><td class="mid">${a.check_out?new Date(a.check_out).toTimeString().slice(0,5):"—"}</td></tr>`).join(""):`<tr><td colspan="3" class="mu">${t("no_data")}</td></tr>`}</tbody></table></div></div></div>
+  </div></div>
+  <div class="cd hr-profile-quality"><h2><i class="ti ti-clipboard-check"></i> ${LANG==="en"?"Profile data quality":"Chất lượng dữ liệu hồ sơ"} <span class="badge">${profileFields.length-profileMissing.length}/${profileFields.length}</span></h2><p class="mu">${LANG==="en"?"Completeness check for key profile fields. This is advisory only and does not change employee data.":"Kiểm tra mức độ đầy đủ của các trường hồ sơ quan trọng. Đây chỉ là gợi ý, không tự thay đổi dữ liệu nhân viên."}</p><div class="hr-profile-quality-meter"><span style="width:${Math.round((profileFields.length-profileMissing.length)/profileFields.length*100)}%"></span></div><div class="hr-profile-quality-meta"><b>${Math.round((profileFields.length-profileMissing.length)/profileFields.length*100)}% ${LANG==="en"?"complete":"đầy đủ"}</b><span>${profileMissing.length?((LANG==="en"?"Missing: ":"Còn thiếu: ")+profileMissing.map(x=>esc(x[0])).join(", ")):(LANG==="en"?"All key fields are filled":"Đã điền đủ các trường quan trọng")}</span></div></div>
+  <div class="cd"><h2><i class="ti ti-timeline"></i> ${LANG==="en"?"Employment timeline":"Dòng thời gian công tác"} <span class="badge">${profileEvents.length}</span></h2>${profileEvents.length?'<div class="hr-profile-timeline">'+profileEvents.map(x=>'<div class="hr-profile-timeline-item"><span class="hr-profile-timeline-dot"></span><div><b>'+esc(x.title)+'</b><div class="mu">'+profileDate(x.date)+(x.detail?' · '+esc(x.detail):'')+'</div></div></div>').join('')+'</div>':'<p class="mu">'+(LANG==="en"?"No dated employment, contract or leave events are available.":"Chưa có mốc thời gian công tác, hợp đồng hoặc nghỉ phép.")+'</p>'}</div>
+  ${hr()?editEmpForm(e,s):""}<div class="cd"><h2><i class="ti ti-clock"></i> ${t("att_history")}</h2><div class="tw"><table><thead><tr><th>${t("col_date")}</th><th class="mid">${t("col_in")}</th><th class="mid">${t("col_out")}</th></tr></thead><tbody>${atts.length?atts.map(a=>`<tr><td>${a.day}</td><td class="mid">${a.check_in?new Date(a.check_in).toTimeString().slice(0,5):"—"}</td><td class="mid">${a.check_out?new Date(a.check_out).toTimeString().slice(0,5):"—"}</td></tr>`).join(""):`<tr><td colspan="3" class="mu">${t("no_data")}</td></tr>`}</tbody></table></div></div></div>
   <div><div class="cd"><h2><i class="ti ti-file-text"></i> ${t("nav_leave")} <span class="badge">${lvs.length}</span></h2>${lvs.length?lvs.map(l=>`<div class="an"><div><b>${esc(l.type)}</b><div class="mu">${l.from_date} → ${l.to_date}</div></div><span class="tag ${l.status}">${t("st_"+l.status)}</span></div>`).join(""):`<p class="mu">${t("no_requests")}</p>`}</div>
   <div class="cd"><h2><i class="ti ti-file-invoice"></i> ${t("nav_ct")} <span class="badge">${cons.length}</span></h2>${cons.length?cons.map(c=>`<div class="an"><div><b>${esc(c.type)}</b><div class="mu">${c.start_date} → ${c.end_date||"∞"}</div></div></div>`).join(""):`<p class="mu">${t("no_contracts")}</p>`}</div></div></div>`;
 }
