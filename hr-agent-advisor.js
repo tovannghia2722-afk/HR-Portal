@@ -123,7 +123,7 @@ function audit(){
  if(!hr())return deny;
  const f=findings();
  if(!f.length)return {text:'Chưa phát hiện rủi ro trong các hạng mục mình kiểm tra được (hợp đồng, lương tối thiểu, tăng ca, đơn tồn). Kết quả phụ thuộc dữ liệu đã nhập.'};
- return {text:'Phát hiện '+f.length+' nhóm rủi ro (🔴 cần xử lý ngay, 🟡 cần theo dõi):',items:f.map(x=>({text:(x.level===2?'🔴 ':'🟡 ')+x.title+' — '+x.names.length+': '+x.names.slice(0,5).join(', ')+(x.names.length>5?'…':'')+'\n↳ Căn cứ: '+x.basis+'\n↳ Đề xuất: '+x.act,buttons:[open(x.route,'Xử lý')].filter(Boolean)})),buttons:[ask('Quy trình chấm dứt hợp đồng','tư vấn chấm dứt hợp đồng')]};
+ return {text:'Phát hiện '+f.length+' nhóm rủi ro (🔴 cần xử lý ngay, 🟡 cần theo dõi):',items:f.map(x=>({text:(x.level===2?'🔴 ':'🟡 ')+x.title+' — '+x.names.length+': '+x.names.slice(0,5).join(', ')+(x.names.length>5?'…':'')+'\n↳ Căn cứ: '+x.basis+'\n↳ Đề xuất: '+x.act,buttons:[open(x.route,'Xử lý')].filter(Boolean)})),buttons:[{label:'Xuất Excel',run:exportRisk},ask('Quy trình chấm dứt hợp đồng','tư vấn chấm dứt hợp đồng')]};
 }
 
 /* ── Tham mưu quyết định ── */
@@ -185,13 +185,46 @@ function paycheck(){
  return {text:'Kiểm tra trước khi chốt lương (mình không tự khóa hay sửa số):',rows,buttons:[open('pay','Mở bảng lương'),open('leave','Duyệt nghỉ'),open('overtime','Duyệt tăng ca')].filter(Boolean)};
 }
 
+/* ── Soạn văn bản (bản nháp, điền sẵn từ hồ sơ) ── */
+const B='……………';
+const DOCS=[
+['offer',/thu moi (nhan viec|lam viec)|thu de nghi/,'THƯ MỜI NHẬN VIỆC',p=>['Kính gửi: '+p.name,'Chúng tôi trân trọng mời bạn vào vị trí '+p.pos+', phòng '+p.dept+'.','Ngày bắt đầu: '+B+'. Địa điểm làm việc: '+B+'.','Thử việc: '+B+' ngày, lương thử việc '+B+' (ít nhất 85% lương chính thức).','Lương chính thức: '+B+'. Phụ cấp: '+B+'.','Vui lòng phản hồi trước ngày '+B+'.']],
+['terminate',/quyet dinh (cham dut|nghi viec|thoi viec)/,'QUYẾT ĐỊNH\nVề việc chấm dứt hợp đồng lao động',p=>['Căn cứ Bộ luật Lao động số 45/2019/QH14;','Căn cứ hợp đồng lao động '+p.contract+';','Căn cứ '+B+' (đơn xin nghỉ / thỏa thuận / lý do chấm dứt).','QUYẾT ĐỊNH:','Điều 1. Chấm dứt hợp đồng lao động với '+p.name+', '+p.pos+', phòng '+p.dept+', kể từ ngày '+B+'.','Điều 2. Công ty và người lao động thanh toán các khoản liên quan trong 14 ngày làm việc; công ty hoàn tất xác nhận BHXH và trả lại giấy tờ.','Điều 3. Phòng Nhân sự, Kế toán và ông/bà '+p.name+' chịu trách nhiệm thi hành.']],
+['norenew',/(thong bao).{0,20}(khong tai ky|het han hop dong|khong gia han)/,'THÔNG BÁO\nVề việc hết hạn hợp đồng lao động',p=>['Kính gửi: '+p.name+' – '+p.pos+', phòng '+p.dept+'.','Hợp đồng lao động '+p.contract+' sẽ hết hạn. Công ty không tiếp tục giao kết hợp đồng mới.','Ngày làm việc cuối cùng: '+B+'.','Đề nghị bàn giao công việc, tài sản trước ngày trên. Công ty thanh toán đầy đủ quyền lợi theo quy định.']],
+['minutes',/bien ban (vi pham|ky luat|su viec)/,'BIÊN BẢN VI PHẠM',p=>['Thời gian lập: '+B+'. Địa điểm: '+B+'.','Người vi phạm: '+p.name+' – '+p.pos+', phòng '+p.dept+'.','Nội dung sự việc: '+B,'Chứng cứ, người chứng kiến: '+B,'Điều khoản nội quy liên quan: '+B,'Ý kiến của người lao động: '+B,'Đại diện tổ chức đại diện người lao động: '+B,'Chữ ký các bên: '+B]],
+['confirm',/(giay )?xac nhan (cong tac|lam viec|thu nhap)/,'GIẤY XÁC NHẬN',p=>['Công ty xác nhận ông/bà '+p.name+' hiện làm việc tại phòng '+p.dept+', chức vụ '+p.pos+'.','Ngày vào làm: '+p.start+'.','Mức thu nhập (nếu cần xác nhận): '+B+'.','Giấy này cấp theo đề nghị của người lao động để '+B+'.']],
+['trial',/(thong bao).{0,20}ket qua thu viec/,'THÔNG BÁO KẾT QUẢ THỬ VIỆC',p=>['Kính gửi: '+p.name+' – '+p.pos+', phòng '+p.dept+'.','Ngày vào làm: '+p.start+'.','Kết quả: ĐẠT / KHÔNG ĐẠT (chọn một).','Nhận xét theo tiêu chí: '+B,'Nếu đạt: công ty giao kết hợp đồng lao động từ ngày '+B+'.']]
+];
+function download(name,mime,body){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+body],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const html=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function draft(q){
+ if(!hr())return deny;
+ const d=DOCS.find(x=>x[1].test(q));
+ if(!d)return {text:'Mình soạn được các mẫu sau, bấm để chọn:',buttons:[['Thư mời nhận việc','soạn thư mời nhận việc'],['Quyết định chấm dứt HĐLĐ','soạn quyết định chấm dứt hợp đồng'],['Thông báo không tái ký','soạn thông báo không tái ký'],['Biên bản vi phạm','soạn biên bản vi phạm'],['Giấy xác nhận công tác','soạn giấy xác nhận công tác'],['Kết quả thử việc','soạn thông báo kết quả thử việc']].map(x=>ask(x[0],x[1]))};
+ const who=peopleIn(q);
+ if(who.length>1)return pick(who,q.replace(/ (cho|voi|cua) .*$/,'')+' cho');
+ const e=who[0],c=e&&contractsOf(e.id)[0];
+ const p={name:e?e.name:B,dept:(e&&e.dept)||B,pos:(e&&e.pos)||B,start:e&&e.start_date?fd(e.start_date):B,contract:c?'ký từ ngày '+fd(c.start_date)+(c.end_date?' đến '+fd(c.end_date):' (không xác định thời hạn)'):'số '+B+' ngày '+B};
+ const title=d[2],lines=['CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM','Độc lập – Tự do – Hạnh phúc','',title,'Số: '+B+'          Ngày '+fd(td),'',...d[3](p),'','NGƯỜI CÓ THẨM QUYỀN','(Ký, ghi rõ họ tên, đóng dấu)'];
+ const text=lines.join('\n'),file=(d[0]+(e?'-'+norm(e.name).replace(/ /g,'-'):''));
+ return {text:'Bản nháp '+title.replace('\n',' ').toLowerCase()+(e?' cho '+e.name:'')+'. Điền chỗ '+B+' và kiểm tra trước khi ký.',items:[{text}],buttons:[
+  {label:'Sao chép',primary:true,run:()=>{navigator.clipboard&&navigator.clipboard.writeText(text)}},
+  {label:'Tải Word',run:()=>download(file+'.doc','application/msword','<html><meta charset="utf-8"><body style="font-family:Times New Roman;font-size:13pt;white-space:pre-wrap">'+html(text)+'</body></html>')}]};
+}
+function exportRisk(){
+ const cell=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+ const rows=[['Mức độ','Rủi ro','Nhân viên','Căn cứ','Đề xuất']];
+ findings().forEach(f=>f.names.forEach(n=>rows.push([f.level===2?'Cao':'Theo dõi',f.title,n,f.basis,f.act])));
+ download('rui-ro-nhan-su-'+td+'.csv','text/csv;charset=utf-8',rows.map(r=>r.map(cell).join(',')).join('\r\n'));
+}
+
 const IDEAS=['Nhắc tự động hạn hợp đồng, thử việc qua email hoặc Zalo (cần dịch vụ gửi tin).','Ký điện tử hợp đồng có chữ ký số hợp lệ.','Xuất tờ khai quyết toán thuế và hồ sơ BHXH theo mẫu của cơ quan.','Khảo sát và cảnh báo nguy cơ nghỉ việc.','Sơ đồ kế nhiệm cho vị trí quan trọng.','Cổng ứng viên tự nộp hồ sơ, theo dõi trạng thái.'];
 
 /* ── Đăng ký ── */
 const FACT=/bao nhieu|may (ngay|thang)|toi da/;
 const reg=(id,name,ex,m,run)=>A.registerSkill({id,priority:true,n:[name,name],d:[name,name],ex:[ex,ex],m,run});
 reg('adv-profile','Hồ sơ toàn diện','Thông tin nhân viên …',
- q=>(/^(cho (toi|minh) )?(xem )?(thong tin|ho so|tong quan)\b/.test(q)||/(nghi|phep).{0,30}(bao nhieu|may ngay|con lai)|(bao nhieu|may) ngay (nghi|phep)/.test(q))&&peopleIn(q).length>0,
+ q=>(/^(cho (toi|minh) )?(xem )?(thong tin|ho so|tong quan)\b/.test(q)||/(nghi|phep).{0,30}(bao nhieu|may ngay|con lai)|(bao nhieu|may) ngay (nghi|phep)/.test(q)||/(luong|phu cap|tham nien|hop dong)( cua| cho)? /.test(q)&&!/soan|luat|tu van|cham dut|thu viec|toi thieu|tinh /.test(q))&&peopleIn(q).length>0,
  q=>{const f=peopleIn(q);return f.length>1?pick(f,'thông tin'):profile(f[0])});
 reg('adv-workdays','Tính ngày làm việc','Từ 1/4 đến 30/4 có bao nhiêu ngày làm việc',
  q=>/(ngay (lam viec|cong|le)|bao nhieu ngay)/.test(q)&&parseDates(q).length>=2&&!/^(xin|tao)\b|xin nghi/.test(q),workdays);
@@ -201,5 +234,6 @@ reg('adv-paycheck','Kiểm tra bảng lương','Làm bảng lương tháng này'
 reg('adv-flow','Quy trình nghiệp vụ','Quy trình tuyển dụng',q=>/quy trinh|cac buoc/.test(q)&&FLOW.some(x=>x[1].test(q))&&!/cham dut|sa thai|ky luat/.test(q),flow);
 reg('adv-advice','Tham mưu quyết định','Tư vấn chấm dứt hợp đồng',
  q=>ADVICE.some(x=>x[1].test(q))&&!FACT.test(q)&&/tu van|tham muu|co nen|nen (lam|xu ly)|muon|xu ly|the nao de|lam sao|cach |thu tuc|quy trinh|rui ro|duoc khong/.test(q)&&!/^(xin|toi muon xin|tao don)\b/.test(q),advise);
+reg('adv-draft','Soạn văn bản HR','Soạn quyết định chấm dứt hợp đồng',q=>/^(soan|viet|tao|lap)\b|^mau\b/.test(q)&&(DOCS.some(x=>x[1].test(q))||/van ban|quyet dinh|thong bao|bien ban/.test(q))&&!/don xin|don nghi/.test(q),draft);
 reg('adv-ideas','Đề xuất chức năng','Đề xuất thêm chức năng',q=>/de xuat.{0,20}(chuc nang|tinh nang)|(chuc nang|tinh nang) (nao )?(con thieu|nen them)/.test(q),()=>({text:'Những chức năng nên cân nhắc thêm:',items:IDEAS.map(t=>({text:'• '+t}))}));
 })();

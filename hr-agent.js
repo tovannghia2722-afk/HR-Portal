@@ -184,8 +184,23 @@ function navigate(q){
   if(/^(mo|vao|xem|den|di toi|open|go to) /.test(q)&&(hits.length===1||hits[0].s>hits[1].s)){close();go(hits[0].r);return R(tx("Đã mở ","Opened ")+t(hits[0].key))}
   return R(tx("Các trang phù hợp:","Matching pages:"),{buttons:hits.slice(0,6).map(x=>openBtn(x.r,t(x.key)))});
 }
+/* Nhớ người vừa nhắc trong phiên để hỏi tiếp "anh ấy", "chị ấy", "người đó". Chỉ nằm trong bộ nhớ trang. */
+let lastPerson=null;
+const PRONOUN=/\b(anh ay|chi ay|ban ay|anh do|chi do|nguoi do|nguoi nay|nhan vien do|nhan vien nay|ban do)\b/;
+function followUp(q){
+  if(lastPerson&&lastPerson.by===ME.id&&PRONOUN.test(q))return q.replace(PRONOUN,norm(lastPerson.name));
+  const full=P.filter(e=>e.name&&(" "+q+" ").includes(" "+norm(e.name)+" "));
+  if(full.length===1)lastPerson={name:full[0].name,by:ME.id};
+  return null;
+}
+/* Gợi ý kỹ năng gần nhất khi không hiểu câu hỏi (so từ trùng với tên và ví dụ). */
+function nearest(q){
+  const words=new Set(q.split(" ").filter(w=>w.length>2));
+  return mine().filter(s=>s.ex&&s.id!=="help").map(s=>[s,new Set(norm(s.n[0]+" "+s.ex[0]).split(" ").filter(w=>words.has(w))).size]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>({label:x[0].ex[0],run:()=>ask(x[0].ex[0])}));
+}
 function answer(raw){
-  const q=norm(raw).replace(/[?!.]+$/,"").trim();
+  let q=norm(raw).replace(/[?!.]+$/,"").trim();
+  const next=followUp(q);if(next)q=raw=next;
   if(pending){
     if(/^(huy|thoi|cancel|stop)\b/.test(q)){pending=null;return R(tx("Đã bỏ.","Dropped."))}
     if(dates(q).length)return leaveDraft(q,raw);
@@ -194,7 +209,9 @@ function answer(raw){
   if(/^(mo|open|go to) /.test(q)){const n=navigate(q);if(n)return n}
   const s=S.find(x=>x.m(q));
   if(s){if(!mine().includes(s))return R(tx("Việc này cần quyền quản lý/HR.","This needs manager or HR access."));return s.run(q,raw)}
-  return navigate(q)||R(tx("Mình chưa hiểu. Gõ \"trợ giúp\" để xem các việc mình làm được.","I did not get that. Type \"help\" to see what I can do."),{buttons:[{label:tx("Trợ giúp","Help"),run:()=>ask(tx("trợ giúp","help"))}]});
+  const page=navigate(q);if(page)return page;
+  const near=nearest(q);
+  return R(near.length?tx("Mình chưa hiểu rõ. Có phải bạn muốn hỏi:","Not sure I got that. Did you mean:"):tx("Mình chưa hiểu. Gõ \"trợ giúp\" để xem các việc mình làm được.","I did not get that. Type \"help\" to see what I can do."),{buttons:near.concat({label:tx("Trợ giúp","Help"),run:()=>ask(tx("trợ giúp","help"))})});
 }
 
 /* ---------- giao diện ---------- */
@@ -265,6 +282,7 @@ const css=document.createElement("style");css.textContent=`
 .hxag-t{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 .hxag-rows{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin-top:8px}
 .hxag-rows b{text-align:right;overflow-wrap:anywhere}
+.hxag-item>div:first-child{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 .hxag-item{margin-top:8px;padding-top:8px;border-top:1px solid var(--bd-strong,#ccd)}
 .hxag-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .hxag-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0}
@@ -294,7 +312,7 @@ const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.j
 const loadSuperAgent=()=>{if(document.querySelector('script[data-hr-super-agent]'))return;const agent=document.createElement("script");agent.src="./hr-agent-super.js?v=20261226.4";agent.defer=true;agent.setAttribute("data-hr-super-agent","1");document.head.appendChild(agent)};
 const loadKb=()=>{const kb=document.createElement("script");kb.src="./hr-law-kb.js?v=20261226.2";kb.onload=loadModules;kb.onerror=loadModules;document.head.appendChild(kb)};
 const loadModules=()=>{const m=document.createElement("script");m.src="./hr-agent-modules.js?v=20261226.2";m.onload=loadAdvisor;m.onerror=loadAdvisor;document.head.appendChild(m)};
-const loadAdvisor=()=>{const a=document.createElement("script");a.src="./hr-agent-advisor.js?v=20261226.1";a.onload=loadSuperAgent;a.onerror=loadSuperAgent;document.head.appendChild(a)};
+const loadAdvisor=()=>{const a=document.createElement("script");a.src="./hr-agent-advisor.js?v=20261226.2";a.onload=loadSuperAgent;a.onerror=loadSuperAgent;document.head.appendChild(a)};
 legalExt.onload=loadKb;legalExt.onerror=loadKb;document.head.appendChild(legalExt);
 setInterval(sync,700);sync();
 })();

@@ -681,3 +681,7 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 ## 2026-12-26 — Agent cố vấn HR
 - `hr-agent-advisor.js`: hồ sơ nhân viên toàn diện, ngày làm việc, quyết toán TNCN (chỉ tính khi có tham số luật), rà soát rủi ro, tham mưu theo BLLĐ, quy trình, kiểm tra bảng lương. Chỉ đọc; nhân viên chỉ xem chi tiết của mình.
 - Đã thử với dữ liệu giả: 97/97 câu vào đúng kỹ năng, 3 vai trò không lỗi. Chưa thử trên Supabase thật; nội dung tham mưu chưa đối chiếu lại toàn văn luật.
+
+## 2026-12-26 — Agent: soạn văn bản, hỏi tiếp, gợi ý, xuất rủi ro
+- 6 mẫu văn bản (HR, sao chép/tải .doc), nhớ người vừa nhắc ("anh ấy"), gợi ý khi không hiểu, xuất rủi ro ra CSV.
+- Đã thử dữ liệu giả: 101/101, 3 vai trò không lỗi. Chưa thử dữ liệu thật; mẫu văn bản cần người phụ trách rà trước khi dùng.
