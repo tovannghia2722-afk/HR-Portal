@@ -711,3 +711,6 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 
 ## 2026-12-26 — Agent: hiểu viết tắt, lỗi gõ
 - Khi câu gốc không khớp: mở viết tắt và sửa lỗi gõ rồi thử lại; không tự đoán thao tác ghi. Giữ hướng miễn phí, không nối API (chủ dự án quyết định).
+
+## 2026-12-26 — Agent: hỏi tiếp, so sánh, lọc nhân viên
+- "còn lương thì sao", "còn B thì sao"; so sánh hai người (vẫn giữ quyền xem); lọc theo lương, ngày vào, phép, hợp đồng, thâm niên (HR). Thử dữ liệu giả, chưa thử thật.

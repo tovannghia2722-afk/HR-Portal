@@ -402,5 +402,37 @@ function lists(q){
 }
 reg('adv-list','Hỏi danh sách nhân sự','Phòng Kế toán có bao nhiêu người',
  q=>!/soan|tu van|luat|kpi|chi phi|tuyen|bao cao|quy trinh/.test(q)&&(/sinh (nhat )?(trong )?thang (\d|nay|sau)|luong (cao|thap) nhat|(bao nhieu|tong so|may) (nhan vien|nhan su)|(co|gom) (bao nhieu|may) phong ban|danh sach phong ban/.test(q)||(/(phong|bo phan) /.test(q)&&/bao nhieu|may nguoi|gom (ai|nhung ai)|co ai|co nhung ai|danh sach/.test(q)&&!!deptIn(q))),lists);
+/* ── So sánh hai người ── */
+function compare(q){
+ const who=peopleIn2(q);
+ if(who.length<2)return {text:'Cho mình đủ họ tên hai người, ví dụ: "so sánh Nguyễn Văn A và Trần Thị B".'};
+ const [a,b]=who,v=(e,f)=>{const self=String(e.id)===String(ME.id);return !(f[1]||hr()||self)?'Không có quyền':(f[0](e)||'—')};
+ const F=[['Phòng ban',[e=>e.dept,true]],['Chức vụ',[e=>e.pos,true]],['Ngày vào',[e=>e.start_date&&fd(e.start_date),false]],['Thâm niên',[e=>{const r=leaveRight(e.start_date,td);return r&&r.years+' năm '+(r.months%12)+' tháng'},false]],['Lương cơ bản',[e=>{const s=salOf(e.id);return s&&money(s.sal)},false]],['Phụ cấp',[e=>{const s=salOf(e.id);return s&&money(s.al)},false]],['Hợp đồng',[e=>{const c=curContract(e);return c&&(c.type||'—')+(c.end_date?' đến '+fd(c.end_date):'')},false]],['Phép đã nghỉ năm nay',[e=>leaveUsed(e)+' ngày',false]]];
+ return {text:'So sánh '+a.name+' và '+b.name+':',rows:F.map(x=>[x[0],v(a,x[1])+'  |  '+v(b,x[1])])};
+}
+const peopleIn2=q=>{const s=' '+q+' ';return P.filter(e=>e.name&&s.includes(' '+norm(e.name)+' ')).sort((x,y)=>s.indexOf(' '+norm(x.name)+' ')-s.indexOf(' '+norm(y.name)+' '))};
+
+/* ── Lọc nhân viên theo điều kiện ── */
+function filter(q){
+ if(!hr())return deny;
+ const d=deptIn(q),base=active().filter(e=>!d||e.dept===d),where=d?' phòng '+d:'';
+ const out=(title,list,line)=>({text:title+where+': '+(list.length?list.length+' người':'không có ai'),items:list.slice(0,25).map(e=>({text:'• '+e.name+(line?' · '+line(e):'')})).concat(list.length>25?[{text:'… và '+(list.length-25)+' người nữa'}]:[])});
+ const sal=e=>+(salOf(e.id)||{}).sal||0;
+ let m=q.match(/luong (?:co ban )?(tren|duoi|tu|hon) (\d+(?:[.,]\d+)?) ?(trieu|tr)?/);
+ if(m){const n=parseFloat(m[2].replace(',','.')),v=n<1000?n*1e6:n,low=m[1]==='duoi';
+  return out('Lương cơ bản '+(low?'dưới':m[1]==='tu'?'từ':'trên')+' '+money(v),base.filter(e=>sal(e)>0&&(low?sal(e)<v:m[1]==='tu'?sal(e)>=v:sal(e)>v)).sort((x,y)=>sal(y)-sal(x)),e=>money(sal(e)))}
+ m=q.match(/vao (?:lam |cong ty )?(?:trong )?(nam (20\d\d|nay|ngoai|truoc)|thang (\d{1,2}|nay|truoc))/);
+ if(m){let key,label;
+  if(m[2]){const y=m[2]==='nay'?+td.slice(0,4):/ngoai|truoc/.test(m[2])?+td.slice(0,4)-1:+m[2];key=String(y);label='năm '+y}
+  else{const x=new Date(td.slice(0,7)+'-15T12:00:00');if(m[3]==='truoc')x.setMonth(x.getMonth()-1);else if(m[3]!=='nay')x.setMonth(+m[3]-1);key=iso(x).slice(0,7);label='tháng '+key.slice(5)+'/'+key.slice(0,4)}
+  return out('Vào làm '+label,base.filter(e=>String(e.start_date||'').startsWith(key)),e=>fd(e.start_date))}
+ if(/chua (co|ky) hop dong/.test(q))return out('Chưa có hợp đồng trong hệ thống',base.filter(e=>!curContract(e)));
+ if(/(nhieu|it) (ngay )?phep|phep (con )?(nhieu|it) nhat/.test(q)){const few=/\bit\b/.test(q),rest=e=>{const r=leaveRight(e.start_date,td);return r?Math.round((r.total-leaveUsed(e))*10)/10:null},l=base.filter(e=>rest(e)!=null).sort((x,y)=>few?rest(x)-rest(y):rest(y)-rest(x)).slice(0,5);return out('Còn '+(few?'ít':'nhiều')+' phép nhất',l,e=>rest(e)+' ngày')}
+ const newest=/moi (vao|nhat)/.test(q),l=base.filter(e=>e.start_date).sort((x,y)=>String(x.start_date).localeCompare(String(y.start_date))*(newest?-1:1)).slice(0,5);
+ return out(newest?'Vào làm gần đây nhất':'Thâm niên lâu nhất',l,e=>'vào '+fd(e.start_date));
+}
+reg('adv-filter','Lọc nhân viên','Ai vào làm năm nay',
+ q=>!/soan|tu van|luat|toi thieu|quy dinh|tuyen|xin /.test(q)&&/(\bai\b|nhung ai|nhan vien|nguoi nao|danh sach).*(luong (co ban )?(tren|duoi|tu|hon) \d|vao (lam |cong ty )?(trong )?(nam|thang) |chua (co|ky) hop dong|(nhieu|it) (ngay )?phep|phep (con )?(nhieu|it) nhat|tham nien (cao|lau)|lam (viec )?lau nhat|moi vao|vao lam moi nhat)/.test(q),filter);
+reg('adv-compare','So sánh hai nhân viên','So sánh hai nhân viên',q=>/^so sanh /.test(q)&&!/luong (voi )?thang/.test(q)&&(peopleIn2(q).length>=2||/nhan vien|hai nguoi/.test(q)),compare);
 reg('adv-ideas','Đề xuất chức năng','Đề xuất thêm chức năng',q=>/de xuat.{0,20}(chuc nang|tinh nang)|(chuc nang|tinh nang) (nao )?(con thieu|nen them)/.test(q),()=>({text:'Những chức năng nên cân nhắc thêm:',items:IDEAS.map(t=>({text:'• '+t}))}));
 })();

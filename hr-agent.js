@@ -187,10 +187,21 @@ function navigate(q){
 /* Nhớ người vừa nhắc trong phiên để hỏi tiếp "anh ấy", "chị ấy", "người đó". Chỉ nằm trong bộ nhớ trang. */
 let lastPerson=null;
 const PRONOUN=/\b(anh ay|chi ay|ban ay|anh do|chi do|nguoi do|nguoi nay|nhan vien do|nhan vien nay|ban do)\b/;
+const FIELDWORD=/^(so dien thoai|sdt|dien thoai|email|luong|phu cap|hop dong|chuc vu|phong ban|ngay sinh|sinh nhat|ngay vao|ngay vao lam|tham nien|phep|ngay phep|so ngay phep|tai khoan|cccd|dia chi|tai san|lien he khan cap|ma so thue|ma nhan vien|nguoi phu thuoc)$/;
 function followUp(q){
-  if(lastPerson&&lastPerson.by===ME.id&&PRONOUN.test(q))return q.replace(PRONOUN,norm(lastPerson.name));
+  const mem=lastPerson&&lastPerson.by===ME.id?lastPerson:null;
+  if(mem&&PRONOUN.test(q))return q.replace(PRONOUN,norm(mem.name));
   const full=P.filter(e=>e.name&&(" "+q+" ").includes(" "+norm(e.name)+" "));
-  if(full.length===1)lastPerson={name:full[0].name,by:ME.id};
+  const tail=q.replace(/^(the |vay )?con /,"").replace(/ (thi sao|sao|the nao)$/,""),asking=tail!==q;
+  if(full.length===1){
+    const name=norm(full[0].name);
+    /* "còn B thì sao": hỏi lại đúng câu vừa hỏi cho người khác. */
+    const again=asking&&tail===name&&mem&&mem.q&&mem.q.includes(norm(mem.name))?mem.q.replace(norm(mem.name),name):null;
+    lastPerson={name:full[0].name,by:ME.id,q:again||q};
+    return again;
+  }
+  /* "còn phụ cấp thì sao", "email?": hỏi tiếp về người vừa nhắc. */
+  if(mem&&!full.length&&FIELDWORD.test(tail)){const next=tail+" cua "+norm(mem.name);mem.q=next;return next}
   return null;
 }
 /* "Dạy" Agent: khi người dùng chọn một gợi ý cho câu chưa hiểu thì nhớ cách hỏi đó.
@@ -349,7 +360,7 @@ const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.j
 const loadSuperAgent=()=>{if(document.querySelector('script[data-hr-super-agent]'))return;const agent=document.createElement("script");agent.src="./hr-agent-super.js?v=20261226.4";agent.defer=true;agent.setAttribute("data-hr-super-agent","1");document.head.appendChild(agent)};
 const loadKb=()=>{const kb=document.createElement("script");kb.src="./hr-law-kb.js?v=20261226.2";kb.onload=loadModules;kb.onerror=loadModules;document.head.appendChild(kb)};
 const loadModules=()=>{const m=document.createElement("script");m.src="./hr-agent-modules.js?v=20261226.2";m.onload=loadAdvisor;m.onerror=loadAdvisor;document.head.appendChild(m)};
-const loadAdvisor=()=>{const a=document.createElement("script");a.src="./hr-agent-advisor.js?v=20261226.6";a.onload=loadAccounting;a.onerror=loadAccounting;document.head.appendChild(a)};
+const loadAdvisor=()=>{const a=document.createElement("script");a.src="./hr-agent-advisor.js?v=20261226.7";a.onload=loadAccounting;a.onerror=loadAccounting;document.head.appendChild(a)};
 const loadAccounting=()=>{const c=document.createElement("script");c.src="./hr-agent-accounting.js?v=20261226.1";c.onload=loadInsights;c.onerror=loadInsights;document.head.appendChild(c)};
 const loadInsights=()=>{const n=document.createElement("script");n.src="./hr-agent-insights.js?v=20261226.3";n.onload=loadSuperAgent;n.onerror=loadSuperAgent;document.head.appendChild(n)};
 legalExt.onload=loadKb;legalExt.onerror=loadKb;document.head.appendChild(legalExt);
