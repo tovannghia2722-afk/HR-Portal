@@ -703,3 +703,8 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 ## 2026-12-26 — Agent: phân tích và tác vụ nhanh
 - `hr-agent-insights.js`: chi phí tuyển một người, hồ sơ còn thiếu, bảng phép năm, cơ cấu nhân sự, đi trễ (mặc định sau 08:30), tăng ca, gợi ý KPI, giao checklist (có xác nhận, cảnh báo trùng), báo cáo tháng (Word).
 - Thử dữ liệu giả: 123/123, 3 vai trò không lỗi. Chưa thử dữ liệu thật.
+
+## 2026-12-26 — Agent: trả đúng thông tin được hỏi
+- `adv-field` (hỏi một thông tin của một người) và `adv-list` (phòng ban, sĩ số, sinh nhật, lương cao/thấp nhất). Người không phải HR chỉ xem được email, phòng ban, chức vụ, mã, trạng thái của người khác.
+- Thêm menu chức năng theo nhóm, liên hệ khẩn cấp/lịch sử công tác, sửa đếm đi trễ theo giờ địa phương, `scripts/test-agent-routing.cjs` chạy trong CI.
+- Thử dữ liệu giả; chưa thử dữ liệu thật. Agent vẫn theo luật/từ khóa, không phải mô hình ngôn ngữ.

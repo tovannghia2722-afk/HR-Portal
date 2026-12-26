@@ -47,12 +47,12 @@ async function masterRows(){
 async function quality(){
  if(!hr())return deny;
  const master=await masterRows(),info=id=>{const r=master.find(x=>String(x.user_id||(x.data||{}).user_id)===String(id))||{};return Object.assign({},r,r.data||{})};
- const FIELDS=[['Ngày vào làm',e=>e.start_date],['Ngày sinh',e=>e.birthday],['Điện thoại',e=>e.phone],['Phòng ban',e=>e.dept],['Mã số thuế',e=>e.tax_code],['Mức lương',e=>+(salOf(e.id)||{}).sal>0],['Hợp đồng',e=>(DB.contracts||[]).some(c=>String(c.user_id)===String(e.id))],['Số CCCD',e=>info(e.id).id_no],['Tài khoản ngân hàng',e=>info(e.id).bank_no]];
+ const FIELDS=[['Ngày vào làm',e=>e.start_date],['Ngày sinh',e=>e.birthday],['Điện thoại',e=>e.phone],['Phòng ban',e=>e.dept],['Mã số thuế',e=>e.tax_code],['Mức lương',e=>+(salOf(e.id)||{}).sal>0],['Hợp đồng',e=>(DB.contracts||[]).some(c=>String(c.user_id)===String(e.id))],['Liên hệ khẩn cấp',e=>e.emergency_contact_name&&e.emergency_contact_phone],['Số CCCD',e=>info(e.id).id_no],['Tài khoản ngân hàng',e=>info(e.id).bank_no]];
  const list=active().map(e=>({e,miss:FIELDS.filter(f=>!f[1](e)).map(f=>f[0])}));
  const count={};list.forEach(x=>x.miss.forEach(f=>count[f]=(count[f]||0)+1));
  const bad=list.filter(x=>x.miss.length).sort((a,b)=>b.miss.length-a.miss.length),done=list.length?Math.round((1-sum(list,x=>x.miss.length)/(list.length*FIELDS.length))*100):100;
  if(!bad.length)return {text:'Hồ sơ của '+list.length+' nhân viên đã đủ các trường mình kiểm tra.'};
- return {text:'Hồ sơ đầy đủ '+done+'%. '+bad.length+'/'+list.length+' người còn thiếu thông tin:',rows:top(count,9).map(x=>[x[0],'thiếu '+x[1]+' người']),items:bad.slice(0,5).map(x=>({text:'• '+x.e.name+': '+x.miss.join(', ')})),
+ return {text:'Hồ sơ đầy đủ '+done+'%. '+bad.length+'/'+list.length+' người còn thiếu thông tin:',rows:top(count,10).map(x=>[x[0],'thiếu '+x[1]+' người']),items:bad.slice(0,5).map(x=>({text:'• '+x.e.name+': '+x.miss.join(', ')})),
   buttons:[{label:'Xuất Excel',primary:true,run:()=>csv('ho-so-thieu-'+td+'.csv',[['Họ tên','Phòng ban','Còn thiếu'],...bad.map(x=>[x.e.name,x.e.dept||'',x.miss.join('; ')])])},open('emp','Bổ sung hồ sơ')].filter(Boolean)};
 }
 
@@ -91,7 +91,8 @@ function late(q){
  if(!hr()&&!isManager())return {text:'Việc này cần quyền quản lý/HR.'};
  const month=monthArg(q),m=q.match(/sau (\d{1,2})(?:h|:| gio )(\d{2})?/),start=m?String(+m[1]).padStart(2,'0')+':'+(m[2]||'00'):'08:30';
  const rows=AT.filter(a=>String(a.day).startsWith(month)&&a.check_in),count={},noOut={};
- rows.forEach(a=>{const t=String(a.check_in).match(/(?:T| )?(\d{2}:\d{2})/);if(t&&t[1]>start)count[a.user_id]=(count[a.user_id]||0)+1;if(!a.check_out&&a.day<td)noOut[a.user_id]=(noOut[a.user_id]||0)+1});
+ /* check_in lưu kèm múi giờ (trả về dạng UTC) nên đổi sang giờ của máy, giống trang chấm công. */
+ rows.forEach(a=>{const d=new Date(a.check_in),t=isNaN(d)?'':d.toTimeString().slice(0,5);if(t&&t>start)count[a.user_id]=(count[a.user_id]||0)+1;if(!a.check_out&&a.day<td)noOut[a.user_id]=(noOut[a.user_id]||0)+1});
  if(!rows.length)return {text:'Chưa có dữ liệu chấm công tháng '+month.slice(5)+'/'+month.slice(0,4)+' mà bạn được xem.',buttons:[open('att','Mở chấm công')].filter(Boolean)};
  return {text:'Chấm công tháng '+month.slice(5)+'/'+month.slice(0,4)+' (tính trễ khi vào sau '+start+'):',rows:[['Lượt chấm công',rows.length],['Lượt đi trễ',sum(Object.values(count),x=>x)],['Quên chấm ra',sum(Object.values(noOut),x=>x)]],
   items:top(count,8).map(x=>({text:'• '+(emp(x[0]).name||'?')+': trễ '+x[1]+' lần'})).concat({text:'Giờ vào chuẩn khác thì hỏi "đi trễ sau 9h". Chưa trừ ca làm riêng và đơn giải trình.'}),buttons:[open('att','Mở chấm công'),open('attAdjust','Giải trình công')].filter(Boolean)};
@@ -147,7 +148,24 @@ function monthly(q){
  return {text:'Báo cáo nhân sự tháng '+mm+':',rows,buttons:[{label:'Tải Word',primary:true,run:()=>save('bao-cao-nhan-su-'+month+'.doc','application/msword','<html><meta charset="utf-8"><body style="font-family:Times New Roman;font-size:13pt"><h2>BÁO CÁO NHÂN SỰ THÁNG '+mm+'</h2><p>Ngày lập: '+fd(td)+'</p><h3>1. Số liệu chính</h3>'+table(rows)+'<h3>2. Cơ cấu theo phòng ban</h3>'+table(top(d.dept,30))+'<h3>3. Nhận xét và đề xuất</h3><p>……………</p></body></html>')},ask('Đi trễ','phân tích đi trễ tháng '+(+month.slice(5))),ask('Tăng ca','phân tích tăng ca tháng '+(+month.slice(5)))]};
 }
 
+/* ── Menu chức năng theo nhóm ── */
+const MENU=[
+['Nhân sự & hồ sơ','hr',['Hồ sơ nào còn thiếu thông tin','Thống kê cơ cấu nhân sự','Bản tin hôm nay','Hợp đồng sắp hết hạn 60 ngày','Xuất lịch nhắc hạn hợp đồng']],
+['Nghỉ phép & chấm công','all',['Số ngày phép còn lại','Ai nghỉ hôm nay','Từ 1/4/2027 đến 30/4/2027 có bao nhiêu ngày làm việc']],
+['Quản lý đội ngũ','mg',['Duyệt đơn nghỉ','Ai đi trễ nhiều nhất tháng này','Phân tích tăng ca tháng này','Gợi ý KPI cho kế toán']],
+['Lương & kế toán','hr',['Làm bảng lương tháng này','Bút toán lương tháng này','Tổng hợp phải nộp tháng này','Lịch hạn nộp kế toán','Danh sách chi lương qua ngân hàng','Đối chiếu lương với tháng trước','Chi phí nhân sự theo phòng ban']],
+['Của tôi','all',['Phiếu lương của tôi','Tính quyền lợi nghỉ việc của tôi','Công việc quá hạn','Nhiệm vụ của tôi']],
+['Luật, thuế & tham mưu','all',['Trợ cấp thôi việc tính thế nào','Tư vấn chấm dứt hợp đồng','Rà soát rủi ro nhân sự','Quyết toán thuế năm 2026 thu nhập 360 triệu 1 người phụ thuộc']],
+['Văn bản & quy trình','hr',['Soạn văn bản','Quy trình tuyển dụng','Quy trình đào tạo','Bảng phép năm toàn công ty','Báo cáo nhân sự tháng này']]
+];
+const allowedMenu=()=>MENU.filter(m=>m[1]==='all'||hr()||(m[1]==='mg'&&isManager())).map(m=>[m[0],m[2].filter(x=>hr()||x!=='Rà soát rủi ro nhân sự')]);
+function menu(q){
+ const g=allowedMenu().find(m=>norm('nhom '+m[0])===norm(q));
+ if(g)return {text:g[0]+' — bấm để chạy:',buttons:g[1].map(x=>ask(x,x)).concat(ask('← Tất cả nhóm','trợ giúp'))};
+ return {text:'Mình giúp được các nhóm việc dưới đây. Bấm một nhóm, hoặc gõ thẳng câu hỏi (ví dụ "thông tin nhân viên" kèm tên).',buttons:allowedMenu().map(m=>ask(m[0],'nhóm '+m[0]))};
+}
 const reg=(id,name,ex,m,run)=>A.registerSkill({id,priority:true,n:[name,name],d:[name,name],ex:[ex,ex],m,run});
+reg('ins-menu','Menu chức năng','Trợ giúp',q=>/^(tro giup|help|menu|huong dan|(xem )?(danh sach )?(chuc nang|ky nang)|(ban|agent|minh) (lam|giup) duoc (nhung )?gi)$/.test(q)||MENU.some(m=>norm('nhom '+m[0])===norm(q)),menu);
 reg('ins-hire','Chi phí tuyển một người','Tuyển 1 người lương 15 triệu tốn bao nhiêu',q=>/(tuyen|thue)( them)?( \d+| mot)? (nguoi|nhan vien).{0,40}luong \d|chi phi tuyen.{0,30}luong \d/.test(q),hireCost);
 reg('ins-quality','Hồ sơ còn thiếu','Hồ sơ nào còn thiếu thông tin',q=>/(ho so|du lieu|thong tin).{0,20}(con thieu|chua du|chua day du)|(ai|nhung ai).{0,10}(con )?thieu (ho so|thong tin|ma so|cccd|tai khoan)/.test(q),quality);
 reg('ins-leave','Bảng phép năm','Bảng phép năm toàn công ty',q=>/bang (theo doi )?phep|phep (nam )?(toan (cong ty|bo)|cua (cong ty|moi nguoi|tat ca))|tong hop phep/.test(q),leaveTable);

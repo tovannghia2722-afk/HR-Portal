@@ -57,8 +57,10 @@ function profile(e){
  rows.push(['Đã nghỉ phép năm '+yr,annual+' ngày'],['Tổng ngày nghỉ đã duyệt '+yr,sum(()=>true)+' ngày'],['Đơn nghỉ chờ duyệt',pending]);
  rows.push(['Hợp đồng',ct?(ct.type||'—')+' · '+fd(ct.start_date)+' → '+(ct.end_date?fd(ct.end_date):'không thời hạn'):'Chưa có trong hệ thống']);
  if(sl)rows.push(['Lương cơ bản',money(sl.sal)],['Phụ cấp',money(sl.al)]);
+ rows.push(['Liên hệ khẩn cấp',[e.emergency_contact_name,e.emergency_contact_phone].filter(Boolean).join(' · ')||'Chưa khai']);
  rows.push(['Người phụ thuộc đã xác nhận',deps],['Tài sản đang giữ',assets.join(', ')||'—']);
- return {text:'Hồ sơ '+e.name,rows,buttons:hr()?[{label:'Mở hồ sơ',run:()=>{A.close();go('emp',{user:e.id})}}]:[]};
+ const history=(DB.employee_history||[]).filter(h=>String(h.user_id||h.employee_id)===String(e.id)).map(h=>[String(h.effective_date||h.created_at||''),[h.old_value,h.new_value].filter(Boolean).join(' → ')||h.change_type||'Thay đổi',h.reason]).sort((x,y)=>y[0].localeCompare(x[0])).slice(0,5);
+ return {text:'Hồ sơ '+e.name,rows,items:history.map(h=>({text:'• '+fd(h[0])+' · '+h[1]+(h[2]?' · '+h[2]:'')})),buttons:hr()?[{label:'Mở hồ sơ',run:()=>{A.close();go('emp',{user:e.id})}}]:[]};
 }
 
 /* ── Ngày làm việc giữa hai mốc ── */
@@ -318,7 +320,7 @@ const IDEAS=['Nhắc tự động hạn hợp đồng, thử việc qua email ho
 const FACT=/bao nhieu|may (ngay|thang)|toi da/;
 const reg=(id,name,ex,m,run)=>A.registerSkill({id,priority:true,n:[name,name],d:[name,name],ex:[ex,ex],m,run});
 reg('adv-profile','Hồ sơ toàn diện','Thông tin nhân viên …',
- q=>(/^(cho (toi|minh) )?(xem )?(thong tin|ho so|tong quan)\b/.test(q)||/(nghi|phep).{0,30}(bao nhieu|may ngay|con lai)|(bao nhieu|may) ngay (nghi|phep)/.test(q)||/(luong|phu cap|tham nien|hop dong)( cua| cho)? /.test(q)&&!/soan|luat|tu van|cham dut|thu viec|toi thieu|tinh /.test(q))&&peopleIn(q).length>0,
+ q=>(/^(cho (toi|minh) )?(xem )?(thong tin|ho so|tong quan)\b/.test(q)||/lien he khan cap|lich su cong tac/.test(q)||/(nghi|phep).{0,30}(bao nhieu|may ngay|con lai)|(bao nhieu|may) ngay (nghi|phep)/.test(q)||/(luong|phu cap|tham nien|hop dong)( cua| cho)? /.test(q)&&!/soan|luat|tu van|cham dut|thu viec|toi thieu|tinh /.test(q))&&peopleIn(q).length>0,
  q=>{const f=peopleIn(q);return f.length>1?pick(f,'thông tin'):profile(f[0])});
 reg('adv-workdays','Tính ngày làm việc','Từ 1/4 đến 30/4 có bao nhiêu ngày làm việc',
  q=>/(ngay (lam viec|cong|le)|bao nhieu ngay)/.test(q)&&parseDates(q).length>=2&&!/^(xin|tao)\b|xin nghi/.test(q),workdays);
@@ -334,5 +336,71 @@ reg('adv-settle','Quyền lợi khi nghỉ việc','Tính quyền lợi nghỉ v
 reg('adv-cost','Quỹ lương và giả lập','Chi phí nhân sự theo phòng ban',q=>/quy luong|chi phi (nhan su|luong)/.test(q)||/tang luong.{0,30}\d/.test(q)&&!/toi thieu|co so|luat/.test(q),costReport);
 reg('adv-remind','Lịch nhắc hạn','Xuất lịch nhắc hạn hợp đồng',q=>/(xuat|tai|tao).{0,10}lich (nhac|het han)|nhac han (hop dong|thu viec)/.test(q),reminders);
 reg('adv-holidays','Nạp ngày lễ 2027','Thêm ngày lễ 2027',q=>/^(them|nap|nhap|cap nhat)\b.{0,20}(ngay le|nghi le|lich le)/.test(q),addHolidays);
+/* ── Hỏi gì trả đúng cái đó: một hoặc vài thông tin của một người ── */
+const masterOf=async id=>{try{const r=await sb.from('hx_records').select('*').eq('kind','emp_master').eq('user_id',id).limit(1);const x=r&&r.data&&r.data[0];return x?Object.assign({},x,x.data||{}):{}}catch(e){return {}}};
+const curContract=e=>contractsOf(e.id)[0];
+const leaveUsed=e=>L.filter(l=>String(l.user_id)===String(e.id)&&l.status==='Duyet'&&String(l.from_date).slice(0,4)===td.slice(0,4)&&/phép năm|phep nam|annual/i.test(l.type||'')).reduce((n,l)=>n+dl(l.from_date,l.to_date).length,0);
+/* [câu khớp, nhãn, công khai trong công ty?, lấy giá trị] */
+const FIELDS=[
+[/so dien thoai|\bsdt\b|dien thoai|lien lac/,'Số điện thoại',false,e=>e.phone],
+[/\be ?mail\b|thu dien tu/,'Email',true,e=>e.email],
+[/ngay sinh|sinh nhat|sinh ngay|sinh nam|bao nhieu tuoi|may tuoi/,'Ngày sinh',false,e=>e.birthday&&fd(e.birthday)+' ('+(+td.slice(0,4)-+String(e.birthday).slice(0,4))+' tuổi)'],
+[/ngay vao|vao lam|vao cong ty|bat dau lam/,'Ngày vào làm',false,e=>e.start_date&&fd(e.start_date)],
+[/tham nien|lam (duoc )?bao lau|may nam kinh nghiem o/,'Thâm niên',false,e=>{const r=leaveRight(e.start_date,td);return r&&r.years+' năm '+(r.months%12)+' tháng'}],
+[/phong ban|phong nao|bo phan|thuoc phong/,'Phòng ban',true,e=>e.dept],
+[/chuc vu|chuc danh|vi tri|lam gi/,'Chức vụ',true,e=>e.pos],
+[/ma nhan vien|ma so nhan vien|\bmsnv\b/,'Mã nhân viên',true,e=>e.employee_code],
+[/ma so thue|\bmst\b/,'Mã số thuế',false,e=>e.tax_code],
+[/trang thai|con lam|nghi viec chua/,'Trạng thái',true,e=>empIsActive(e)?'Đang làm việc':'Đã nghỉ việc'],
+[/\bluong\b|thu nhap/,'Lương cơ bản',false,e=>{const s=salOf(e.id);return s&&money(s.sal)}],
+[/phu cap/,'Phụ cấp',false,e=>{const s=salOf(e.id);return s&&money(s.al)}],
+[/loai hop dong|hop dong (gi|loai nao)|\bhop dong\b/,'Hợp đồng',false,e=>{const c=curContract(e);return c&&(c.type||'—')+' · từ '+fd(c.start_date)+(c.end_date?' đến '+fd(c.end_date):', không thời hạn')}],
+[/(phep|ngay nghi).{0,20}con|con.{0,20}(phep|ngay nghi)/,'Phép năm còn lại',false,e=>{const r=leaveRight(e.start_date,td);return r&&(Math.round((r.total-leaveUsed(e))*10)/10)+' ngày (theo luật, chưa gồm phép chuyển)'}],
+[/da nghi (phep )?(bao nhieu|may)|(bao nhieu|may) ngay (phep )?da nghi/,'Đã nghỉ phép năm nay',false,e=>leaveUsed(e)+' ngày'],
+[/phu thuoc/,'Người phụ thuộc',false,e=>(DB.tax_dependents||[]).filter(d=>String(d.user_id)===String(e.id)&&d.status==='verified').length+' người đã xác nhận'],
+[/lien he khan cap|nguoi than/,'Liên hệ khẩn cấp',false,e=>[e.emergency_contact_name,e.emergency_contact_phone].filter(Boolean).join(' · ')],
+[/tai khoan (ngan hang)?|so tai khoan|\bstk\b|ngan hang/,'Tài khoản ngân hàng',false,(e,m)=>m.bank_no&&m.bank_no+(m.bank_name?' · '+m.bank_name:'')],
+[/\bcccd\b|can cuoc|cmnd/,'Số CCCD',false,(e,m)=>m.id_no],
+[/dia chi|noi o|cho o/,'Địa chỉ',false,(e,m)=>m.temp_address||m.address||m.permanent_address||e.address],
+[/tai san|dang giu/,'Tài sản đang giữ',false,e=>(DB.assets||[]).filter(x=>String(x.user_id)===String(e.id)).map(x=>x.name).join(', ')]
+];
+const NOTFIELD=/soan|tu van|co nen|giao |xin |tao |them |sua |xoa |quyen loi|phieu luong|quyet dinh|cham dut|sa thai|ky luat|giam luong|tang luong|luat|quy dinh|tinh |quy trinh|kpi|checklist|doi chieu|bang |lich su|thong tin|ho so/;
+const mine=q=>/cua (toi|minh)\b|\b(toi|minh) (co|con|la|duoc)\b/.test(q);
+const fieldsIn=q=>{const text=q;return FIELDS.filter(f=>f[0].test(text))};
+/* Bỏ tên người khỏi câu trước khi dò trường, để tên như "Lương" không bị hiểu là hỏi lương. */
+const strip=(q,list)=>list.reduce((s,e)=>s.replace(norm(e.name),' '),q);
+async function field(q){
+ let who=peopleIn(q);if(!who.length&&mine(q))who=[ME];
+ if(who.length>1)return pick(who,strip(q,who).replace(/\b(cua|cho)\b.*$/,'').trim()+' của');
+ const e=who[0],self=String(e.id)===String(ME.id),want=fieldsIn(strip(q,who)),master=(hr()||self)&&want.some(f=>f[3].length>1)?await masterOf(e.id):{};
+ const rows=want.map(f=>[f[1],!(f[2]||hr()||self)?'Bạn không có quyền xem':(f[3](e,master)||'Chưa có trong hệ thống')]);
+ return rows.length===1?{text:rows[0][0]+' của '+e.name+': '+rows[0][1]}:{text:e.name+':',rows};
+}
+reg('adv-field','Hỏi một thông tin','Số điện thoại của …',
+ q=>{if(NOTFIELD.test(q))return false;let who=peopleIn(q);const self=!who.length&&mine(q);if(!who.length&&!self)return false;const f=fieldsIn(strip(q,who));return f.length>0&&!(self&&f.every(x=>/Lương|Tài sản|Phép|Hợp đồng/.test(x[1])))},field);
+
+/* ── Hỏi danh sách: phòng ban, sinh nhật, sĩ số, lương cao/thấp ── */
+const depts=()=>[...new Set(active().map(e=>e.dept).filter(Boolean))];
+const deptIn=q=>depts().filter(d=>(' '+q+' ').includes(' '+norm(d)+' ')).sort((a,b)=>b.length-a.length)[0];
+const names=l=>l.slice(0,30).map(e=>({text:'• '+e.name+(e.pos?' · '+e.pos:'')})).concat(l.length>30?[{text:'… và '+(l.length-30)+' người nữa'}]:[]);
+function lists(q){
+ const bm=q.match(/sinh (?:nhat )?(?:trong )?thang (\d{1,2}|nay|sau)/);
+ if(bm){
+  if(!hr())return deny;
+  const now=+td.slice(5,7),m=bm[1]==='nay'?now:bm[1]==='sau'?now%12+1:+bm[1],l=active().filter(e=>+String(e.birthday||'').slice(5,7)===m).sort((a,b)=>String(a.birthday).slice(8).localeCompare(String(b.birthday).slice(8)));
+  return {text:l.length?'Sinh nhật tháng '+m+' ('+l.length+' người):':'Không có ai sinh trong tháng '+m+' (theo hồ sơ đã nhập ngày sinh).',items:l.map(e=>({text:'• '+fd(e.birthday).slice(0,5)+' · '+e.name}))};
+ }
+ if(/luong (cao|thap) nhat/.test(q)){
+  if(!hr())return deny;
+  const hi=/cao nhat/.test(q),d=deptIn(q),l=active().filter(e=>(!d||e.dept===d)&&+(salOf(e.id)||{}).sal>0).sort((a,b)=>(salOf(b.id).sal-salOf(a.id).sal)*(hi?1:-1)).slice(0,5);
+  return {text:'Lương cơ bản '+(hi?'cao':'thấp')+' nhất'+(d?' phòng '+d:'')+':',items:l.map(e=>({text:'• '+e.name+': '+money(salOf(e.id).sal)}))};
+ }
+ const d=deptIn(q);
+ if(d){const l=active().filter(e=>e.dept===d);return {text:'Phòng '+d+' có '+l.length+' người:',items:names(l)}}
+ if(/phong ban/.test(q))return {text:'Công ty có '+depts().length+' phòng ban:',rows:depts().map(x=>[x,active().filter(e=>e.dept===x).length+' người'])};
+ return {text:'Công ty đang có '+active().length+' nhân viên làm việc.'};
+}
+reg('adv-list','Hỏi danh sách nhân sự','Phòng Kế toán có bao nhiêu người',
+ q=>!/soan|tu van|luat|kpi|chi phi|tuyen|bao cao|quy trinh/.test(q)&&(/sinh (nhat )?(trong )?thang (\d|nay|sau)|luong (cao|thap) nhat|(bao nhieu|tong so|may) (nhan vien|nhan su)|(co|gom) (bao nhieu|may) phong ban|danh sach phong ban/.test(q)||(/(phong|bo phan) /.test(q)&&/bao nhieu|may nguoi|gom (ai|nhung ai)|co ai|co nhung ai|danh sach/.test(q)&&!!deptIn(q))),lists);
 reg('adv-ideas','Đề xuất chức năng','Đề xuất thêm chức năng',q=>/de xuat.{0,20}(chuc nang|tinh nang)|(chuc nang|tinh nang) (nao )?(con thieu|nen them)/.test(q),()=>({text:'Những chức năng nên cân nhắc thêm:',items:IDEAS.map(t=>({text:'• '+t}))}));
 })();
