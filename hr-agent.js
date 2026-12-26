@@ -325,7 +325,8 @@ const loadSuperAgent=()=>{if(document.querySelector('script[data-hr-super-agent]
 const loadKb=()=>{const kb=document.createElement("script");kb.src="./hr-law-kb.js?v=20261226.2";kb.onload=loadModules;kb.onerror=loadModules;document.head.appendChild(kb)};
 const loadModules=()=>{const m=document.createElement("script");m.src="./hr-agent-modules.js?v=20261226.2";m.onload=loadAdvisor;m.onerror=loadAdvisor;document.head.appendChild(m)};
 const loadAdvisor=()=>{const a=document.createElement("script");a.src="./hr-agent-advisor.js?v=20261226.4";a.onload=loadAccounting;a.onerror=loadAccounting;document.head.appendChild(a)};
-const loadAccounting=()=>{const c=document.createElement("script");c.src="./hr-agent-accounting.js?v=20261226.1";c.onload=loadSuperAgent;c.onerror=loadSuperAgent;document.head.appendChild(c)};
+const loadAccounting=()=>{const c=document.createElement("script");c.src="./hr-agent-accounting.js?v=20261226.1";c.onload=loadInsights;c.onerror=loadInsights;document.head.appendChild(c)};
+const loadInsights=()=>{const n=document.createElement("script");n.src="./hr-agent-insights.js?v=20261226.1";n.onload=loadSuperAgent;n.onerror=loadSuperAgent;document.head.appendChild(n)};
 legalExt.onload=loadKb;legalExt.onerror=loadKb;document.head.appendChild(legalExt);
 setInterval(sync,700);sync();
 })();

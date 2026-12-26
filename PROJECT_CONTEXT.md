@@ -699,3 +699,7 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - `hr-agent-accounting.js`: phiếu lương, bút toán (TK 622/641/642, 334, 3382-3386, 3335, 141, 112) + CSV, tổng hợp BHXH/KPCĐ/TNCN, hạn nộp (TNCN theo quý), file chi lương, đối chiếu kỳ. Chỉ đọc; không làm GTGT/TNDN/sổ cái.
 - Ghi chú: chi phí công ty trong bảng lương (er) chưa gồm KPCĐ 2%; agent tính riêng. TK chi phí suy theo tên phòng ban, kế toán cần kiểm tra.
 - Thử dữ liệu giả: 114/114, 3 vai trò không lỗi. Chưa thử dữ liệu thật.
+
+## 2026-12-26 — Agent: phân tích và tác vụ nhanh
+- `hr-agent-insights.js`: chi phí tuyển một người, hồ sơ còn thiếu, bảng phép năm, cơ cấu nhân sự, đi trễ (mặc định sau 08:30), tăng ca, gợi ý KPI, giao checklist (có xác nhận, cảnh báo trùng), báo cáo tháng (Word).
+- Thử dữ liệu giả: 123/123, 3 vai trò không lỗi. Chưa thử dữ liệu thật.
