@@ -238,7 +238,78 @@ function brief(){
  const hol=[...HOL].filter(d=>soon(d,45)).sort();
  if(hol.length)items.push('📅 Ngày lễ sắp tới: '+list(hol.map(fd)));
  if(![...HOL].some(d=>d.startsWith(String(+td.slice(0,4)+1)))&&td.slice(5,7)>='11'&&hr())items.push('⚠️ Lịch hệ thống chưa có ngày lễ năm '+(+td.slice(0,4)+1)+'. Nên nhập sớm để chấm công và tính phép đúng.');
- return {text:'Bản tin ngày '+fd(td)+':',rows,items:items.map(text=>({text})),buttons:hr()?[ask('Rà soát rủi ro','rà soát rủi ro nhân sự'),open('leave','Đơn nghỉ'),open('cfg','Cài đặt ngày lễ')].filter(Boolean):[open('leave','Đơn nghỉ')].filter(Boolean)};
+ return {text:'Bản tin ngày '+fd(td)+':',rows,items:items.map(text=>({text})),buttons:hr()?[![...HOL].some(d=>d.startsWith('2027'))?ask('Thêm ngày lễ 2027','thêm ngày lễ 2027'):null,ask('Rà soát rủi ro','rà soát rủi ro nhân sự'),open('leave','Đơn nghỉ'),open('cfg','Cài đặt ngày lễ')].filter(Boolean):[open('leave','Đơn nghỉ')].filter(Boolean)};
+}
+
+/* ── Quyền lợi khi nghỉ việc ── */
+const salOf=id=>Array.isArray(SL)?SL.find(x=>String(x.user_id)===String(id)):(SL||{})[id];
+function settlement(q){
+ let who=peopleIn(q);
+ if(/cua (toi|minh)\b/.test(q))who=[ME];
+ if(!who.length)return {text:'Cho mình tên nhân viên, ví dụ: "tính quyền lợi nghỉ việc của Nguyễn Văn A ngày 31/1/2027".'};
+ if(who.length>1)return pick(who,'tính quyền lợi nghỉ việc của');
+ const e=who[0];
+ if(!hr()&&String(e.id)!==String(ME.id))return deny;
+ const end=parseDates(q)[0]||td,s=salOf(e.id),lr=leaveRight(e.start_date,end);
+ if(!lr||!s||!(+s.sal>0))return {text:'Hồ sơ '+e.name+' còn thiếu '+[!lr?'ngày vào làm':'',!s||!(+s.sal>0)?'mức lương':''].filter(Boolean).join(' và ')+' nên chưa tính được.',buttons:[open('emp','Mở hồ sơ nhân sự')].filter(Boolean)};
+ const y=end.slice(0,4),from=String(e.start_date).slice(0,4)===y?String(e.start_date).slice(0,10):y+'-01-01';
+ /* Tháng được tính phép: đủ từ 50% số ngày của tháng trở lên. */
+ let months=0;
+ for(let m=+from.slice(5,7);m<=+end.slice(5,7);m++){const last=new Date(+y,m,0).getDate(),a0=m===+from.slice(5,7)?+from.slice(8,10):1,b0=m===+end.slice(5,7)?+end.slice(8,10):last;if(b0-a0+1>=last/2)months++}
+ const yearly=12+Math.floor(lr.years/5),earned=Math.round(yearly*months/12*10)/10;
+ const used=L.filter(l=>String(l.user_id)===String(e.id)&&l.status==='Duyet'&&String(l.from_date).slice(0,4)===y&&/phép năm|phep nam|annual/i.test(l.type||'')).reduce((n,l)=>n+dl(l.from_date,l.to_date).length,0);
+ const left=Math.max(0,Math.round((earned-used)*10)/10),std=(rule('standard_work_days',end)||{}).numeric_value||22,leavePay=+s.sal/std*left;
+ const nm=q.match(/khong (?:dong |tham gia )?bhtn (\d+) thang/),noUi=nm?+nm[1]:0,rem=noUi%12,sevYears=Math.floor(noUi/12)+(rem===0?0:rem<=6?0.5:1),sev=lr.months>=12?sevYears*0.5*s.sal:0;
+ const adv=(DB.salary_advances||[]).filter(x=>String(x.user_id)===String(e.id)&&['approved','paid'].includes(x.status)&&String(x.pay_month||'').slice(0,7)>=end.slice(0,7)).reduce((n,x)=>n+(+x.amount||0),0);
+ return {text:'Ước tính quyền lợi của '+e.name+' nếu nghỉ ngày '+fd(end)+':',rows:[['Thâm niên',lr.years+' năm '+(lr.months%12)+' tháng'],['Phép được hưởng năm '+y,earned+' ngày'],['Đã nghỉ phép',used+' ngày'],['Phép chưa nghỉ',left+' ngày'],['Tiền phép chưa nghỉ',money(leavePay)],['Trợ cấp thôi việc',money(sev)],['Tạm ứng cần trừ',money(adv)],['Tổng (chưa gồm lương tháng cuối)',money(leavePay+sev-adv)]],
+  items:[{text:'• Trợ cấp thôi việc (Điều 46) chỉ tính thời gian không tham gia BHTN. Nếu có, gõ thêm "không đóng BHTN 18 tháng".'},{text:'• Không áp dụng trợ cấp khi bị sa thải, tự ý bỏ việc trái luật hoặc đủ điều kiện hưởng lương hưu.'},{text:'• Tính theo lương cơ bản hiện tại và '+std+' ngày công. Kế toán cần đối chiếu lương tính trợ cấp (bình quân 6 tháng) và thuế.'}],buttons:[open('offboarding','Mở offboarding')].filter(Boolean)};
+}
+
+/* ── Quỹ lương và giả lập tăng lương ── */
+function cost(e,factor){
+ const s=salOf(e.id);if(!s)return null;
+ const pay=(+s.sal||0)*factor+(+s.al||0),num=(k,f)=>(rule(k,td)||{}).numeric_value||f;
+ let employer=0;
+ if(s.insured!==false&&+s.sal>0){const mw=num('region_min_wage_'+(s.region||1),0),base=Math.max(s.ins_base!=null?+s.ins_base:s.sal*factor,mw),cap=num('bh_cap_multiplier',20),
+  b1=Math.min(base,cap*num('reference_salary',2530000)),b2=mw?Math.min(base,cap*mw):base;
+  employer=b1*(num('bhxh_employer_pct',17.5)+num('bhyt_employer_pct',3))/100+b2*num('bhtn_employer_pct',1)/100}
+ return {pay,employer};
+}
+function costReport(q,raw){
+ if(!hr())return deny;
+ const m=String(raw).match(/tăng lương[^0-9]{0,30}(\d+(?:[.,]\d+)?)\s*(%|phần trăm)?/i)||q.match(/tang luong[^0-9]{0,30}(\d+(?:\.\d+)?)/),pct=m?parseFloat(m[1].replace(',','.')):0;
+ const list=active().filter(e=>salOf(e.id));
+ if(!list.length)return {text:'Chưa có dữ liệu lương để tính.'};
+ const by={};let pay=0,emp=0,pay2=0,emp2=0;
+ list.forEach(e=>{const a=cost(e,1),b=cost(e,1+pct/100);pay+=a.pay;emp+=a.employer;pay2+=b.pay;emp2+=b.employer;const d=e.dept||'Khác';by[d]=(by[d]||0)+a.pay+a.employer});
+ if(pct){const extra=pay2+emp2-pay-emp;return {text:'Giả lập tăng lương cơ bản '+pct+'% cho '+list.length+' người (không sửa dữ liệu):',rows:[['Chi phí hiện tại mỗi tháng',money(pay+emp)],['Sau khi tăng',money(pay2+emp2)],['Tăng thêm mỗi tháng',money(extra)],['Tăng thêm 12 tháng',money(extra*12)],['Trong đó bảo hiểm công ty đóng thêm (tháng)',money(emp2-emp)]],items:[{text:'Chưa gồm kinh phí công đoàn, thưởng, tăng ca và thuế TNCN của người lao động.'}]}}
+ const depts=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+ return {text:'Chi phí nhân sự ước tính mỗi tháng ('+list.length+' người, lương + phụ cấp + bảo hiểm công ty đóng):',rows:[['Lương và phụ cấp',money(pay)],['Bảo hiểm công ty đóng',money(emp)],['Tổng mỗi tháng',money(pay+emp)],...depts.slice(0,10).map(d=>['• '+d[0],money(d[1])])],buttons:[ask('Giả lập tăng lương 5%','tăng lương 5% thì tốn thêm bao nhiêu'),ask('Giả lập 10%','tăng lương 10% thì tốn thêm bao nhiêu'),open('pay','Mở bảng lương')].filter(Boolean)};
+}
+
+/* ── Lịch nhắc hạn (.ics) cho Google/Outlook/điện thoại ── */
+function reminders(){
+ if(!hr())return deny;
+ const lim=new Date(td+'T12:00:00');lim.setDate(lim.getDate()+120);const max=iso(lim),ev=[];
+ active().forEach(e=>{const c=contractsOf(e.id)[0];if(c&&c.end_date&&c.end_date>=td&&c.end_date<=max)ev.push([c.end_date,(ctype(c)==='probation'?'Hết thử việc: ':'Hết hạn hợp đồng: ')+e.name,c.id||e.id])});
+ if(!ev.length)return {text:'Không có hợp đồng hay thử việc nào hết hạn trong 120 ngày tới.'};
+ const esc=s=>String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\r?\n/g,' '),stamp=td.replace(/-/g,'')+'T000000Z';
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//HR Portal//Agent//VI'];
+ ev.forEach(x=>lines.push('BEGIN:VEVENT','UID:hr-'+x[2]+'-'+x[0]+'@hr-portal','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+x[0].replace(/-/g,''),'SUMMARY:'+esc(x[1]),'BEGIN:VALARM','TRIGGER:-P15D','ACTION:DISPLAY','DESCRIPTION:'+esc(x[1]),'END:VALARM','END:VEVENT'));
+ lines.push('END:VCALENDAR');
+ return {text:ev.length+' mốc trong 120 ngày tới. Tải về rồi mở bằng Google Calendar, Outlook hoặc lịch điện thoại; mỗi mốc nhắc trước 15 ngày.',items:ev.sort().slice(0,8).map(x=>({text:fd(x[0])+' · '+x[1]})),buttons:[{label:'Tải lịch (.ics)',primary:true,run:()=>download('nhac-han-nhan-su.ics','text/calendar;charset=utf-8',lines.join('\r\n'))}]};
+}
+
+/* ── Nạp ngày lễ 2027 (chỉ các ngày đã cố định), có xác nhận ── */
+const HOL2027=[['2027-01-01','Tết Dương lịch'],['2027-02-06','Tết Nguyên đán (mùng 1)'],['2027-04-16','Giỗ Tổ Hùng Vương'],['2027-04-30','Ngày Chiến thắng 30/4'],['2027-05-01','Quốc tế Lao động'],['2027-07-27','Ngày Thương binh – Liệt sĩ 27/7'],['2027-09-02','Quốc khánh'],['2027-11-24','Ngày Văn hóa Việt Nam 24/11']];
+function addHolidays(){
+ if(!hr())return deny;
+ const need=HOL2027.filter(h=>!HOL.has(h[0]));
+ if(!need.length)return {text:'Các ngày lễ cố định năm 2027 đã có trong hệ thống. Nhớ kiểm tra thêm 4 ngày Tết còn lại, 1 ngày liền kề Quốc khánh và ngày nghỉ bù.',buttons:[open('cfg','Mở cài đặt')].filter(Boolean)};
+ let used=false;
+ return {text:'Sẽ thêm '+need.length+' ngày lễ 2027 dưới đây. Chưa gồm 4 ngày Tết còn lại, 1 ngày liền kề Quốc khánh và nghỉ bù (chờ thông báo chính thức / quyết định của công ty).',rows:need.map(h=>[fd(h[0]),h[1]]),buttons:[
+  {label:'Xác nhận thêm',primary:true,run:async()=>{if(used)return;used=true;try{const r=await sb.from('holidays').insert(need.map(h=>({day:h[0],name:h[1]})));if(r&&r.error)throw new Error(r.error.message);await load();A.ask('bản tin hôm nay')}catch(err){used=false;alert('Không thêm được: '+(err.message||err))}}},
+  open('cfg','Tự nhập trong cài đặt')].filter(Boolean)};
 }
 
 const IDEAS=['Nhắc tự động hạn hợp đồng, thử việc qua email hoặc Zalo (cần dịch vụ gửi tin).','Ký điện tử hợp đồng có chữ ký số hợp lệ.','Xuất tờ khai quyết toán thuế và hồ sơ BHXH theo mẫu của cơ quan.','Khảo sát và cảnh báo nguy cơ nghỉ việc.','Sơ đồ kế nhiệm cho vị trí quan trọng.','Cổng ứng viên tự nộp hồ sơ, theo dõi trạng thái.'];
@@ -259,5 +330,9 @@ reg('adv-advice','Tham mưu quyết định','Tư vấn chấm dứt hợp đồ
  q=>ADVICE.some(x=>x[1].test(q))&&!FACT.test(q)&&/tu van|tham muu|co nen|nen (lam|xu ly)|muon|xu ly|the nao de|lam sao|cach |thu tuc|quy trinh|rui ro|duoc khong/.test(q)&&!/^(xin|toi muon xin|tao don)\b/.test(q),advise);
 reg('adv-draft','Soạn văn bản HR','Soạn quyết định chấm dứt hợp đồng',q=>/^(soan|viet|tao|lap)\b|^mau\b/.test(q)&&(DOCS.some(x=>x[1].test(q))||/van ban|quyet dinh|thong bao|bien ban/.test(q))&&!/don xin|don nghi/.test(q),draft);
 reg('adv-brief','Bản tin hôm nay','Bản tin hôm nay',q=>/ban tin|diem tin|tom tat (hom nay|trong ngay|tuan nay|ngay)|chao buoi sang/.test(q),brief);
+reg('adv-settle','Quyền lợi khi nghỉ việc','Tính quyền lợi nghỉ việc của tôi',q=>/(quyen loi|thanh toan|quyet toan|tinh tien).{0,25}(nghi viec|thoi viec)|tien phep (chua nghi|con lai|ton)/.test(q),settlement);
+reg('adv-cost','Quỹ lương và giả lập','Chi phí nhân sự theo phòng ban',q=>/quy luong|chi phi (nhan su|luong)/.test(q)||/tang luong.{0,30}\d/.test(q)&&!/toi thieu|co so|luat/.test(q),costReport);
+reg('adv-remind','Lịch nhắc hạn','Xuất lịch nhắc hạn hợp đồng',q=>/(xuat|tai|tao).{0,10}lich (nhac|het han)|nhac han (hop dong|thu viec)/.test(q),reminders);
+reg('adv-holidays','Nạp ngày lễ 2027','Thêm ngày lễ 2027',q=>/^(them|nap|nhap|cap nhat)\b.{0,20}(ngay le|nghi le|lich le)/.test(q),addHolidays);
 reg('adv-ideas','Đề xuất chức năng','Đề xuất thêm chức năng',q=>/de xuat.{0,20}(chuc nang|tinh nang)|(chuc nang|tinh nang) (nao )?(con thieu|nen them)/.test(q),()=>({text:'Những chức năng nên cân nhắc thêm:',items:IDEAS.map(t=>({text:'• '+t}))}));
 })();

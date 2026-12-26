@@ -690,3 +690,7 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - "Bản tin hôm nay" (sinh nhật, người nghỉ, đơn chờ, hợp đồng, rủi ro, ngày lễ); nút nhanh mới theo vai trò.
 - Chọn gợi ý cho câu chưa hiểu thì Agent nhớ (localStorage theo tài khoản, không tự học thao tác ghi). "câu chưa hiểu" để xem/sao chép, "quên câu đã học" để xóa.
 - Sửa: đoán trang chỉ khớp trọn từ (trước đây "hợp đồng" bị đưa sang trang đơn nghỉ).
+
+## 2026-12-26 — Agent: quyền lợi nghỉ việc, quỹ lương, nhắc hạn, ngày lễ 2027
+- Ước tính phép chưa nghỉ + trợ cấp thôi việc; quỹ lương theo phòng ban + giả lập tăng lương; tải lịch .ics; nạp 8 ngày lễ cố định 2027 (có xác nhận). Chưa gồm 4 ngày Tết còn lại, ngày liền kề Quốc khánh, nghỉ bù.
+- Đã thử dữ liệu giả: 107/107, 3 vai trò không lỗi. Chưa thử dữ liệu thật.
