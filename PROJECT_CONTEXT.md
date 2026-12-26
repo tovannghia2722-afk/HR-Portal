@@ -685,3 +685,8 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 ## 2026-12-26 — Agent: soạn văn bản, hỏi tiếp, gợi ý, xuất rủi ro
 - 6 mẫu văn bản (HR, sao chép/tải .doc), nhớ người vừa nhắc ("anh ấy"), gợi ý khi không hiểu, xuất rủi ro ra CSV.
 - Đã thử dữ liệu giả: 101/101, 3 vai trò không lỗi. Chưa thử dữ liệu thật; mẫu văn bản cần người phụ trách rà trước khi dùng.
+
+## 2026-12-26 — Agent: bản tin, học cách hỏi
+- "Bản tin hôm nay" (sinh nhật, người nghỉ, đơn chờ, hợp đồng, rủi ro, ngày lễ); nút nhanh mới theo vai trò.
+- Chọn gợi ý cho câu chưa hiểu thì Agent nhớ (localStorage theo tài khoản, không tự học thao tác ghi). "câu chưa hiểu" để xem/sao chép, "quên câu đã học" để xóa.
+- Sửa: đoán trang chỉ khớp trọn từ (trước đây "hợp đồng" bị đưa sang trang đơn nghỉ).

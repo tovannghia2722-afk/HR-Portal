@@ -218,6 +218,29 @@ function exportRisk(){
  download('rui-ro-nhan-su-'+td+'.csv','text/csv;charset=utf-8',rows.map(r=>r.map(cell).join(',')).join('\r\n'));
 }
 
+/* ── Bản tin hôm nay ── */
+function brief(){
+ const items=[],rows=[],name=id=>(P.find(e=>String(e.id)===String(id))||{}).name||'?';
+ const list=a=>a.slice(0,6).join(', ')+(a.length>6?' +'+(a.length-6):'');
+ const soon=(d,n)=>d&&d>=td&&days(td,d)<=n;
+ const bd=active().filter(e=>{if(!e.birthday)return false;const md=String(e.birthday).slice(5,10);let y=+td.slice(0,4),d=y+'-'+md;if(d<td)d=(y+1)+'-'+md;return soon(d,7)});
+ if(bd.length)items.push('🎂 Sinh nhật trong 7 ngày: '+list(bd.map(e=>e.name+' ('+String(e.birthday).slice(5,10).split('-').reverse().join('/')+')')));
+ const off=L.filter(l=>l.status==='Duyet'&&l.from_date<=td&&l.to_date>=td);
+ rows.push(['Đang nghỉ hôm nay',off.length]);
+ if(off.length&&(hr()||isManager()))items.push('🏖 Nghỉ hôm nay: '+list(off.map(l=>name(l.user_id))));
+ if(hr()||isManager())rows.push(['Đơn nghỉ chờ duyệt',L.filter(l=>l.status==='Cho').length]);
+ else rows.push(['Đơn của bạn chờ duyệt',L.filter(l=>l.status==='Cho'&&String(l.user_id)===String(ME.id)).length]);
+ if(hr()){
+  const ct=active().map(e=>[e,contractsOf(e.id)[0]]).filter(x=>x[1]&&soon(x[1].end_date,30));
+  if(ct.length)items.push('📄 Hợp đồng hết hạn trong 30 ngày: '+list(ct.map(x=>x[0].name+' ('+fd(x[1].end_date)+')')));
+  rows.push(['Nhóm rủi ro cần xử lý ngay',findings().filter(f=>f.level===2).length]);
+ }
+ const hol=[...HOL].filter(d=>soon(d,45)).sort();
+ if(hol.length)items.push('📅 Ngày lễ sắp tới: '+list(hol.map(fd)));
+ if(![...HOL].some(d=>d.startsWith(String(+td.slice(0,4)+1)))&&td.slice(5,7)>='11'&&hr())items.push('⚠️ Lịch hệ thống chưa có ngày lễ năm '+(+td.slice(0,4)+1)+'. Nên nhập sớm để chấm công và tính phép đúng.');
+ return {text:'Bản tin ngày '+fd(td)+':',rows,items:items.map(text=>({text})),buttons:hr()?[ask('Rà soát rủi ro','rà soát rủi ro nhân sự'),open('leave','Đơn nghỉ'),open('cfg','Cài đặt ngày lễ')].filter(Boolean):[open('leave','Đơn nghỉ')].filter(Boolean)};
+}
+
 const IDEAS=['Nhắc tự động hạn hợp đồng, thử việc qua email hoặc Zalo (cần dịch vụ gửi tin).','Ký điện tử hợp đồng có chữ ký số hợp lệ.','Xuất tờ khai quyết toán thuế và hồ sơ BHXH theo mẫu của cơ quan.','Khảo sát và cảnh báo nguy cơ nghỉ việc.','Sơ đồ kế nhiệm cho vị trí quan trọng.','Cổng ứng viên tự nộp hồ sơ, theo dõi trạng thái.'];
 
 /* ── Đăng ký ── */
@@ -235,5 +258,6 @@ reg('adv-flow','Quy trình nghiệp vụ','Quy trình tuyển dụng',q=>/quy tr
 reg('adv-advice','Tham mưu quyết định','Tư vấn chấm dứt hợp đồng',
  q=>ADVICE.some(x=>x[1].test(q))&&!FACT.test(q)&&/tu van|tham muu|co nen|nen (lam|xu ly)|muon|xu ly|the nao de|lam sao|cach |thu tuc|quy trinh|rui ro|duoc khong/.test(q)&&!/^(xin|toi muon xin|tao don)\b/.test(q),advise);
 reg('adv-draft','Soạn văn bản HR','Soạn quyết định chấm dứt hợp đồng',q=>/^(soan|viet|tao|lap)\b|^mau\b/.test(q)&&(DOCS.some(x=>x[1].test(q))||/van ban|quyet dinh|thong bao|bien ban/.test(q))&&!/don xin|don nghi/.test(q),draft);
+reg('adv-brief','Bản tin hôm nay','Bản tin hôm nay',q=>/ban tin|diem tin|tom tat (hom nay|trong ngay|tuan nay|ngay)|chao buoi sang/.test(q),brief);
 reg('adv-ideas','Đề xuất chức năng','Đề xuất thêm chức năng',q=>/de xuat.{0,20}(chuc nang|tinh nang)|(chuc nang|tinh nang) (nao )?(con thieu|nen them)/.test(q),()=>({text:'Những chức năng nên cân nhắc thêm:',items:IDEAS.map(t=>({text:'• '+t}))}));
 })();

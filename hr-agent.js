@@ -180,7 +180,7 @@ function navigate(q){
   const m=q.match(/^(?:mo |vao |xem |den |di toi |open |go to )?(?:trang |muc )?(.+)$/),k=m&&m[1];if(!k||k.length<3)return null;
   const hits=Object.keys(ROUTES).filter(allowed).map(r=>{const key=ROUTES[r].title,names=[(I18N.vi||{})[key],(I18N.en||{})[key]].filter(Boolean).map(norm);
     return {r,key,s:names.includes(k)?3:names.some(n=>n.startsWith(k))?2:k.length>4&&names.some(n=>n.includes(k))?1:0}}).filter(x=>x.s).sort((a,b)=>b.s-a.s);
-  if(!hits.length){const c=CMD.find(x=>x[0].test(k));if(c&&allowed(c[1]))return R(tx("Bạn muốn mở trang này?","Open this page?"),{buttons:[openBtn(c[1],t(ROUTES[c[1]].title))]});return null}
+  if(!hits.length){/* chỉ đoán trang cho câu ngắn, khớp trọn từ ("don" không được khớp trong "dong") */const c=k.split(" ").length<=4&&CMD.find(x=>new RegExp("\\b(?:"+x[0].source+")\\b").test(k));if(c&&allowed(c[1]))return R(tx("Bạn muốn mở trang này?","Open this page?"),{buttons:[openBtn(c[1],t(ROUTES[c[1]].title))]});return null}
   if(/^(mo|vao|xem|den|di toi|open|go to) /.test(q)&&(hits.length===1||hits[0].s>hits[1].s)){close();go(hits[0].r);return R(tx("Đã mở ","Opened ")+t(hits[0].key))}
   return R(tx("Các trang phù hợp:","Matching pages:"),{buttons:hits.slice(0,6).map(x=>openBtn(x.r,t(x.key)))});
 }
@@ -193,14 +193,25 @@ function followUp(q){
   if(full.length===1)lastPerson={name:full[0].name,by:ME.id};
   return null;
 }
+/* "Dạy" Agent: khi người dùng chọn một gợi ý cho câu chưa hiểu thì nhớ cách hỏi đó.
+   Chỉ lưu trong trình duyệt này, theo từng tài khoản. */
+const NOLEARN=new Set(["leave-new","approve","check"]);
+const memo=k=>{try{const v=JSON.parse(localStorage.getItem("hxag_"+k+"_"+ME.id));return v&&typeof v==="object"?v:null}catch(e){return null}};
+const keep=(k,v)=>{try{localStorage.setItem("hxag_"+k+"_"+ME.id,JSON.stringify(v))}catch(e){}};
+const learned=()=>memo("learn")||{};
+const missed=()=>Array.isArray(memo("miss"))?memo("miss"):[];
+function teach(q,example){const m=learned(),keys=Object.keys(m);if(keys.length>=60)delete m[keys[0]];m[q]=example;keep("learn",m);keep("miss",missed().filter(x=>x!==q));ask(example)}
 /* Gợi ý kỹ năng gần nhất khi không hiểu câu hỏi (so từ trùng với tên và ví dụ). */
 function nearest(q){
   const words=new Set(q.split(" ").filter(w=>w.length>2));
-  return mine().filter(s=>s.ex&&s.id!=="help").map(s=>[s,new Set(norm(s.n[0]+" "+s.ex[0]).split(" ").filter(w=>words.has(w))).size]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>({label:x[0].ex[0],run:()=>ask(x[0].ex[0])}));
+  return mine().filter(s=>s.ex&&s.id!=="help").map(s=>[s,new Set(norm(s.n[0]+" "+s.ex[0]).split(" ").filter(w=>words.has(w))).size]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>({label:x[0].ex[0],run:()=>NOLEARN.has(x[0].id)?ask(x[0].ex[0]):teach(q,x[0].ex[0])}));
 }
 function answer(raw){
   let q=norm(raw).replace(/[?!.]+$/,"").trim();
   const next=followUp(q);if(next)q=raw=next;
+  if(Object.prototype.hasOwnProperty.call(learned(),q)){raw=learned()[q];q=norm(raw).replace(/[?!.]+$/,"").trim()}
+  if(/^(xem )?(cac )?cau (chua hieu|khong hieu)/.test(q)){const m=missed();return R(m.length?tx("Những câu mình chưa hiểu gần đây (chỉ lưu trên máy này):","Recent questions I did not understand:"):tx("Chưa có câu nào mình không hiểu.","Nothing missed yet."),{items:m.map(x=>({text:"• "+x})),buttons:m.length?[{label:tx("Sao chép","Copy"),run:()=>navigator.clipboard&&navigator.clipboard.writeText(m.join("\n"))}]:[]})}
+  if(/^quen (cac )?cau (da )?(hoc|day)/.test(q)){keep("learn",{});keep("miss",[]);return R(tx("Đã quên các câu đã học.","Forgot learned phrases."))}
   if(pending){
     if(/^(huy|thoi|cancel|stop)\b/.test(q)){pending=null;return R(tx("Đã bỏ.","Dropped."))}
     if(dates(q).length)return leaveDraft(q,raw);
@@ -211,6 +222,7 @@ function answer(raw){
   if(s){if(!mine().includes(s))return R(tx("Việc này cần quyền quản lý/HR.","This needs manager or HR access."));return s.run(q,raw)}
   const page=navigate(q);if(page)return page;
   const near=nearest(q);
+  keep("miss",[q].concat(missed().filter(x=>x!==q)).slice(0,30));
   return R(near.length?tx("Mình chưa hiểu rõ. Có phải bạn muốn hỏi:","Not sure I got that. Did you mean:"):tx("Mình chưa hiểu. Gõ \"trợ giúp\" để xem các việc mình làm được.","I did not get that. Type \"help\" to see what I can do."),{buttons:near.concat({label:tx("Trợ giúp","Help"),run:()=>ask(tx("trợ giúp","help"))})});
 }
 
@@ -248,8 +260,8 @@ function build(){
   p.querySelector("form").onsubmit=e=>{e.preventDefault();const i=$("hxag-in"),v=i.value;i.value="";ask(v)};
   p.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
   const chips=p.querySelector(".hxag-chips");
-  const list=hr()?["approve","report","expiring","off","help"]:isManager()?["approve","off","leave-balance","pay","help"]:["leave-balance","att","pay","off","help"];
-  list.forEach(id=>{const s=S.find(x=>x.id===id),b=el("button","",tx(s.n[0],s.n[1]));b.type="button";b.onclick=()=>ask(tx(s.ex[0],s.ex[1]));chips.appendChild(b)});
+  const list=hr()?["adv-brief","adv-audit","approve","adv-draft","help"]:isManager()?["adv-brief","approve","off","pay","help"]:["adv-brief","leave-balance","att","pay","help"];
+  list.forEach(id=>{const s=S.find(x=>x.id===id);if(!s)return;const b=el("button","",tx(s.n[0],s.n[1]));b.type="button";b.onclick=()=>ask(tx(s.ex[0],s.ex[1]));chips.appendChild(b)});
   const multi=el("button","hxag-multi-chip",tx("Thử giao nhiều việc","Try multi-task"));
   multi.type="button";multi.onclick=()=>ask(tx("Tra cứu Điều 28 Luật BHXH năm 2027 và tính OT 4 giờ ngày thường trên lương 20.000.000 đồng","Search Article 28 of the 2027 Social Insurance Law and estimate 4 weekday overtime hours on a 20,000,000 VND wage"));
   chips.appendChild(multi);
@@ -312,7 +324,7 @@ const legalExt=document.createElement("script");legalExt.src="./hr-agent-legal.j
 const loadSuperAgent=()=>{if(document.querySelector('script[data-hr-super-agent]'))return;const agent=document.createElement("script");agent.src="./hr-agent-super.js?v=20261226.4";agent.defer=true;agent.setAttribute("data-hr-super-agent","1");document.head.appendChild(agent)};
 const loadKb=()=>{const kb=document.createElement("script");kb.src="./hr-law-kb.js?v=20261226.2";kb.onload=loadModules;kb.onerror=loadModules;document.head.appendChild(kb)};
 const loadModules=()=>{const m=document.createElement("script");m.src="./hr-agent-modules.js?v=20261226.2";m.onload=loadAdvisor;m.onerror=loadAdvisor;document.head.appendChild(m)};
-const loadAdvisor=()=>{const a=document.createElement("script");a.src="./hr-agent-advisor.js?v=20261226.2";a.onload=loadSuperAgent;a.onerror=loadSuperAgent;document.head.appendChild(a)};
+const loadAdvisor=()=>{const a=document.createElement("script");a.src="./hr-agent-advisor.js?v=20261226.3";a.onload=loadSuperAgent;a.onerror=loadSuperAgent;document.head.appendChild(a)};
 legalExt.onload=loadKb;legalExt.onerror=loadKb;document.head.appendChild(legalExt);
 setInterval(sync,700);sync();
 })();
