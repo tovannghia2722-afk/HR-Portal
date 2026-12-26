@@ -3021,7 +3021,8 @@ V.pay=function(){
 
 async function bulkResetEmails(all=false){
   if(!hr())return;
-  const chosen=all?P.filter(p=>String(p.id)!==String(ME.id)):Array.from(document.querySelectorAll('.hr-reset-select:checked')).map(x=>P.find(p=>String(p.id)===String(x.value))).filter(Boolean).filter((p,i,a)=>a.findIndex(x=>String(x.id)===String(p.id))===i);
+  const selected=Array.isArray(EMP_DIRECTORY_UI.selectedIds)?EMP_DIRECTORY_UI.selectedIds.map(String):Array.from(document.querySelectorAll('.hr-reset-select:checked')).map(x=>String(x.value));
+  const chosen=all?P.filter(p=>String(p.id)!==String(ME.id)):P.filter(p=>selected.includes(String(p.id))&&String(p.id)!==String(ME.id));
   const targets=chosen.filter(p=>p.email&&String(p.email).includes('@'));
   if(!targets.length){alert(LANG==="en"?"Select at least one employee with a valid email first.":"Hãy chọn ít nhất một nhân viên có email hợp lệ.");return}
   const ask=LANG==="en"?`Approve and request password-reset emails for ${targets.length} employee(s)? Email delivery depends on Supabase SMTP and rate limits.`:`Duyệt và yêu cầu gửi email đặt lại mật khẩu cho ${targets.length} nhân viên? Việc gửi thư phụ thuộc SMTP Supabase và giới hạn gửi email.`;
@@ -3038,7 +3039,7 @@ async function bulkResetEmails(all=false){
 }
 /* trang danh bạ nằm ở script chính nên cần hàm riêng (isActive kia nằm trong closure khác) */
 function empIsActive(e){return !['inactive','resigned','terminated','nghi_viec','nghỉ việc','da nghi','đã nghỉ','offboarded','left'].includes(String((e&&e.status)||'').toLowerCase())}
-const EMP_DIRECTORY_UI={q:'',dept:'',state:'all',role:'all',sort:'name',page:1,size:10};
+const EMP_DIRECTORY_UI={q:'',dept:'',state:'all',role:'all',sort:'name',page:1,size:10,selectedIds:[]};
 function empDirectoryFiltered(){
  const q=String(EMP_DIRECTORY_UI.q||'').trim().toLocaleLowerCase('vi');
  return P.filter(e=>{
@@ -3064,6 +3065,31 @@ function empDirectorySearch(v){
 }
 function empDirectorySetPage(page){EMP_DIRECTORY_UI.page=Math.max(1,Number(page)||1);draw()}
 function empDirectorySetSize(size){EMP_DIRECTORY_UI.size=[10,20,50].includes(Number(size))?Number(size):10;EMP_DIRECTORY_UI.page=1;draw()}
+function empDirectoryToggleSelected(id,checked){
+ const key=String(id),selected=new Set((EMP_DIRECTORY_UI.selectedIds||[]).map(String));
+ if(checked)selected.add(key);else selected.delete(key);
+ EMP_DIRECTORY_UI.selectedIds=Array.from(selected);
+ const count=document.getElementById('empd-selected-count'),clear=document.getElementById('empd-clear-selection'),all=document.getElementById('empd-select-page');
+ if(count)count.textContent=String(EMP_DIRECTORY_UI.selectedIds.length);
+ if(clear)clear.hidden=!EMP_DIRECTORY_UI.selectedIds.length;
+ if(all){const boxes=Array.from(document.querySelectorAll('.hr-reset-select:not(:disabled)'));const n=boxes.filter(x=>selected.has(String(x.value))).length;all.checked=boxes.length>0&&n===boxes.length;all.indeterminate=n>0&&n<boxes.length;}
+}
+function empDirectorySelectPage(checked){
+ const boxes=Array.from(document.querySelectorAll('.hr-reset-select:not(:disabled)'));
+ const selected=new Set((EMP_DIRECTORY_UI.selectedIds||[]).map(String));
+ boxes.forEach(x=>{x.checked=!!checked;if(checked)selected.add(String(x.value));else selected.delete(String(x.value));});
+ EMP_DIRECTORY_UI.selectedIds=Array.from(selected);
+ const count=document.getElementById('empd-selected-count'),clear=document.getElementById('empd-clear-selection'),all=document.getElementById('empd-select-page');
+ if(count)count.textContent=String(EMP_DIRECTORY_UI.selectedIds.length);
+ if(clear)clear.hidden=!EMP_DIRECTORY_UI.selectedIds.length;
+ if(all)all.indeterminate=false;
+}
+function empDirectoryClearSelection(){
+ EMP_DIRECTORY_UI.selectedIds=[];
+ document.querySelectorAll('.hr-reset-select').forEach(x=>{x.checked=false});
+ const count=document.getElementById('empd-selected-count'),clear=document.getElementById('empd-clear-selection'),all=document.getElementById('empd-select-page');
+ if(count)count.textContent='0';if(clear)clear.hidden=true;if(all){all.checked=false;all.indeterminate=false;}
+}
 function empDirectoryEnterpriseView(){
  if(VIEW_USER)return empDetail(VIEW_USER);
  const rows=empDirectoryFiltered(),depts=[...new Set(P.map(e=>String(e.dept||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
@@ -3085,7 +3111,7 @@ function empDirectoryEnterpriseView(){
   const roleSelect='<select class="empd-role-select" aria-label="Role" '+(String(e.id)===String(ME.id)?'disabled':'')+' onchange="upd(\'profiles\',\'id\',\''+ea(e.id)+'\',\'role\',this.value)">'+roleOptions+'</select>';
   const actions=String(e.id)===String(ME.id)?'<span class="empd-self-label">—</span>':'<select class="empd-actions-select" aria-label="Employee actions" onchange="admAct(\''+ea(e.id)+'\',this.value)">'+actionOptions+'</select>';
   return '<tr data-emp-search="'+ea(hay)+'">'+
-   '<td class="empd-check-cell"><input class="hr-reset-select" type="checkbox" value="'+ea(e.id)+'" aria-label="Select '+ea(e.email)+'" '+(String(e.id)===String(ME.id)?'disabled':'')+'></td>'+
+   '<td class="empd-check-cell"><input class="hr-reset-select" type="checkbox" value="'+ea(e.id)+'" aria-label="Select '+ea(e.email)+'" '+((EMP_DIRECTORY_UI.selectedIds||[]).map(String).includes(String(e.id))?'checked':'')+' '+(String(e.id)===String(ME.id)?'disabled':'')+' onchange="empDirectoryToggleSelected(\''+ea(e.id)+'\',this.checked)"></td>'+
    '<td><div class="empd-table-person"><span class="empd-mini-avatar '+tone+'">'+esc(initials.toUpperCase())+'</span><span><a href="#/emp?user='+encodeURIComponent(e.id)+'" onclick="event.preventDefault();go(\'emp\',{user:\''+ea(e.id)+'\'})">'+esc(e.name||'—')+'</a><small>'+esc(e.employee_code||w('Chưa cấp mã','No code assigned'))+'</small></span></div></td>'+
    '<td class="empd-contact-cell"><span><i class="ti ti-mail"></i>'+esc(e.email||'—')+'</span><span><i class="ti ti-phone"></i>'+esc(e.phone||'—')+'</span></td>'+
    '<td><span class="empd-dept-pill">'+esc(e.dept||'—')+'</span></td><td class="empd-position-cell">'+esc(e.pos||'—')+'</td>'+
@@ -3109,7 +3135,7 @@ function empDirectoryEnterpriseView(){
     '<select aria-label="Status filter" onchange="EMP_DIRECTORY_UI.state=this.value;EMP_DIRECTORY_UI.page=1;draw()"><option value="all" '+(EMP_DIRECTORY_UI.state==='all'?'selected':'')+'>'+w('Mọi trạng thái','All statuses')+'</option><option value="active" '+(EMP_DIRECTORY_UI.state==='active'?'selected':'')+'>'+w('Đang làm việc','Active')+'</option><option value="inactive" '+(EMP_DIRECTORY_UI.state==='inactive'?'selected':'')+'>'+w('Không hoạt động','Inactive')+'</option></select>'+
     '<select aria-label="Role filter" onchange="EMP_DIRECTORY_UI.role=this.value;EMP_DIRECTORY_UI.page=1;draw()"><option value="all" '+(EMP_DIRECTORY_UI.role==='all'?'selected':'')+'>'+w('Mọi vai trò','All roles')+'</option><option value="nv" '+(EMP_DIRECTORY_UI.role==='nv'?'selected':'')+'>'+t('role_nv')+'</option><option value="hr" '+(EMP_DIRECTORY_UI.role==='hr'?'selected':'')+'>'+t('role_hr')+'</option></select>'+
     '<select aria-label="Sort employees" onchange="EMP_DIRECTORY_UI.sort=this.value;EMP_DIRECTORY_UI.page=1;draw()"><option value="name" '+(EMP_DIRECTORY_UI.sort==='name'?'selected':'')+'>'+w('Sắp xếp: Họ tên','Sort: Name')+'</option><option value="code" '+(EMP_DIRECTORY_UI.sort==='code'?'selected':'')+'>'+w('Sắp xếp: Mã NV','Sort: Employee code')+'</option><option value="dept" '+(EMP_DIRECTORY_UI.sort==='dept'?'selected':'')+'>'+w('Sắp xếp: Phòng ban','Sort: Department')+'</option><option value="joined" '+(EMP_DIRECTORY_UI.sort==='joined'?'selected':'')+'>'+w('Mới vào làm','Most recent hires')+'</option></select></div>'+
-   '<div class="empd-actions"><div><label class="empd-select-all"><input type="checkbox" aria-label="Select employees on this page" onchange="document.querySelectorAll(\'.hr-reset-select:not(:disabled)\').forEach(x=>x.checked=this.checked)"> '+w('Chọn trang này','Select this page')+'</label><button class="sm" onclick="bulkResetEmails(false)"><i class="ti ti-mail-check"></i> '+w('Reset mật khẩu đã chọn','Reset selected passwords')+'</button><button class="sm" onclick="bulkResetEmails(true)"><i class="ti ti-users"></i> '+w('Gửi yêu cầu cho tất cả','Request for all')+'</button></div><div><button class="sm" onclick="document.getElementById(\'emp-import-details\').open=!document.getElementById(\'emp-import-details\').open"><i class="ti ti-file-import"></i> '+t('import_excel')+'</button><button class="sm p" onclick="document.getElementById(\'emp-add-details\').open=!document.getElementById(\'emp-add-details\').open"><i class="ti ti-user-plus"></i> '+t('add_staff')+'</button></div></div>'+
+   '<div class="empd-actions"><div><label class="empd-select-all"><input id="empd-select-page" type="checkbox" aria-label="Select employees on this page" onchange="empDirectorySelectPage(this.checked)"> '+w('Chọn trang này','Select this page')+'</label><span class="empd-selection-count" aria-live="polite">'+w('Đã chọn','Selected')+' <b id="empd-selected-count">'+(EMP_DIRECTORY_UI.selectedIds||[]).length+'</b></span><button id="empd-clear-selection" class="sm" '+((EMP_DIRECTORY_UI.selectedIds||[]).length?'':'hidden')+' onclick="empDirectoryClearSelection()"><i class="ti ti-x"></i> '+w('Bỏ chọn','Clear selection')+'</button><button class="sm" onclick="bulkResetEmails(false)"><i class="ti ti-mail-check"></i> '+w('Reset mật khẩu đã chọn','Reset selected passwords')+'</button><button class="sm" onclick="bulkResetEmails(true)"><i class="ti ti-users"></i> '+w('Gửi yêu cầu cho tất cả','Request for all')+'</button></div><div><button class="sm" onclick="document.getElementById(\'emp-import-details\').open=!document.getElementById(\'emp-import-details\').open"><i class="ti ti-file-import"></i> '+t('import_excel')+'</button><button class="sm p" onclick="document.getElementById(\'emp-add-details\').open=!document.getElementById(\'emp-add-details\').open"><i class="ti ti-user-plus"></i> '+t('add_staff')+'</button></div></div>'+
    '<details id="emp-add-details" class="empd-details"><summary><i class="ti ti-user-plus"></i> '+t('add_staff')+'</summary><div class="f"><input id="s1" type="email" placeholder="'+t('email')+'"><input id="s3" placeholder="'+t('fullname')+'"><input id="s4" placeholder="'+t('dept')+'"><input id="s5" placeholder="'+t('pos')+'"><input id="s6" type="number" placeholder="'+t('salary')+'"></div><button class="p" onclick="addStaff()"><i class="ti ti-plus"></i> '+t('create_acc')+'</button></details>'+
    '<details id="emp-import-details" class="empd-details"><summary><i class="ti ti-file-import"></i> '+t('import_excel')+'</summary><p class="mu">'+t('privacy_note')+'</p><input type="file" accept=".xlsx,.xls,.csv" onchange="employeeImportPreview(this)"><div id="empImportResult"></div></details></section>'+
   '<section class="empd-directory"><div class="empd-directory-head"><div><div class="empd-section-eyebrow">'+w('EMPLOYEE REGISTER','SỔ DANH BẠ')+'</div><h3>'+w('Danh bạ nhân sự','People')+'</h3><p>'+w('Mở hồ sơ để xem thông tin chi tiết. Thay đổi vai trò và trạng thái vẫn tuân theo phân quyền hiện tại.','Open a profile for details. Role and account actions continue to use current permissions.')+'</p></div><span><b>'+total+'</b> '+w('nhân viên','employees')+'</span></div>'+
@@ -9798,6 +9824,13 @@ function thxHtml(p){return `<html><head><meta charset="utf-8"><style>body{font-f
  .empd-enterprise .empd-primary-action,
  .empd-enterprise .empd-secondary-action{transition:none!important}
 }
+</style>
+<style id="hr-employee-directory-selection-ux-2026-12-26">
+.empd-enterprise .empd-selection-count{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid #dce8f6;border-radius:9px;background:#f5f9ff;color:#58728f;font-size:12px}
+.empd-enterprise .empd-selection-count b{color:#176bd0;font-variant-numeric:tabular-nums}
+.empd-enterprise #empd-clear-selection[hidden]{display:none!important}
+.empd-enterprise .empd-select-all input:focus-visible,.empd-enterprise .hr-reset-select:focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 55%,transparent);outline-offset:2px}
+@media(max-width:600px){.empd-enterprise .empd-selection-count{padding:5px 7px}.empd-enterprise .empd-actions>div:first-child{gap:7px}}
 </style>
 </head><body><div class="cover"><h1>${thxEsc(p.title)}</h1><h2>${thxEsc(p.topic)}</h2><p>${thxEsc(p.field)} · ${thxEsc(p.level)}</p><p>${thxEsc(p.style)}</p></div>${p.sections.map(s=>`<section><h2>${thxEsc(s.title)}</h2>${thxCleanHtml(s.content)||'<p></p>'}</section>`).join('')}<h2>TÀI LIỆU THAM KHẢO</h2>${p.refs.map(r=>`<p>${thxEsc(r.author)} (${thxEsc(r.year||'n.d.')}). <i>${thxEsc(r.title)}</i>. ${thxEsc(r.doi||r.url||'')}</p>`).join('')}</body></html>`}
 async function thxExportDocx(){const p=thxCurrent();if(!p)return;try{if(!window.JSZip)await loadScript(JSZIP);const z=new JSZip(),escXml=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const blocks=[{t:p.title,style:'Title'},{t:p.topic,style:'Subtitle'},...p.sections.flatMap(s=>[{t:s.title,style:s.kind==='chapter'?'Heading1':'Heading2'},{html:s.content}]),{t:'TÀI LIỆU THAM KHẢO',style:'Heading1'},...p.refs.map(r=>({t:`${r.author} (${r.year||'n.d.'}). ${r.title}. ${r.doi||r.url||''}`}))];const body=blocks.map(b=>b.html?`<w:p><w:r><w:t xml:space="preserve">${escXml(b.html.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' '))}</w:t></w:r></w:p>`:`<w:p><w:pPr><w:pStyle w:val="${b.style||'Normal'}"/></w:pPr><w:r><w:t xml:space="preserve">${escXml(b.t)}</w:t></w:r></w:p>`).join('');z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');z.folder('_rels').file('.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');z.folder('word').file('document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1701"/></w:sectPr></w:body></w:document>`);z.folder('word').file('styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:pPr><w:jc w:val="center"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:pPr><w:jc w:val="center"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style></w:styles>');const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});dlFile((p.title||'bao-cao').replace(/[^\w-]+/g,'_')+'.docx',blob.type,blob); }catch(e){console.error(e);alert('Xuất DOCX chưa thành công: '+e.message)}}
