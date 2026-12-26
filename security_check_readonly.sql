@@ -12,7 +12,7 @@ r as (
     where p.permissive='PERMISSIVE' and (p.roles like '%anon%' or p.roles like '%public%') and (p.qual='true' or p.chk='true')
       and not exists(select 1 from pol x where x.tablename=p.tablename and x.permissive='RESTRICTIVE')
   union all
-  select 2,'CAO','Mọi tài khoản đăng nhập đều đọc/ghi được bảng nhạy cảm', p.tablename||' · '||p.policyname||' ('||p.cmd||')', 'Nhân viên có thể xem dữ liệu người khác, dù giao diện đã ẩn' from pol p join sens s on s.relname=p.tablename
+  select 2,'CAO','Mọi tài khoản đăng nhập đều đọc/ghi được bảng nhạy cảm', p.tablename||' · '||p.policyname||' ('||p.cmd||')', case p.cmd when 'INSERT' then 'Ai đăng nhập cũng thêm được dòng, kể cả ghi tên người khác' when 'SELECT' then 'Nhân viên có thể xem dữ liệu người khác, dù giao diện đã ẩn' else 'Nhân viên có thể xem hoặc sửa dữ liệu người khác' end from pol p join sens s on s.relname=p.tablename
     where p.permissive='PERMISSIVE' and (p.qual='true' or p.chk='true' or p.qual ~* '^\(*(\( SELECT )?auth\.(uid\(\)( AS uid\))? IS NOT NULL|role\(\)( AS role\))? = ''authenticated''(::text)?)\)*$')
       and not exists(select 1 from pol x where x.tablename=p.tablename and x.permissive='RESTRICTIVE' and x.cmd in (p.cmd,'ALL'))
   union all

@@ -719,3 +719,7 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - `security_check_readonly.sql`: chỉ đọc catalog, dán vào Supabase SQL Editor rồi Run. Đã thử trên PGlite với bảng giả; CHƯA chạy trên Supabase thật.
 - Phân quyền trong Agent chỉ ẩn ở giao diện; bảo vệ thật phải là RLS. Chờ chủ dự án gửi bảng kết quả rồi mới viết SQL sửa (không đoán).
 - Repo đang công khai: không ghi kết quả kiểm tra thật vào repo.
+
+## SQL 27 (27/12/2026)
+- `27_feedback_and_hr_documents_lockdown.sql`: chỉ người đăng nhập được gửi góp ý dưới tên mình; tắt công khai kho `hr-documents` (code hiện dùng `hr-docs`, `hr-private-docs`). Đã thử trên PGlite; chờ chủ dự án chạy.
+- Còn lại: xác nhận `submit_application` có form tuyển dụng bên ngoài dùng không; "góp ý ẩn danh" mới chỉ ẩn ở giao diện.
