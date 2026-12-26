@@ -12,7 +12,7 @@
      ║                                   công thức), "hx-law", "hx-payroll" ║
      ║  6/6 CÔNG VIỆC · OKR · LƯU TRỮ   : "hx-work","hx-extra","hx-extra2","hx-wire"║
      ╚══════════════════════════════════════════════════════════════════╝ -->
-<meta name="hr-build" content="2026-12-25.27">
+<meta name="hr-build" content="2026-12-26.28">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
@@ -9750,7 +9750,56 @@ function thxAddRef(){const a=['thx-ref-title','thx-ref-author','thx-ref-year','t
 function thxDeleteRef(id){thxUpdate(p=>p.refs=p.refs.filter(r=>r.id!==id));refresh()}
 function thxExportJSON(){const p=thxCurrent();if(!p)return;dlFile((p.title||'luan-van').replace(/[^\w-]+/g,'_')+'.json','application/json',JSON.stringify(p,null,2))}
 function thxImportJSON(inp){const f=inp.files?.[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const p=JSON.parse(rd.result);if(!p||!Array.isArray(p.sections)||!Array.isArray(p.refs))throw new Error('Sai cấu trúc');p.id=thxId();p.title=(p.title||'Bản thảo nhập')+' (bản nhập)';const x=thxLoad();x.projects.unshift(p);x.active=p.id;THX.project=p.id;thxSave(x);refresh()}catch(e){alert('Không nhập được JSON: '+e.message)}};rd.readAsText(f)}
-function thxHtml(p){return `<html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.5;color:#111}h1{text-align:center;font-size:18pt}h2{font-size:16pt;margin-top:24pt}h3{font-size:14pt;margin-top:18pt}p{text-align:justify;text-indent:1cm;margin:0 0 8pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #555;padding:5px} .cover{text-align:center;page-break-after:always}.meta{margin:12pt 0}</style></head><body><div class="cover"><h1>${thxEsc(p.title)}</h1><h2>${thxEsc(p.topic)}</h2><p>${thxEsc(p.field)} · ${thxEsc(p.level)}</p><p>${thxEsc(p.style)}</p></div>${p.sections.map(s=>`<section><h2>${thxEsc(s.title)}</h2>${thxCleanHtml(s.content)||'<p></p>'}</section>`).join('')}<h2>TÀI LIỆU THAM KHẢO</h2>${p.refs.map(r=>`<p>${thxEsc(r.author)} (${thxEsc(r.year||'n.d.')}). <i>${thxEsc(r.title)}</i>. ${thxEsc(r.doi||r.url||'')}</p>`).join('')}</body></html>`}
+function thxHtml(p){return `<html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.5;color:#111}h1{text-align:center;font-size:18pt}h2{font-size:16pt;margin-top:24pt}h3{font-size:14pt;margin-top:18pt}p{text-align:justify;text-indent:1cm;margin:0 0 8pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #555;padding:5px} .cover{text-align:center;page-break-after:always}.meta{margin:12pt 0}</style>
+<style id="hr-employee-directory-table-ux-2026-12-26">
+/* Keep the employee identity and row actions available while navigating wide tables. */
+.empd-enterprise .empd-table-wrap{isolation:isolate;overscroll-behavior-inline:contain;scrollbar-gutter:stable}
+.empd-enterprise .empd-table thead th{z-index:2}
+.empd-enterprise .empd-table thead th:first-child,
+.empd-enterprise .empd-table thead th:nth-child(2){z-index:5;background:#f4f8fd}
+.empd-enterprise .empd-table thead th:last-child{z-index:6;background:#f4f8fd}
+.empd-enterprise .empd-table tbody td:first-child,
+.empd-enterprise .empd-table tbody td:last-child{background:var(--cd-solid)}
+.empd-enterprise .empd-table tbody tr:hover td:first-child,
+.empd-enterprise .empd-table tbody tr:hover td:last-child{background:color-mix(in srgb,var(--ac) 4%,var(--cd-solid))}
+.empd-enterprise .empd-table th:last-child,
+.empd-enterprise .empd-table td:last-child{position:sticky;right:0;min-width:112px;z-index:3;box-shadow:-1px 0 0 #e5ebf3,-8px 0 14px rgba(24,59,98,.035)}
+.empd-enterprise .empd-table th:last-child{z-index:6}
+.empd-enterprise .empd-table .empd-check-cell{width:42px;min-width:42px}
+.empd-enterprise .empd-table .empd-check-cell input{width:16px;height:16px;accent-color:var(--ac)}
+.empd-enterprise .empd-table td{transition:background-color .14s ease}
+.empd-enterprise .empd-table a:focus-visible,
+.empd-enterprise .empd-table button:focus-visible,
+.empd-enterprise .empd-table select:focus-visible,
+.empd-enterprise .empd-table input:focus-visible,
+.empd-enterprise .empd-actions button:focus-visible,
+.empd-enterprise .empd-controls select:focus-visible,
+.empd-enterprise .empd-search input:focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 55%,transparent);outline-offset:2px}
+.empd-enterprise .empd-table-wrap:focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 45%,transparent);outline-offset:3px}
+@media(min-width:901px){
+ .empd-enterprise .empd-table thead th:first-child,
+ .empd-enterprise .empd-table tbody td:first-child{position:sticky;left:0;z-index:4;background:var(--cd-solid)}
+ .empd-enterprise .empd-table thead th:first-child{z-index:7;background:#f4f8fd}
+ .empd-enterprise .empd-table thead th:nth-child(2),
+ .empd-enterprise .empd-table tbody td:nth-child(2){position:sticky;left:42px;z-index:4;min-width:210px;background:var(--cd-solid);box-shadow:1px 0 0 #e5ebf3,8px 0 14px rgba(24,59,98,.035)}
+ .empd-enterprise .empd-table thead th:nth-child(2){z-index:7;background:#f4f8fd}
+ .empd-enterprise .empd-table tbody tr:hover td:first-child,
+ .empd-enterprise .empd-table tbody tr:hover td:nth-child(2){background:color-mix(in srgb,var(--ac) 4%,var(--cd-solid))}
+}
+@media(max-width:900px){
+ .empd-enterprise .empd-table th:first-child,
+ .empd-enterprise .empd-table td:first-child{position:sticky;left:0;z-index:4;background:var(--cd-solid)}
+ .empd-enterprise .empd-table th:first-child{z-index:7;background:#f4f8fd}
+ .empd-enterprise .empd-table tbody tr:hover td:first-child{background:color-mix(in srgb,var(--ac) 4%,var(--cd-solid))}
+ .empd-enterprise .empd-table{min-width:1180px}
+}
+@media(prefers-reduced-motion:reduce){
+ .empd-enterprise .empd-table td,
+ .empd-enterprise .empd-primary-action,
+ .empd-enterprise .empd-secondary-action{transition:none!important}
+}
+</style>
+</head><body><div class="cover"><h1>${thxEsc(p.title)}</h1><h2>${thxEsc(p.topic)}</h2><p>${thxEsc(p.field)} · ${thxEsc(p.level)}</p><p>${thxEsc(p.style)}</p></div>${p.sections.map(s=>`<section><h2>${thxEsc(s.title)}</h2>${thxCleanHtml(s.content)||'<p></p>'}</section>`).join('')}<h2>TÀI LIỆU THAM KHẢO</h2>${p.refs.map(r=>`<p>${thxEsc(r.author)} (${thxEsc(r.year||'n.d.')}). <i>${thxEsc(r.title)}</i>. ${thxEsc(r.doi||r.url||'')}</p>`).join('')}</body></html>`}
 async function thxExportDocx(){const p=thxCurrent();if(!p)return;try{if(!window.JSZip)await loadScript(JSZIP);const z=new JSZip(),escXml=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const blocks=[{t:p.title,style:'Title'},{t:p.topic,style:'Subtitle'},...p.sections.flatMap(s=>[{t:s.title,style:s.kind==='chapter'?'Heading1':'Heading2'},{html:s.content}]),{t:'TÀI LIỆU THAM KHẢO',style:'Heading1'},...p.refs.map(r=>({t:`${r.author} (${r.year||'n.d.'}). ${r.title}. ${r.doi||r.url||''}`}))];const body=blocks.map(b=>b.html?`<w:p><w:r><w:t xml:space="preserve">${escXml(b.html.replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' '))}</w:t></w:r></w:p>`:`<w:p><w:pPr><w:pStyle w:val="${b.style||'Normal'}"/></w:pPr><w:r><w:t xml:space="preserve">${escXml(b.t)}</w:t></w:r></w:p>`).join('');z.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');z.folder('_rels').file('.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');z.folder('word').file('document.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1701"/></w:sectPr></w:body></w:document>`);z.folder('word').file('styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="26"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:pPr><w:jc w:val="center"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:pPr><w:jc w:val="center"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:rPr><w:b/><w:sz w:val="32"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style></w:styles>');const blob=await z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});dlFile((p.title||'bao-cao').replace(/[^\w-]+/g,'_')+'.docx',blob.type,blob); }catch(e){console.error(e);alert('Xuất DOCX chưa thành công: '+e.message)}}
 async function thxExportPdf(){const p=thxCurrent();if(!p)return;const w=window.open('','_blank');if(!w)return alert('Trình duyệt đang chặn cửa sổ in. Cho phép pop-up rồi thử lại.');w.document.open();w.document.write(thxHtml(p));w.document.close();setTimeout(()=>{w.focus();w.print()},500)}
 function thxPrompt(){const p=thxCurrent(),s=thxSection(document.getElementById('thx-sec')?.value);if(!p||!s)return;const prompt=`Bạn là trợ lý nghiên cứu học thuật. Hãy hỗ trợ viết mục "${s.title}" thuộc đề tài "${p.topic}". Lĩnh vực: ${p.field}. Bậc học: ${p.level}. Chuẩn trích dẫn: ${p.style}. Yêu cầu: lập luận logic, văn phong học thuật rõ ràng, phân biệt dữ kiện đã có với giả định, không bịa số liệu hoặc nguồn. Nếu thiếu dữ liệu, hãy liệt kê câu hỏi cần người nghiên cứu cung cấp. Gợi ý cấu trúc, luận điểm, bằng chứng cần tìm và bản nháp có chỗ đánh dấu [CẦN NGUỒN] khi chưa có căn cứ. Dữ liệu nghiên cứu do người dùng cung cấp: ${p.notes||'(chưa có)'}`;GenUI.copy(prompt);alert('Đã sao chép prompt nghiên cứu. Dán vào AI được kết nối để tạo bản nháp; kiểm chứng nguồn và nội dung trước khi đưa vào luận văn.')}
@@ -9815,7 +9864,7 @@ Object.assign(window.hx,{dvCopy:()=>{try{navigator.clipboard.writeText(GS);DV.ms
           else if(p){const w=document.createElement('div');w.className='tw-auto';p.insertBefore(w,t);w.appendChild(t)}}
         if(t.dataset.hxw)setTops(t)})};
     new MutationObserver(()=>{if(!q)q=requestAnimationFrame(fix)}).observe(document.body,{childList:true,subtree:true});fix()})();
-  window.HR_BUILD='2026-12-25.27';
+  window.HR_BUILD='2026-12-26.28';
 })();
 </script>
 <!-- [hx-records] Chức năng dùng chung mọi ngành: khối độc lập, cần 15_hospital_tools.sql -->
