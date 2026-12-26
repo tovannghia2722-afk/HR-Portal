@@ -708,3 +708,6 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - `adv-field` (hỏi một thông tin của một người) và `adv-list` (phòng ban, sĩ số, sinh nhật, lương cao/thấp nhất). Người không phải HR chỉ xem được email, phòng ban, chức vụ, mã, trạng thái của người khác.
 - Thêm menu chức năng theo nhóm, liên hệ khẩn cấp/lịch sử công tác, sửa đếm đi trễ theo giờ địa phương, `scripts/test-agent-routing.cjs` chạy trong CI.
 - Thử dữ liệu giả; chưa thử dữ liệu thật. Agent vẫn theo luật/từ khóa, không phải mô hình ngôn ngữ.
+
+## 2026-12-26 — Agent: hiểu viết tắt, lỗi gõ
+- Khi câu gốc không khớp: mở viết tắt và sửa lỗi gõ rồi thử lại; không tự đoán thao tác ghi. Giữ hướng miễn phí, không nối API (chủ dự án quyết định).

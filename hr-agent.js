@@ -206,6 +206,28 @@ function nearest(q){
   const words=new Set(q.split(" ").filter(w=>w.length>2));
   return mine().filter(s=>s.ex&&s.id!=="help").map(s=>[s,new Set(norm(s.n[0]+" "+s.ex[0]).split(" ").filter(w=>words.has(w))).size]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>({label:x[0].ex[0],run:()=>NOLEARN.has(x[0].id)?ask(x[0].ex[0]):teach(q,x[0].ex[0])}));
 }
+/* Hiểu chữ viết tắt và lỗi gõ (kể cả sót dấu Telex). Chỉ dùng khi câu gốc không khớp kỹ năng nào. */
+const SHORT={nv:"nhan vien",ns:"nhan su",sdt:"so dien thoai",dt:"dien thoai",bn:"bao nhieu",nhiu:"nhieu",ko:"khong",k:"khong",hk:"khong",hok:"khong",dc:"duoc",hd:"hop dong",pb:"phong ban",cv:"chuc vu",tg:"tang",tc:"tang ca",nghi:"nghi",bh:"bao hiem",tncn:"thue tncn",kt:"ke toan",kd:"kinh doanh",sn:"sinh nhat",tt:"thong tin",ngay:"ngay",lg:"luong",lun:"luon",z:"vay",j:"gi",ai:"ai"};
+const WORDS="luong nghi phep nhan vien hop dong phong ban thong tin ho so dien thoai sinh nhat bao hiem thue tang ca cham cong duyet don hom nay thang truoc bang phieu toan cong ty chi phi tuyen dung dao tao quy trinh soan quyet dinh ngay vao lam chuc vu tai khoan ngan hang rui ro tre but hach nop han thieu co cau bao cao nhieu".split(" ");
+function near(a,b){
+  if(Math.abs(a.length-b.length)>1)return false;
+  let i=0;while(i<a.length&&a[i]===b[i])i++;
+  const ra=a.slice(i),rb=b.slice(i);
+  return ra.slice(1)===rb.slice(1)||ra.slice(1)===rb||ra===rb.slice(1)||(ra[0]===rb[1]&&ra[1]===rb[0]&&ra.slice(2)===rb.slice(2));
+}
+function repair(q){
+  const vocab=new Set(WORDS);mine().forEach(s=>s.ex&&norm(s.ex[0]).split(" ").forEach(w=>w.length>1&&vocab.add(w)));
+  const names=new Set();P.forEach(e=>norm(e.name).split(" ").forEach(w=>names.add(w)));
+  return q.split(" ").map(w=>{
+    if(Object.prototype.hasOwnProperty.call(SHORT,w))return SHORT[w];
+    if(vocab.has(w)||names.has(w)||w.length<3||/\d/.test(w))return w;
+    const telex=w.replace(/[sfrxjw]+$/,"").replace(/aa/g,"a").replace(/ee/g,"e").replace(/oo/g,"o").replace(/dd/g,"d").replace(/([aeiou])[sfrxjw](?=[a-z])/g,"$1").replace(/w/g,"");
+    if(vocab.has(telex))return telex;
+    if(w.length<4)return w;
+    const hit=[...vocab].filter(v=>v.length>=3&&near(w,v));
+    return hit.length===1?hit[0]:w;
+  }).join(" ");
+}
 function answer(raw){
   let q=norm(raw).replace(/[?!.]+$/,"").trim();
   const next=followUp(q);if(next)q=raw=next;
@@ -221,6 +243,9 @@ function answer(raw){
   const s=S.find(x=>x.m(q));
   if(s){if(!mine().includes(s))return R(tx("Việc này cần quyền quản lý/HR.","This needs manager or HR access."));return s.run(q,raw)}
   const page=navigate(q);if(page)return page;
+  /* Thử lại với câu đã sửa; thao tác ghi dữ liệu thì không tự đoán. */
+  const fixed=repair(q);
+  if(fixed!==q){const s=mine().find(x=>typeof x.m==="function"&&!NOLEARN.has(x.id)&&x.m(fixed));if(s)return s.run(fixed,fixed)}
   const near=nearest(q);
   keep("miss",[q].concat(missed().filter(x=>x!==q)).slice(0,30));
   return R(near.length?tx("Mình chưa hiểu rõ. Có phải bạn muốn hỏi:","Not sure I got that. Did you mean:"):tx("Mình chưa hiểu. Gõ \"trợ giúp\" để xem các việc mình làm được.","I did not get that. Type \"help\" to see what I can do."),{buttons:near.concat({label:tx("Trợ giúp","Help"),run:()=>ask(tx("trợ giúp","help"))})});
