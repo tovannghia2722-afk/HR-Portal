@@ -724,3 +724,4 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - `27_feedback_and_hr_documents_lockdown.sql`: chỉ người đăng nhập được gửi góp ý dưới tên mình; tắt công khai kho `hr-documents` (code hiện dùng `hr-docs`, `hr-private-docs`). Đã thử trên PGlite; chờ chủ dự án chạy.
 - Còn lại: xác nhận `submit_application` có form tuyển dụng bên ngoài dùng không.
 - File 27 bổ sung: góp ý ẩn danh không lưu user_id (trigger). Góp ý ẩn danh cũ giữ nguyên, lệnh gỡ để dạng comment.
+- File 28 (tùy chọn, chỉ chạy khi không có form tuyển dụng bên ngoài): tắt quyền anon gọi submit_application.
