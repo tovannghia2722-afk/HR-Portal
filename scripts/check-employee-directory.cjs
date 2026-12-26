@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync('index.html','utf8');
 const mustHave=[
-  'content="2026-12-26.29"',
+  'content="2026-12-26.30"',
   'hr-employee-directory-2026-12-24-5',
   'hr-employee-directory-enterprise-2026-12-25',
   'V.emp=function()',
@@ -45,7 +45,7 @@ const mustHave=[
   '@media(min-width:901px)',
   '@media(max-width:900px)',
   'prefers-reduced-motion:reduce',
-  'content="2026-12-26.29"',
+  'content="2026-12-26.30"',
   'function empDirectoryQuickFilter(kind)',
   'EMP_DIRECTORY_UI.state=kind==="active"||kind==="inactive"?kind:"all"',
   'EMP_DIRECTORY_UI.role=kind==="hr"?"hr":"all"',
@@ -62,6 +62,12 @@ const mustHave=[
   'profileDate(e.official_date)',
   'profileDate(e.probation_end)',
   'profileDate(e.exit_date)',
+  'Emergency contact',
+  'e.emergency_contact_name',
+  'e.emergency_contact_phone',
+  'DB.employee_history||[]',
+  'Employment change: ',
+  'Thay đổi công tác: ',
   'const profileFields=',
   'const profileMissing=profileFields.filter',
   'Profile data quality',

@@ -12,7 +12,7 @@
      ║                                   công thức), "hx-law", "hx-payroll" ║
      ║  6/6 CÔNG VIỆC · OKR · LƯU TRỮ   : "hx-work","hx-extra","hx-extra2","hx-wire"║
      ╚══════════════════════════════════════════════════════════════════╝ -->
-<meta name="hr-build" content="2026-12-26.29">
+<meta name="hr-build" content="2026-12-26.30">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
@@ -3163,9 +3163,12 @@ function empDetail(id){
     [LANG==="en"?"Phone":"Điện thoại",e.phone],
     [LANG==="en"?"Department":"Phòng ban",e.dept],
     [LANG==="en"?"Position":"Chức vụ",e.pos],
+    [LANG==="en"?"Birthday":"Ngày sinh",e.birthday],
     [LANG==="en"?"Start date":"Ngày vào làm",e.start_date],
     [LANG==="en"?"Tax code":"Mã số thuế",e.tax_code],
-    [LANG==="en"?"Social insurance number":"Mã số BHXH",e.social_insurance_number]
+    [LANG==="en"?"Social insurance number":"Mã số BHXH",e.social_insurance_number],
+    [LANG==="en"?"Emergency contact name":"Người liên hệ khẩn cấp",e.emergency_contact_name],
+    [LANG==="en"?"Emergency contact phone":"SĐT liên hệ khẩn cấp",e.emergency_contact_phone]
   ];
   const profileMissing=profileFields.filter(x=>!String(x[1]||"").trim());
   const profileEvents=[
@@ -3173,6 +3176,7 @@ function empDetail(id){
     e.official_date&&{date:e.official_date,title:LANG==="en"?"Official employment date":"Ngày chính thức",detail:""},
     e.probation_end&&{date:e.probation_end,title:LANG==="en"?"Probation completed":"Kết thúc thử việc",detail:""},
     e.exit_date&&{date:e.exit_date,title:LANG==="en"?"Employment ended":"Kết thúc làm việc",detail:""},
+    ...(DB.employee_history||[]).filter(h=>String(h.user_id||h.employee_id)===String(e.id)).map(h=>({date:h.effective_date||h.created_at,title:(LANG==="en"?"Employment change: ":"Thay đổi công tác: ")+({department:LANG==="en"?"Department":"Phòng ban",position:LANG==="en"?"Position":"Chức vụ",manager:LANG==="en"?"Manager":"Quản lý",location:LANG==="en"?"Location":"Địa điểm",status:LANG==="en"?"Status":"Trạng thái",salary:LANG==="en"?"Salary":"Lương"}[h.change_type]||h.change_type||"Other"),detail:[h.old_value&&h.new_value?(h.old_value+" → "+h.new_value):(h.new_value||h.old_value),h.reason].filter(Boolean).join(" · ")})),
     ...cons.flatMap(c=>[
       c.start_date&&{date:c.start_date,title:(LANG==="en"?"Contract started: ":"Bắt đầu hợp đồng: ")+(c.type||""),detail:""},
       c.end_date&&{date:c.end_date,title:(LANG==="en"?"Contract ended: ":"Kết thúc hợp đồng: ")+(c.type||""),detail:""}
@@ -3193,6 +3197,10 @@ function empDetail(id){
     <div><span class="mu">${LANG==="en"?"Probation end":"Kết thúc thử việc"}</span><br><b>${profileDate(e.probation_end)}</b></div>
     <div><span class="mu">${LANG==="en"?"Exit date":"Ngày nghỉ việc"}</span><br><b>${profileDate(e.exit_date)}</b></div>
   </div></div>
+  <div class="cd"><h2><i class="ti ti-phone-call"></i> ${LANG==="en"?"Emergency contact":"Liên hệ khẩn cấp"}</h2><div class="f">
+    <div><span class="mu">${LANG==="en"?"Contact name":"Tên người liên hệ"}</span><br><b>${esc(e.emergency_contact_name||"—")}</b></div>
+    <div><span class="mu">${LANG==="en"?"Contact phone":"Số điện thoại"}</span><br><b>${esc(e.emergency_contact_phone||"—")}</b></div>
+  </div><p class="mu">${LANG==="en"?"Use only for urgent work-related situations. Keep this information restricted.":"Chỉ sử dụng khi có tình huống khẩn cấp liên quan công việc; hạn chế chia sẻ thông tin này."}</p></div>
   <div class="cd hr-profile-quality"><h2><i class="ti ti-clipboard-check"></i> ${LANG==="en"?"Profile data quality":"Chất lượng dữ liệu hồ sơ"} <span class="badge">${profileFields.length-profileMissing.length}/${profileFields.length}</span></h2><p class="mu">${LANG==="en"?"Completeness check for key profile fields. This is advisory only and does not change employee data.":"Kiểm tra mức độ đầy đủ của các trường hồ sơ quan trọng. Đây chỉ là gợi ý, không tự thay đổi dữ liệu nhân viên."}</p><div class="hr-profile-quality-meter"><span style="width:${Math.round((profileFields.length-profileMissing.length)/profileFields.length*100)}%"></span></div><div class="hr-profile-quality-meta"><b>${Math.round((profileFields.length-profileMissing.length)/profileFields.length*100)}% ${LANG==="en"?"complete":"đầy đủ"}</b><span>${profileMissing.length?((LANG==="en"?"Missing: ":"Còn thiếu: ")+profileMissing.map(x=>esc(x[0])).join(", ")):(LANG==="en"?"All key fields are filled":"Đã điền đủ các trường quan trọng")}</span></div></div>
   <div class="cd"><h2><i class="ti ti-timeline"></i> ${LANG==="en"?"Employment timeline":"Dòng thời gian công tác"} <span class="badge">${profileEvents.length}</span></h2>${profileEvents.length?'<div class="hr-profile-timeline">'+profileEvents.map(x=>'<div class="hr-profile-timeline-item"><span class="hr-profile-timeline-dot"></span><div><b>'+esc(x.title)+'</b><div class="mu">'+profileDate(x.date)+(x.detail?' · '+esc(x.detail):'')+'</div></div></div>').join('')+'</div>':'<p class="mu">'+(LANG==="en"?"No dated employment, contract or leave events are available.":"Chưa có mốc thời gian công tác, hợp đồng hoặc nghỉ phép.")+'</p>'}</div>
   ${hr()?editEmpForm(e,s):""}<div class="cd"><h2><i class="ti ti-clock"></i> ${t("att_history")}</h2><div class="tw"><table><thead><tr><th>${t("col_date")}</th><th class="mid">${t("col_in")}</th><th class="mid">${t("col_out")}</th></tr></thead><tbody>${atts.length?atts.map(a=>`<tr><td>${a.day}</td><td class="mid">${a.check_in?new Date(a.check_in).toTimeString().slice(0,5):"—"}</td><td class="mid">${a.check_out?new Date(a.check_out).toTimeString().slice(0,5):"—"}</td></tr>`).join(""):`<tr><td colspan="3" class="mu">${t("no_data")}</td></tr>`}</tbody></table></div></div></div>
@@ -9943,7 +9951,7 @@ Object.assign(window.hx,{dvCopy:()=>{try{navigator.clipboard.writeText(GS);DV.ms
           else if(p){const w=document.createElement('div');w.className='tw-auto';p.insertBefore(w,t);w.appendChild(t)}}
         if(t.dataset.hxw)setTops(t)})};
     new MutationObserver(()=>{if(!q)q=requestAnimationFrame(fix)}).observe(document.body,{childList:true,subtree:true});fix()})();
-  window.HR_BUILD='2026-12-26.29';
+  window.HR_BUILD='2026-12-26.30';
 })();
 </script>
 <!-- [hx-records] Chức năng dùng chung mọi ngành: khối độc lập, cần 15_hospital_tools.sql -->
