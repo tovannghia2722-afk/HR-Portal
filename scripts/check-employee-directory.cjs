@@ -54,6 +54,14 @@ const mustHave=[
   'empd-filter-reset',
   'role="button" tabindex="0"',
   '.empd-kpis>div[role="button"]:focus-visible',
+  'const manager=P.find(x=>String(x.id)===String(e.manager_id))',
+  'const statusText=',
+  'Employment overview',
+  'e.branch||"—"',
+  'e.location||"—"',
+  'profileDate(e.official_date)',
+  'profileDate(e.probation_end)',
+  'profileDate(e.exit_date)',
   ':focus-visible',
 ];
 for(const fragment of mustHave) assert.ok(html.includes(fragment),'Missing employee directory contract: '+fragment);
