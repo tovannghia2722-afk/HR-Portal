@@ -714,3 +714,8 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 
 ## 2026-12-26 — Agent: hỏi tiếp, so sánh, lọc nhân viên
 - "còn lương thì sao", "còn B thì sao"; so sánh hai người (vẫn giữ quyền xem); lọc theo lương, ngày vào, phép, hợp đồng, thâm niên (HR). Thử dữ liệu giả, chưa thử thật.
+
+## Kiểm tra bảo mật database (26/12/2026)
+- `security_check_readonly.sql`: chỉ đọc catalog, dán vào Supabase SQL Editor rồi Run. Đã thử trên PGlite với bảng giả; CHƯA chạy trên Supabase thật.
+- Phân quyền trong Agent chỉ ẩn ở giao diện; bảo vệ thật phải là RLS. Chờ chủ dự án gửi bảng kết quả rồi mới viết SQL sửa (không đoán).
+- Repo đang công khai: không ghi kết quả kiểm tra thật vào repo.
