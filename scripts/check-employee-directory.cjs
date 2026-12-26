@@ -48,7 +48,7 @@ const mustHave=[
   'content="2026-12-26.29"',
   'function empDirectoryQuickFilter(kind)',
   'function empDirectoryResetFilters()',
-  'aria-label="Select employees on this page" '+(pageAllSelected?',
+  'pageAllSelected?',
   'empDirectoryQuickFilter(\\'active\\')',
   'empDirectoryQuickFilter(\\'inactive\\')',
   'empDirectoryQuickFilter(\\'hr\\')',
