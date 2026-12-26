@@ -694,3 +694,8 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 ## 2026-12-26 — Agent: quyền lợi nghỉ việc, quỹ lương, nhắc hạn, ngày lễ 2027
 - Ước tính phép chưa nghỉ + trợ cấp thôi việc; quỹ lương theo phòng ban + giả lập tăng lương; tải lịch .ics; nạp 8 ngày lễ cố định 2027 (có xác nhận). Chưa gồm 4 ngày Tết còn lại, ngày liền kề Quốc khánh, nghỉ bù.
 - Đã thử dữ liệu giả: 107/107, 3 vai trò không lỗi. Chưa thử dữ liệu thật.
+
+## 2026-12-26 — Agent: kế toán tiền lương
+- `hr-agent-accounting.js`: phiếu lương, bút toán (TK 622/641/642, 334, 3382-3386, 3335, 141, 112) + CSV, tổng hợp BHXH/KPCĐ/TNCN, hạn nộp (TNCN theo quý), file chi lương, đối chiếu kỳ. Chỉ đọc; không làm GTGT/TNDN/sổ cái.
+- Ghi chú: chi phí công ty trong bảng lương (er) chưa gồm KPCĐ 2%; agent tính riêng. TK chi phí suy theo tên phòng ban, kế toán cần kiểm tra.
+- Thử dữ liệu giả: 114/114, 3 vai trò không lỗi. Chưa thử dữ liệu thật.
