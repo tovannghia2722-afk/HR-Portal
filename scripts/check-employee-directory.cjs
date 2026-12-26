@@ -38,7 +38,7 @@ const mustHave=[
   'function empDirectorySelectPage(checked)',
   'function empDirectoryClearSelection()',
   'EMP_DIRECTORY_UI.selectedIds',
-  'onchange="empDirectoryToggleSelected('
+  'onchange="empDirectoryToggleSelected(',
   '.empd-enterprise .empd-table th:last-child,',
   'position:sticky;right:0',
   'position:sticky;left:42px',
