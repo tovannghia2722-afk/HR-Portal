@@ -62,6 +62,18 @@ const mustHave=[
   'profileDate(e.official_date)',
   'profileDate(e.probation_end)',
   'profileDate(e.exit_date)',
+  'const profileFields=',
+  'const profileMissing=profileFields.filter',
+  'Profile data quality',
+  'hr-profile-quality-meter',
+  'profileMissing.map(x=>esc(x[0]))',
+  'const profileEvents=[',
+  'cons.flatMap(c=>[',
+  'lvs.flatMap(l=>[',
+  'Employment timeline',
+  'hr-profile-timeline-item',
+  'profileDate(x.date)',
+  'slice(0,12)',
   ':focus-visible',
 ];
 for(const fragment of mustHave) assert.ok(html.includes(fragment),'Missing employee directory contract: '+fragment);
