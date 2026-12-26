@@ -1,0 +1,205 @@
+/* HR Agent – cố vấn: hồ sơ nhân viên toàn diện, phép, ngày công, quyết toán thuế,
+   rà soát rủi ro, tham mưu theo luật, quy trình, kiểm tra trước khi làm lương. Chỉ đọc. */
+(()=>{
+'use strict';
+const A=window.hxAgent;
+if(!A||typeof A.registerSkill!=='function')return;
+const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9/.\- ]+/g,' ').replace(/\s+/g,' ').trim();
+const fd=k=>k?String(k).slice(0,10).split('-').reverse().join('/'):'—';
+const money=n=>Math.round(+n||0).toLocaleString('vi-VN')+' ₫';
+const canGo=r=>!!ROUTES[r]&&!(window.hxHidden&&window.hxHidden.has(r))&&(!ROUTES[r].mgmt||hr()||(isManager()&&MANAGER_ALLOWED.has(r)));
+const open=(r,label)=>canGo(r)?{label,run:()=>{A.close();go(r)}}:null;
+const ask=(label,q)=>({label,run:()=>A.ask(q)});
+const deny={text:'Việc này cần quyền HR.'};
+const NOTE='Tham mưu theo quy định phổ biến của BLLĐ 45/2019/QH14 và văn bản liên quan; hãy đối chiếu văn bản gốc và hồ sơ thực tế trước khi ra quyết định.';
+const days=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const active=()=>P.filter(e=>empIsActive(e));
+const contractsOf=id=>(DB.contracts||[]).filter(c=>String(c.user_id)===String(id)).sort((a,b)=>String(b.start_date||'').localeCompare(String(a.start_date||'')));
+const ctype=c=>{const v=norm(c.type);for(const k of ['ct_intern','ct_probation','ct_fixed','ct_indef','ct_contractor']){if(v===k||v===norm(I18N.vi[k])||v===norm((I18N.en||{})[k]))return k.slice(3)}return /thu viec|probation/.test(v)?'probation':/khong xac dinh|indefinite/.test(v)?'indef':/xac dinh|fixed/.test(v)?'fixed':''};
+function peopleIn(q){
+ const s=' '+q+' ';
+ const full=P.filter(e=>e.name&&s.includes(' '+norm(e.name)+' '));
+ if(full.length){const n=Math.max(...full.map(e=>norm(e.name).length));return full.filter(e=>norm(e.name).length===n)}
+ /* Tên gọi ngắn hoặc trùng: lấy cụm từ dài nhất (từ 2 chữ) trong câu có trong tên nhân viên. */
+ const w=q.split(' ');
+ for(let len=Math.min(5,w.length);len>1;len--)for(let i=0;i+len<=w.length;i++){
+  const k=' '+w.slice(i,i+len).join(' ')+' ',hit=P.filter(e=>(' '+norm(e.name)+' ').includes(k));
+  if(hit.length)return hit;
+ }
+ return [];
+}
+const pick=(list,prefix)=>({text:'Có '+list.length+' người trùng tên, bạn chọn:',buttons:list.slice(0,8).map(e=>ask(e.name+(e.dept?' · '+e.dept:''),prefix+' '+e.name))});
+/* Phép năm: 12 ngày, cứ đủ 5 năm thêm 1 ngày (Điều 113, 114); dưới 12 tháng tính theo số tháng. */
+function leaveRight(start,at){
+ if(!start)return null;
+ const s=new Date(String(start).slice(0,10)+'T12:00:00'),n=new Date(at+'T12:00:00');
+ let months=(n.getFullYear()-s.getFullYear())*12+n.getMonth()-s.getMonth()-(n.getDate()<s.getDate()?1:0);
+ if(months<0)months=0;
+ const years=Math.floor(months/12),base=12;
+ return {months,years,total:months<12?months*base/12:base+Math.floor(years/5)};
+}
+
+/* ── Hồ sơ toàn diện ── */
+function profile(e){
+ const self=String(e.id)===String(ME.id),full=hr()||self;
+ const rows=[['Phòng ban',e.dept||'—'],['Chức vụ',e.pos||'—'],['Trạng thái',empIsActive(e)?'Đang làm việc':'Đã nghỉ việc']];
+ if(!full)return {text:e.name,rows:rows};
+ const ct=contractsOf(e.id)[0],lr=leaveRight(e.start_date,td),yr=td.slice(0,4);
+ const taken=L.filter(l=>String(l.user_id)===String(e.id)&&l.status==='Duyet'&&String(l.from_date).slice(0,4)===yr);
+ const sum=f=>taken.filter(f).reduce((n,l)=>n+dl(l.from_date,l.to_date).length,0);
+ const annual=sum(l=>/phép năm|phep nam|annual/i.test(l.type||''));
+ const pending=L.filter(l=>String(l.user_id)===String(e.id)&&l.status==='Cho').length;
+ const sl=SL?(Array.isArray(SL)?SL.find(x=>String(x.user_id)===String(e.id)):SL[e.id]):null;
+ const assets=(DB.assets||[]).filter(a=>String(a.user_id)===String(e.id)).map(a=>a.name).filter(Boolean);
+ const deps=(DB.tax_dependents||[]).filter(d=>String(d.user_id)===String(e.id)&&d.status==='verified').length;
+ rows.push(['Email',e.email||'—'],['Điện thoại',e.phone||'—'],['Ngày vào',fd(e.start_date)]);
+ if(lr)rows.push(['Thâm niên',lr.years+' năm '+(lr.months%12)+' tháng'],['Phép năm theo luật',(Math.round(lr.total*10)/10)+' ngày']);
+ rows.push(['Đã nghỉ phép năm '+yr,annual+' ngày'],['Tổng ngày nghỉ đã duyệt '+yr,sum(()=>true)+' ngày'],['Đơn nghỉ chờ duyệt',pending]);
+ rows.push(['Hợp đồng',ct?(ct.type||'—')+' · '+fd(ct.start_date)+' → '+(ct.end_date?fd(ct.end_date):'không thời hạn'):'Chưa có trong hệ thống']);
+ if(sl)rows.push(['Lương cơ bản',money(sl.sal)],['Phụ cấp',money(sl.al)]);
+ rows.push(['Người phụ thuộc đã xác nhận',deps],['Tài sản đang giữ',assets.join(', ')||'—']);
+ return {text:'Hồ sơ '+e.name,rows,buttons:hr()?[{label:'Mở hồ sơ',run:()=>{A.close();go('emp',{user:e.id})}}]:[]};
+}
+
+/* ── Ngày làm việc giữa hai mốc ── */
+function parseDates(q){
+ const y=+td.slice(0,4);
+ return [...q.matchAll(/(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{4}))?/g)].map(m=>{const d=new Date(+(m[3]||y),+m[2]-1,+m[1],12);return d.getMonth()===+m[2]-1&&d.getDate()===+m[1]?iso(d):null}).filter(Boolean);
+}
+function workdays(q){
+ const [a,b]=parseDates(q);
+ if(!a||!b||b<a||days(a,b)>731)return {text:'Cho mình hai ngày theo dạng ngày/tháng/năm, ví dụ: "từ 1/4/2027 đến 30/4/2027 có bao nhiêu ngày làm việc".'};
+ let work=0,weekend=0;const hol=[];
+ for(let d=new Date(a+'T12:00:00');iso(d)<=b;d.setDate(d.getDate()+1)){const k=iso(d),w=d.getDay();if(HOL.has(k))hol.push(fd(k));else if(w===0||w===6)weekend++;else work++}
+ return {text:'Từ '+fd(a)+' đến '+fd(b)+' (tính tuần làm thứ 2 – thứ 6):',rows:[['Ngày làm việc',work],['Thứ 7, Chủ nhật',weekend],['Ngày lễ theo lịch của hệ thống',hol.length?hol.join(', '):'không có']],items:[...HOL].some(k=>k.startsWith(a.slice(0,4)))?[]:[{text:'⚠️ Lịch hệ thống chưa có ngày lễ nào của năm '+a.slice(0,4)+', nên số ngày làm việc có thể cao hơn thực tế.'}],buttons:[open('cfg','Kiểm tra lịch nghỉ lễ')]};
+}
+
+/* ── Quyết toán thuế TNCN ── */
+function rule(key,date){return (DB.payroll_rules||[]).filter(r=>r.rule_key===key&&r.active!==false&&(!r.effective_from||r.effective_from<=date)).sort((a,b)=>String(b.effective_from||'').localeCompare(String(a.effective_from||'')))[0]}
+function amount(q,re){const m=q.match(re);if(!m)return null;let n=parseFloat(m[1].replace(/\.(?=\d{3})/g,'').replace(',','.'));const u=m[2]||'';if(/^ty/.test(u))n*=1e9;else if(/^(trieu|tr)$/.test(u))n*=1e6;else if(/^(k|nghin)$/.test(u))n*=1e3;return Math.round(n)}
+const NUM='(\\d[\\d.]*(?:,\\d+)?)\\s*(ty|trieu|tr|k|nghin)?';
+function finalize(q){
+ if(!hr()&&/nhan vien/.test(q))return deny;
+ const ym=q.match(/nam (20\d\d)/),year=ym?ym[1]:td.slice(0,4),date=year+'-12-31';
+ const income=amount(q,new RegExp('(?:thu nhap|tong luong|luong)(?: ca nam| nam 20\\d\\d| nam)? '+NUM));
+ if(!income||income<1e6)return {text:'Cho mình tổng thu nhập chịu thuế cả năm, ví dụ: "quyết toán thuế năm 2026 thu nhập 360 triệu, 1 người phụ thuộc, bảo hiểm 25 triệu, đã khấu trừ 8 triệu".'};
+ const p=rule('pit_personal_deduction',date),d=rule('pit_dependent_deduction',date),br=rule('pit_brackets_json',date);
+ let brackets;try{brackets=JSON.parse(br.text_value)}catch(e){}
+ if(!p||!d||!Array.isArray(brackets))return {text:'Chưa có tham số thuế năm '+year+' trong hệ thống nên mình không tính. HR nạp tại Pháp luật HR → Tham số luật.',buttons:[open('law','Mở Pháp luật HR')]};
+ const dm=q.match(/(\d+) (?:nguoi phu thuoc|npt)/),deps=dm?+dm[1]:0;
+ const ins=amount(q,new RegExp('(?:bao hiem|bhxh)(?: bat buoc| da dong| da tru)* '+NUM)),paid=amount(q,new RegExp('(?:da khau tru|da nop|da tru thue|tam nop)(?: thue)? '+NUM));
+ const taxable=Math.max(0,income-12*p.numeric_value-12*deps*d.numeric_value-(ins||0));
+ let tax=0,low=0;for(const [top,rate] of brackets){const hi=top===null?Infinity:top*12;if(taxable>low)tax+=(Math.min(taxable,hi)-low)*rate;low=hi}
+ tax=Math.round(tax);
+ const rows=[['Năm tính thuế',year],['Thu nhập chịu thuế',money(income)],['Giảm trừ bản thân (12 tháng)',money(12*p.numeric_value)],['Giảm trừ phụ thuộc ('+deps+' người, 12 tháng)',money(12*deps*d.numeric_value)],['Bảo hiểm bắt buộc',ins==null?'chưa nhập (tính 0)':money(ins)],['Thu nhập tính thuế',money(taxable)],['Thuế TNCN cả năm',money(tax)]];
+ if(paid!=null)rows.push([tax>=paid?'Còn phải nộp':'Nộp thừa (được hoàn hoặc bù trừ)',money(Math.abs(tax-paid))]);
+ return {text:'Ước tính quyết toán thuế TNCN (cá nhân cư trú, đủ 12 tháng):',rows,items:[{text:'Chưa tính: đóng góp từ thiện, bảo hiểm hưu trí tự nguyện, khoản miễn thuế, thu nhập nơi khác. Ước tính để đối chiếu, không thay tờ khai quyết toán.'}],buttons:[open('law','Xem tham số luật')]};
+}
+
+/* ── Rà soát rủi ro tuân thủ ── */
+function findings(){
+ const out=[],add=(level,title,names,basis,act,route)=>{if(names.length)out.push({level,title,names,basis,act,route})};
+ const emps=active(),nm=e=>e.name;
+ if((DB.contracts||[]).length){
+  add(2,'Đang làm việc nhưng chưa có hợp đồng trong hệ thống',emps.filter(e=>!contractsOf(e.id).length).map(nm),'Điều 13, 14 BLLĐ','Ký và nhập hợp đồng ngay.','ct');
+  add(2,'Hợp đồng đã hết hạn, chưa có hợp đồng mới',emps.filter(e=>{const c=contractsOf(e.id)[0];return c&&c.end_date&&c.end_date<td}).map(e=>{const c=contractsOf(e.id)[0];return e.name+' (hết '+fd(c.end_date)+(days(c.end_date,td)>30?', quá 30 ngày':'')+')'}),'Điều 20 khoản 2 BLLĐ','Quá 30 ngày không ký mới, hợp đồng cũ có thể chuyển thành không xác định thời hạn (hoặc theo loại đã giao kết). Ký mới hoặc chấm dứt đúng thủ tục.','ct');
+  add(1,'Hợp đồng hết hạn trong 45 ngày',emps.filter(e=>{const c=contractsOf(e.id)[0];return c&&c.end_date&&c.end_date>=td&&days(td,c.end_date)<=45}).map(e=>e.name+' ('+fd(contractsOf(e.id)[0].end_date)+')'),'Điều 45 BLLĐ','Quyết định tái ký hay không và thông báo bằng văn bản cho người lao động.','ct');
+  add(1,'Đã ký từ 2 hợp đồng xác định thời hạn',emps.filter(e=>{const c=contractsOf(e.id);return c.filter(x=>ctype(x)==='fixed').length>=2&&ctype(c[0])==='fixed'}).map(nm),'Điều 20 khoản 2 điểm c BLLĐ','Lần ký tiếp theo phải là không xác định thời hạn (trừ ngoại lệ luật định).','ct');
+  add(2,'Thử việc dài quá 180 ngày',emps.filter(e=>contractsOf(e.id).some(c=>ctype(c)==='probation'&&c.start_date&&c.end_date&&days(c.start_date,c.end_date)>=180)).map(nm),'Điều 25 BLLĐ','Rút đúng thời hạn: 180 ngày (quản lý doanh nghiệp), 60, 30 hoặc 6 ngày tùy công việc.','ct');
+ }
+ const mw=[1,2,3,4].map(i=>rule('region_min_wage_'+i,td));
+ if(SL){const get=id=>Array.isArray(SL)?SL.find(x=>String(x.user_id)===String(id)):SL[id];
+  add(2,'Lương cơ bản thấp hơn lương tối thiểu vùng',emps.filter(e=>{const s=get(e.id);const r=s&&mw[(s.region||1)-1];return r&&+s.sal>0&&+s.sal<r.numeric_value}).map(nm),'Nghị định lương tối thiểu đang áp dụng','Điều chỉnh mức lương và phụ lục hợp đồng (kiểm tra cả trường hợp bán thời gian).','emp');
+  add(1,'Chưa khai mức lương',emps.filter(e=>!get(e.id)||!(+get(e.id).sal>0)).map(nm),'Điều 90, 95 BLLĐ','Bổ sung trước khi chạy bảng lương.','emp');
+ }
+ const ot=(DB.overtime_records||[]).filter(x=>x.status==='approved'),hours=(id,pre)=>ot.filter(x=>String(x.user_id)===String(id)&&String(x.work_day).startsWith(pre)).reduce((n,x)=>n+(+x.minutes||0)/60,0);
+ const lim=(k,f)=>(rule(k,td)||{}).numeric_value||f,mm=lim('ot_limit_month',40),yy=lim('ot_limit_year',200);
+ add(2,'Tăng ca vượt '+mm+' giờ trong tháng',emps.map(e=>[e,hours(e.id,td.slice(0,7))]).filter(x=>x[1]>mm).map(x=>x[0].name+' ('+Math.round(x[1])+' giờ)'),'Điều 107 BLLĐ','Dừng duyệt thêm, sắp xếp nghỉ bù hoặc phân lại ca.','overtime');
+ add(2,'Tăng ca vượt '+yy+' giờ trong năm',emps.map(e=>[e,hours(e.id,td.slice(0,4))]).filter(x=>x[1]>yy).map(x=>x[0].name+' ('+Math.round(x[1])+' giờ)'),'Điều 107 BLLĐ (một số ngành được đến 300 giờ, phải thông báo cơ quan lao động)','Kiểm tra ngành nghề có thuộc diện 300 giờ không.','overtime');
+ add(1,'Đơn nghỉ đã tới ngày mà chưa duyệt',L.filter(l=>l.status==='Cho'&&String(l.from_date)<=td).map(l=>(P.find(e=>String(e.id)===String(l.user_id))||{}).name||l.name||'?'),'Quy chế nội bộ','Duyệt hoặc từ chối để chấm công và lương đúng.','leave');
+ return out.sort((a,b)=>b.level-a.level);
+}
+function audit(){
+ if(!hr())return deny;
+ const f=findings();
+ if(!f.length)return {text:'Chưa phát hiện rủi ro trong các hạng mục mình kiểm tra được (hợp đồng, lương tối thiểu, tăng ca, đơn tồn). Kết quả phụ thuộc dữ liệu đã nhập.'};
+ return {text:'Phát hiện '+f.length+' nhóm rủi ro (🔴 cần xử lý ngay, 🟡 cần theo dõi):',items:f.map(x=>({text:(x.level===2?'🔴 ':'🟡 ')+x.title+' — '+x.names.length+': '+x.names.slice(0,5).join(', ')+(x.names.length>5?'…':'')+'\n↳ Căn cứ: '+x.basis+'\n↳ Đề xuất: '+x.act,buttons:[open(x.route,'Xử lý')].filter(Boolean)})),buttons:[ask('Quy trình chấm dứt hợp đồng','tư vấn chấm dứt hợp đồng')]};
+}
+
+/* ── Tham mưu quyết định ── */
+const ADVICE=[
+['dismiss',/sa thai|ky luat|vi pham noi quy/,'Xử lý kỷ luật, sa thải',
+ ['Chỉ sa thải trong các trường hợp Điều 125: trộm cắp, tham ô, đánh bạc, cố ý gây thương tích, ma túy tại nơi làm việc; tiết lộ bí mật, xâm phạm tài sản/sở hữu trí tuệ hoặc gây thiệt hại nghiêm trọng; quấy rối tình dục theo nội quy; tái phạm khi đang bị kỷ luật; tự ý bỏ việc 5 ngày cộng dồn/30 ngày hoặc 20 ngày cộng dồn/365 ngày không có lý do chính đáng.','Bước 1: lập biên bản vi phạm, thu thập chứng cứ (công ty có nghĩa vụ chứng minh lỗi).','Bước 2: kiểm tra thời hiệu: 6 tháng, riêng tài chính, tài sản, bí mật là 12 tháng (Điều 123).','Bước 3: họp kỷ luật có người lao động, tổ chức đại diện người lao động; người lao động được tự bào chữa hoặc nhờ luật sư (Điều 122).','Bước 4: ra quyết định đúng thẩm quyền, trong thời hiệu.'],
+ 'Rủi ro: sai căn cứ hoặc thủ tục có thể bị tuyên trái luật. Không phạt tiền, cắt lương thay kỷ luật (Điều 127). Không kỷ luật khi người lao động nghỉ ốm, thai sản, nuôi con dưới 12 tháng, đang bị tạm giữ.'],
+['terminate',/cham dut hop dong|cho nghi viec|duoi viec|khong tai ky|don phuong/,'Công ty chấm dứt hợp đồng',
+ ['Chọn đúng căn cứ: hết hạn, thỏa thuận (an toàn nhất), đơn phương theo Điều 36, hoặc thay đổi cơ cấu (Điều 42).','Đơn phương (Điều 36): thường xuyên không hoàn thành công việc theo tiêu chí đã ban hành; ốm đau kéo dài; bất khả kháng; không có mặt sau tạm hoãn; đủ tuổi hưu; bỏ việc từ 5 ngày liên tục; cung cấp thông tin sai khi ký.','Báo trước: 45 ngày (không xác định thời hạn), 30 ngày (12–36 tháng), 3 ngày làm việc (dưới 12 tháng).','Kiểm tra Điều 37: không đơn phương khi đang ốm, nghỉ phép được đồng ý, mang thai, thai sản, nuôi con dưới 12 tháng.','Chốt trong 14 ngày làm việc: lương, phép chưa nghỉ, trợ cấp thôi việc, sổ BHXH (Điều 48).'],
+ 'Rủi ro nếu trái luật (Điều 41): nhận lại làm việc, trả lương và đóng bảo hiểm những ngày không được làm, cộng ít nhất 2 tháng lương. Khuyến nghị: ưu tiên thỏa thuận chấm dứt bằng văn bản.'],
+['layoff',/cat giam|tinh gian|tai co cau|layoff/,'Cắt giảm nhân sự do tái cơ cấu',
+ ['Xác định đúng lý do thay đổi cơ cấu, công nghệ hoặc kinh tế (Điều 42).','Lập phương án sử dụng lao động (Điều 44), trao đổi với tổ chức đại diện người lao động.','Cho từ 2 người trở lên: thông báo trước 30 ngày cho người lao động và cơ quan lao động cấp tỉnh.','Trả trợ cấp mất việc: mỗi năm 1 tháng lương, tối thiểu 2 tháng (Điều 47).'],
+ 'Rủi ro lớn nhất là thiếu phương án sử dụng lao động hoặc thiếu thông báo. Cân nhắc đào tạo lại, điều chuyển, thỏa thuận tự nguyện trước.'],
+['transfer',/dieu chuyen|luan chuyen|chuyen cong viec/,'Điều chuyển làm công việc khác',
+ ['Nội quy/lý do phải nêu rõ trường hợp được điều chuyển (Điều 29).','Tối đa 60 ngày làm việc cộng dồn mỗi năm nếu người lao động không đồng ý thêm.','Báo trước ít nhất 3 ngày làm việc, ghi rõ thời hạn, bố trí phù hợp sức khỏe.','30 ngày đầu giữ lương cũ nếu lương mới thấp hơn; sau đó ít nhất 85% và không dưới tối thiểu vùng.'],
+ 'Rủi ro: điều chuyển quá hạn không có đồng ý bằng văn bản, người lao động được quyền từ chối.'],
+['salarycut',/giam luong|ha luong|cat luong|tru luong/,'Giảm hoặc khấu trừ lương',
+ ['Giảm lương phải được người lao động đồng ý và ký phụ lục hợp đồng (Điều 33).','Khấu trừ chỉ để bồi thường hư hỏng dụng cụ, tài sản (Điều 102), tối đa 30% lương thực trả hằng tháng.','Không dùng phạt tiền hay cắt lương làm hình thức kỷ luật (Điều 127).'],
+ 'Rủi ro: đơn phương giảm lương là vi phạm, người lao động có thể nghỉ ngay không cần báo trước (Điều 35).'],
+['probation',/thu viec/,'Quản lý thử việc',
+ ['Thời gian tối đa: 180 ngày (quản lý doanh nghiệp), 60 ngày (cao đẳng trở lên), 30 ngày (trung cấp, nhân viên nghiệp vụ), 6 ngày (khác). Chỉ thử một lần cho một công việc.','Lương thử việc ít nhất 85% lương công việc đó.','Đặt tiêu chí đánh giá ngay ngày đầu, đánh giá trước khi hết hạn và thông báo kết quả.','Đạt: ký hợp đồng ngay. Không đạt: chấm dứt, không cần báo trước.'],
+ 'Rủi ro: hết thử việc vẫn để làm mà không thông báo, không ký hợp đồng.'],
+['otadvice',/tang ca|lam them/,'Bố trí làm thêm giờ',
+ ['Phải được người lao động đồng ý (Điều 107).','Không quá 50% giờ làm bình thường trong ngày, 40 giờ/tháng, 200 giờ/năm (một số ngành 300 giờ).','Trả ít nhất 150% ngày thường, 200% ngày nghỉ tuần, 300% ngày lễ (chưa gồm lương ngày lễ); làm đêm cộng thêm.','Không bố trí cho người mang thai từ tháng 7, nuôi con dưới 12 tháng (nếu không đồng ý).'],
+ 'Rủi ro: vượt trần bị xử phạt. Kiểm tra bằng lệnh "rà soát rủi ro".'],
+['maternity',/thai san|mang thai|nuoi con nho/,'Lao động nữ mang thai, nuôi con nhỏ',
+ ['Không sa thải hoặc đơn phương chấm dứt vì kết hôn, mang thai, nghỉ thai sản, nuôi con dưới 12 tháng.','Hợp đồng hết hạn trong thời gian này được ưu tiên giao kết mới.','Không làm đêm, thêm giờ, đi công tác xa từ tháng thứ 7 (tháng thứ 6 ở vùng cao, biên giới).','Lập hồ sơ thai sản đúng hạn để hưởng chế độ BHXH.'],
+ 'Rủi ro pháp lý và uy tín rất cao; xử lý thận trọng, có văn bản.']
+];
+function advise(q){
+ const a=ADVICE.find(x=>x[1].test(q));
+ if(!a)return {text:'Mình tham mưu được: '+ADVICE.map(x=>x[2].toLowerCase()).join('; ')+'.'};
+ const who=peopleIn(q),items=a[3].map(t=>({text:'• '+t}));
+ if(who.length===1&&hr()){const e=who[0],c=contractsOf(e.id)[0],lr=leaveRight(e.start_date,td);
+  items.unshift({text:'Hồ sơ '+e.name+': vào '+fd(e.start_date)+(lr?', thâm niên '+lr.years+' năm '+(lr.months%12)+' tháng':'')+'; hợp đồng '+(c?(c.type||'—')+(c.end_date?' đến '+fd(c.end_date):' không thời hạn'):'chưa có trong hệ thống')+'.'})}
+ items.push({text:'⚠️ '+a[4]},{text:NOTE});
+ return {text:'Tham mưu: '+a[2],items,buttons:[open('cases','Tình huống tương tự'),open('legalLibrary','Tra văn bản'),open('ct','Hợp đồng')].filter(Boolean)};
+}
+
+/* ── Quy trình nghiệp vụ ── */
+const FLOW=[
+['recruit',/tuyen dung|tuyen nguoi/,'Quy trình tuyển dụng','rc',['Lập yêu cầu tuyển dụng: vị trí, số lượng, lý do, ngân sách; duyệt.','Viết mô tả công việc, tiêu chí chấm; không phân biệt đối xử khi đăng tin.','Sàng lọc hồ sơ, xin đồng ý xử lý dữ liệu cá nhân.','Phỏng vấn theo bộ câu hỏi và thang điểm thống nhất.','Gửi đề nghị nhận việc: lương, ngày vào, thử việc.','Ký hợp đồng thử việc/lao động, chuyển sang onboarding.']],
+['training',/dao tao/,'Quy trình đào tạo','training',['Xác định nhu cầu từ đánh giá hiệu suất và kế hoạch kinh doanh.','Đặt mục tiêu đo được, lập ngân sách.','Mở khóa học, ghi danh, thông báo lịch.','Đào tạo, điểm danh.','Đánh giá sau khóa và sau 1–3 tháng.','Nếu công ty trả phí lớn: ký hợp đồng đào tạo nghề (Điều 62) trước khi học.']],
+['payrollflow',/bang luong|tinh luong/,'Quy trình làm bảng lương','pay',['Khóa công: duyệt đơn nghỉ, giải trình công, tăng ca.','Cập nhật thay đổi: người mới, nghỉ việc, lương, người phụ thuộc.','Chạy "kiểm tra bảng lương" để rà thiếu sót.','Đối chiếu bảo hiểm, thuế, tạm ứng, thưởng.','Trình duyệt, khóa kỳ lương, gửi phiếu lương.','Nộp BHXH và kê khai thuế đúng hạn.']],
+['onboard',/onboarding|nhan viec|hoi nhap/,'Quy trình nhận việc','onboarding',['Trước ngày vào: hợp đồng, tài khoản, thiết bị, người hướng dẫn.','Ngày đầu: nội quy, an toàn lao động, bảo mật.','Tuần đầu: mục tiêu thử việc và tiêu chí đánh giá.','Báo tăng BHXH đúng hạn.','Đánh giá giữa kỳ và cuối thử việc.']],
+['offboard',/offboarding|nghi viec|thoi viec/,'Quy trình nghỉ việc','offboarding',['Nhận đơn, kiểm tra thời hạn báo trước.','Bàn giao công việc, tài sản, thu hồi quyền truy cập.','Chốt công, phép chưa nghỉ, tạm ứng, trợ cấp.','Thanh toán trong 14 ngày làm việc.','Quyết định chấm dứt, chốt sổ BHXH, chứng từ thuế.','Phỏng vấn nghỉ việc.']]
+];
+function flow(q){
+ const f=FLOW.find(x=>x[1].test(q));
+ return {text:f[2],items:f[4].map((t,i)=>({text:(i+1)+'. '+t})),buttons:[open(f[3],'Mở chức năng'),f[0]==='payrollflow'&&hr()?ask('Kiểm tra bảng lương','kiểm tra bảng lương'):null].filter(Boolean)};
+}
+
+/* ── Kiểm tra trước khi làm lương ── */
+function paycheck(){
+ if(!hr())return deny;
+ const month=PM,inM=x=>String(x||'').slice(0,7)===month,get=id=>Array.isArray(SL)?SL.find(x=>String(x.user_id)===String(id)):(SL||{})[id];
+ const rows=[['Kỳ lương đang chọn',month],['Đã khóa',RUN.some(x=>x.month===month)?'Có':'Chưa'],['Đơn nghỉ chờ duyệt',L.filter(l=>l.status==='Cho'&&inM(l.from_date)).length],['Tăng ca chờ duyệt',(DB.overtime_records||[]).filter(x=>inM(x.work_day)&&x.status==='pending').length],['Giải trình công chờ',(DB.attendance_adjustments||[]).filter(x=>x.status==='pending').length],['Người chưa khai lương',active().filter(e=>!(+(get(e.id)||{}).sal>0)).length]];
+ try{const p=payRows(),s=k=>p.reduce((n,r)=>n+(+r[k]||0),0);rows.push(['Số người trong bảng',p.length]);if(p.length&&p[0].net!=null)rows.push(['Tổng thực nhận (tạm tính)',money(s('net'))])}catch(e){}
+ return {text:'Kiểm tra trước khi chốt lương (mình không tự khóa hay sửa số):',rows,buttons:[open('pay','Mở bảng lương'),open('leave','Duyệt nghỉ'),open('overtime','Duyệt tăng ca')].filter(Boolean)};
+}
+
+const IDEAS=['Nhắc tự động hạn hợp đồng, thử việc qua email hoặc Zalo (cần dịch vụ gửi tin).','Ký điện tử hợp đồng có chữ ký số hợp lệ.','Xuất tờ khai quyết toán thuế và hồ sơ BHXH theo mẫu của cơ quan.','Khảo sát và cảnh báo nguy cơ nghỉ việc.','Sơ đồ kế nhiệm cho vị trí quan trọng.','Cổng ứng viên tự nộp hồ sơ, theo dõi trạng thái.'];
+
+/* ── Đăng ký ── */
+const FACT=/bao nhieu|may (ngay|thang)|toi da/;
+const reg=(id,name,ex,m,run)=>A.registerSkill({id,priority:true,n:[name,name],d:[name,name],ex:[ex,ex],m,run});
+reg('adv-profile','Hồ sơ toàn diện','Thông tin nhân viên …',
+ q=>(/^(cho (toi|minh) )?(xem )?(thong tin|ho so|tong quan)\b/.test(q)||/(nghi|phep).{0,30}(bao nhieu|may ngay|con lai)|(bao nhieu|may) ngay (nghi|phep)/.test(q))&&peopleIn(q).length>0,
+ q=>{const f=peopleIn(q);return f.length>1?pick(f,'thông tin'):profile(f[0])});
+reg('adv-workdays','Tính ngày làm việc','Từ 1/4 đến 30/4 có bao nhiêu ngày làm việc',
+ q=>/(ngay (lam viec|cong|le)|bao nhieu ngay)/.test(q)&&parseDates(q).length>=2&&!/^(xin|tao)\b|xin nghi/.test(q),workdays);
+reg('adv-finalize','Quyết toán thuế TNCN','Quyết toán thuế năm 2026 thu nhập 360 triệu 1 người phụ thuộc',q=>/quyet toan/.test(q)&&/thue|tncn|thu nhap/.test(q),finalize);
+reg('adv-audit','Rà soát rủi ro','Rà soát rủi ro nhân sự',q=>/(ra soat|kiem tra|canh bao|danh gia).{0,20}(rui ro|tuan thu|phap ly)|rui ro (nhan su|phap ly|lao dong)/.test(q),audit);
+reg('adv-paycheck','Kiểm tra bảng lương','Làm bảng lương tháng này',q=>/^(lam|lap|chay|kiem tra|chot|ra soat) (cho (toi|minh) )?bang luong/.test(q),paycheck);
+reg('adv-flow','Quy trình nghiệp vụ','Quy trình tuyển dụng',q=>/quy trinh|cac buoc/.test(q)&&FLOW.some(x=>x[1].test(q))&&!/cham dut|sa thai|ky luat/.test(q),flow);
+reg('adv-advice','Tham mưu quyết định','Tư vấn chấm dứt hợp đồng',
+ q=>ADVICE.some(x=>x[1].test(q))&&!FACT.test(q)&&/tu van|tham muu|co nen|nen (lam|xu ly)|muon|xu ly|the nao de|lam sao|cach |thu tuc|quy trinh|rui ro|duoc khong/.test(q)&&!/^(xin|toi muon xin|tao don)\b/.test(q),advise);
+reg('adv-ideas','Đề xuất chức năng','Đề xuất thêm chức năng',q=>/de xuat.{0,20}(chuc nang|tinh nang)|(chuc nang|tinh nang) (nao )?(con thieu|nen them)/.test(q),()=>({text:'Những chức năng nên cân nhắc thêm:',items:IDEAS.map(t=>({text:'• '+t}))}));
+})();

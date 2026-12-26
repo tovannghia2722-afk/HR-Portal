@@ -677,3 +677,7 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - `hr-agent-modules.js` (nạp sau kho luật): thêm mảng mới = thêm một dòng vào `SPEC`. Chỉ đọc, theo RLS; nhân viên chỉ thấy dòng của mình; hỗ trợ/sự cố/sức khỏe chỉ đếm, không hiện nội dung của người khác.
 - "Hôm nay có gì cần xử lý" gom số việc đang chờ.
 - Đã thử với Supabase giả: 84/84 câu định tuyến đúng, 3 vai trò không lỗi. Chưa thử trên dữ liệu thật.
+
+## 2026-12-26 — Agent cố vấn HR
+- `hr-agent-advisor.js`: hồ sơ nhân viên toàn diện, ngày làm việc, quyết toán TNCN (chỉ tính khi có tham số luật), rà soát rủi ro, tham mưu theo BLLĐ, quy trình, kiểm tra bảng lương. Chỉ đọc; nhân viên chỉ xem chi tiết của mình.
+- Đã thử với dữ liệu giả: 97/97 câu vào đúng kỹ năng, 3 vai trò không lỗi. Chưa thử trên Supabase thật; nội dung tham mưu chưa đối chiếu lại toàn văn luật.
