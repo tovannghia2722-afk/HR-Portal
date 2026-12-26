@@ -50,7 +50,7 @@ const mustHave=[
   'function empDirectoryResetFilters()',
   'pageAllSelected?',
   `empDirectoryQuickFilter('active')`,
-  `empDirectoryQuickFilter('active')`,
+  `empDirectoryQuickFilter('inactive')`,
   `empDirectoryQuickFilter('hr')`,
   'empd-filter-reset',
   'role="button" tabindex="0"',
