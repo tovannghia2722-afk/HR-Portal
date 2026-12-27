@@ -729,3 +729,4 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - 27/12: chủ dự án đã chạy SQL 27 (hr-documents riêng tư, 0 tệp). Còn cần thử gửi góp ý trong app và xem quyền storage của hr-docs, hr-private-docs.
 - 27/12: chủ dự án xác nhận Google Form tuyển dụng đang kết nối HR Portal. Giữ quyền anon của submit_application, không chạy file 28.
 - 27/12: 29_submit_application_rate_limit.sql thêm giới hạn chống spam (5 lần/email/24h, 60/giờ), giữ nguyên cách xử lý hồ sơ. Đã thử PGlite, chờ chủ dự án chạy. Cần hỏi: hồ sơ từ form đang vào thẳng giai đoạn Offer có đúng ý không.
+- 27/12: HR Workspace (repo HR-Social) đồng bộ giao diện với Portal; hai app truyền ngôn ngữ qua ?lang=. HR-Social: chưa có quyền push, chủ dự án tự tải index.html lên.

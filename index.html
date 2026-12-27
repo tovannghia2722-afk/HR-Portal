@@ -1461,6 +1461,7 @@ let BI_STATE={year:null,dept:"all",type:"all",barAxis:"v",barDim:"month",donutDi
 try{const s=JSON.parse(localStorage.getItem("bi_state")||"null");if(s)BI_STATE={...BI_STATE,...s}}catch(e){}
 const saveBI=()=>{try{localStorage.setItem("bi_state",JSON.stringify(BI_STATE))}catch(e){}};
 
+try{const u=new URL(location.href),q=u.searchParams.get("lang");if(q==="vi"||q==="en"){localStorage.setItem("hrlang",q);u.searchParams.delete("lang");history.replaceState(history.state,"",u)}}catch(e){}
 let LANG="vi";try{LANG=localStorage.getItem("hrlang")||"vi"}catch(e){}
 const LOC=()=>LANG=="en"?"en-US":"vi-VN";
 const I18N={
@@ -1636,7 +1637,7 @@ function draw0(){
       <div class="tb-crumb"><i class="ti ti-home"></i><span class="sep">/</span><span class="here"><i class="ti ${iconOf()}"></i> ${titleOf()}</span></div>
       <label class="tb-search"><i class="ti ti-search"></i><input id="qs" placeholder="${t("search_ph")}" onkeydown="if(event.key==='Enter')quickSearch(this.value)"><kbd>⌘K</kbd></label>
       <div class="tb-actions">
-        <a class="tb-workspace" href="https://tovannghia27222-bit.github.io/HR-Social/" target="_blank" rel="noopener noreferrer" title="HR Workspace"><i class="ti ti-apps"></i><span>${LANG=="en"?"Workspace":"HR Workspace"}</span></a>
+        <a class="tb-workspace" href="https://tovannghia27222-bit.github.io/HR-Social/?lang=${LANG}" target="_blank" rel="noopener noreferrer" title="HR Workspace"><i class="ti ti-apps"></i><span>${LANG=="en"?"Workspace":"HR Workspace"}</span></a>
         <button class="tb-btn" onclick="toggleNotif()" title="${t("notif_title")}"><i class="ti ti-bell"></i>${unread>0?`<span class="badge-dot">${unread}</span>`:''}</button>
         <button class="tb-lang" onclick="setLang(LANG=='en'?'vi':'en')"><i class="ti ti-world"></i> ${LANG=="en"?"EN":"VI"}</button>
         <button class="tb-avatar" onclick="go('me')" title="${esc(ME.name)}">${esc(ME.name.trim().charAt(0).toUpperCase())}</button>
@@ -2966,7 +2967,7 @@ V.home=function(){
         <button class="p" onclick="go('leave')"><i class="ti ti-plane-departure"></i> ${t("hero_leave")}</button>
         <button class="sm" onclick="go('cal')"><i class="ti ti-calendar-event"></i> ${t("hero_viewcal")}</button>
       </div>
-      <a class="hr-workspace-card" href="https://tovannghia27222-bit.github.io/HR-Social/" target="_blank" rel="noopener noreferrer" aria-label="${LANG=="en"?"Open HR Workspace":"Mở HR Workspace"}">
+      <a class="hr-workspace-card" href="https://tovannghia27222-bit.github.io/HR-Social/?lang=${LANG}" target="_blank" rel="noopener noreferrer" aria-label="${LANG=="en"?"Open HR Workspace":"Mở HR Workspace"}">
         <span class="hr-workspace-card-icon"><i class="ti ti-apps"></i></span>
         <span class="hr-workspace-card-copy"><span class="hr-workspace-card-kicker">${LANG=="en"?"Your digital workspace":"Không gian làm việc số"}</span><strong>${LANG=="en"?"HR Workspace":"HR Workspace"}</strong><small>${LANG=="en"?"Messages, teams and collaboration":"Tin nhắn, nhóm và cộng tác nội bộ"}</small></span>
         <span class="hr-workspace-card-go"><i class="ti ti-arrow-up-right"></i></span>
