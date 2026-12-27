@@ -726,3 +726,4 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - File 27 bổ sung: góp ý ẩn danh không lưu user_id (trigger). Góp ý ẩn danh cũ giữ nguyên, lệnh gỡ để dạng comment.
 - File 28 (tùy chọn, chỉ chạy khi không có form tuyển dụng bên ngoài): tắt quyền anon gọi submit_application.
 - 27/12: khung chat Agent trên điện thoại gọn hơn (nút gợi ý 2 hàng, lời chào ngắn, placeholder ngắn). Đã xem trên trình duyệt 360px với dữ liệu giả.
+- 27/12: chủ dự án đã chạy SQL 27 (hr-documents riêng tư, 0 tệp). Còn cần thử gửi góp ý trong app và xem quyền storage của hr-docs, hr-private-docs.
