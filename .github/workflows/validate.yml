@@ -34,6 +34,8 @@ jobs:
         run: node scripts/check-universal-integration-hub.cjs
       - name: Check employee directory responsive contract
         run: node scripts/check-employee-directory.cjs
+      - name: Check employee 360 profile document readiness
+        run: node scripts/check-employee-directory.cjs
       - name: Check route and module link integrity
         run: node scripts/check-route-link-integrity.cjs
       - name: Check HR Intelligence Suite safety and navigation contract
