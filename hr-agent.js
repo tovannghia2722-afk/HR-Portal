@@ -291,7 +291,7 @@ function build(){
   p.innerHTML='<header><div class="hxag-brand"><b><i class="ti ti-robot"></i> <span></span></b><small class="hxag-subtitle"></small></div><button type="button" class="hxag-x" aria-label="Close">✕</button></header><div id="hxag-log" aria-live="polite"></div><div class="hxag-chips"></div><form><input id="hxag-in" autocomplete="off"><button type="submit" class="pri" aria-label="Send"><i class="ti ti-arrow-up"></i></button></form>';
   p.querySelector("header span").textContent=tx("HR Super Agent","HR Super Agent");
   p.querySelector(".hxag-subtitle").textContent=tx("Điều phối kỹ năng HR · kiểm soát quyền & xác nhận","HR skill orchestration · permission & approval controls");
-  p.querySelector("#hxag-in").placeholder=tx("Gõ yêu cầu, có thể giao nhiều việc cùng lúc…","Describe a task, or delegate multiple tasks…");
+  p.querySelector("#hxag-in").placeholder=innerWidth>640?tx("Gõ yêu cầu, có thể giao nhiều việc cùng lúc…","Describe a task, or delegate multiple tasks…"):tx("Nhập câu hỏi…","Ask a question…");
   p.querySelector(".hxag-x").onclick=close;
   p.querySelector("form").onsubmit=e=>{e.preventDefault();const i=$("hxag-in"),v=i.value;i.value="";ask(v)};
   p.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
@@ -302,7 +302,7 @@ function build(){
   multi.type="button";multi.onclick=()=>ask(tx("Tra cứu Điều 28 Luật BHXH năm 2027 và tính OT 4 giờ ngày thường trên lương 20.000.000 đồng","Search Article 28 of the 2027 Social Insurance Law and estimate 4 weekday overtime hours on a 20,000,000 VND wage"));
   chips.appendChild(multi);
   document.body.appendChild(p);
-  bot(R(tx("Chào bạn! Mình là HR Super Agent, có thể phân rã một yêu cầu thành nhiều bước, chọn kỹ năng phù hợp, ghép kết quả và giữ các thao tác ghi dữ liệu ở chế độ chờ xác nhận. Mình chạy trên dữ liệu ứng dụng đã được phân quyền; không tự gửi dữ liệu ra ngoài hay tự chốt lương.","Hi! I’m HR Super Agent. I can break a request into steps, choose relevant skills, combine results and keep writes pending confirmation. I use only permission-scoped app data; I do not send data externally or finalize payroll automatically.")));
+  bot(R(tx("Chào bạn! Bạn cần gì cứ hỏi, có thể giao nhiều việc một lúc. Mình chỉ dùng dữ liệu bạn được xem, hỏi lại trước khi ghi, không tự chốt lương hay gửi dữ liệu ra ngoài.","Hi! Ask me anything, even several tasks at once. I only use data you can see, confirm before writing, and never finalize payroll or send data out.")));
 }
 function open(){if(!ME)return;if(!$("hxag"))build();const p=$("hxag");if(!p.classList.contains("on")){opener=document.activeElement;p.classList.add("on");if(innerWidth>640)$("hxag-in").focus()}}
 function close(){const p=$("hxag");if(p){p.classList.remove("on");if(opener&&opener.isConnected)opener.focus()}}
@@ -336,7 +336,7 @@ const css=document.createElement("style");css.textContent=`
 .hxag-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 0}
 #hxag form{display:flex;gap:8px;padding:10px 12px;margin:0}
 #hxag input{flex:1;min-width:0;margin:0;font-size:16px}
-@media(max-width:640px){#hxag-fab{bottom:186px;width:46px;padding:0;justify-content:center}#hxag-fab span{display:none}#hxag{left:8px;right:8px;width:auto;bottom:8px;height:calc(100dvh - 70px)}}
+@media(max-width:640px){#hxag-fab{bottom:186px;width:46px;padding:0;justify-content:center}#hxag-fab span{display:none}#hxag{left:8px;right:8px;width:auto;bottom:8px;height:calc(100dvh - 70px)}#hxag .hxag-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px 10px 0}#hxag .hxag-chips button{padding:5px 4px;font-size:11.5px;text-align:center;border-radius:12px}}
 @media print{#hxag,#hxag-fab{display:none!important}}`;
 document.head.appendChild(css);
 window.hxAgent={
