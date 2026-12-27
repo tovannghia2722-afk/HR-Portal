@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&
 const arr=x=>Array.isArray(x)?x:[];
 const countProfiles=()=>{try{return typeof P!=='undefined'&&Array.isArray(P)?P.length:null}catch(_){return null}};
 const pending=()=>{try{return typeof L!=='undefined'&&Array.isArray(L)?L.filter(x=>x&&x.status==='Cho').length:null}catch(_){return null}};
-const tabs=[['taskcenter','Việc cần làm','Task Center','ti-clipboard-check'],['command','Điều hành','Command','ti-dashboard'],['workflow','Tự động hóa','Automation','ti-route'],['quality','Chất lượng dữ liệu','Data quality','ti-shield-check'],['cases','Vụ việc HR','HR cases','ti-inbox'],['documents','Tài liệu','Documents','ti-file-search'],['compliance','Tuân thủ','Compliance','ti-scale'],['planning','Hoạch định','Workforce','ti-chart-bar'],['skills','Năng lực','Skills','ti-brain'],['compensation','Lương & phúc lợi','Compensation','ti-wallet'],['organization','Tổ chức','Organization','ti-sitemap'],['integrations','Kết nối','Integrations','ti-plug-connected'],['roadmap','Lộ trình','Roadmap','ti-map-2']];
+const tabs=[['taskcenter','Việc cần làm','Task Center','ti-clipboard-check'],['command','Điều hành','Command','ti-dashboard'],['workflow','Tự động hóa','Automation','ti-route'],['quality','Chất lượng dữ liệu','Data quality','ti-shield-check'],['cases','Vụ việc HR','HR cases','ti-inbox'],['documents','Tài liệu','Documents','ti-file-search'],['compliance','Tuân thủ','Compliance','ti-scale'],['planning','Hoạch định','Workforce','ti-chart-bar'],['skills','Năng lực','Skills','ti-brain'],['recruitment','Tuyển dụng','Recruitment','ti-user-search'],['compensation','Lương & phúc lợi','Compensation','ti-wallet'],['organization','Tổ chức','Organization','ti-sitemap'],['integrations','Kết nối','Integrations','ti-plug-connected'],['roadmap','Lộ trình','Roadmap','ti-map-2']];
 const flows=[['contract','Nhắc hợp đồng sắp hết hạn','Rà soát hạn hợp đồng; HR xác nhận trước khi gửi thông báo.','Hàng ngày'],['onboard','Tiếp nhận nhân viên mới','Checklist hồ sơ, tài khoản, thiết bị và hội nhập.','Khi có nhân viên mới'],['offboard','Quy trình nghỉ việc','Checklist bàn giao, tài sản, chốt công/lương và lưu hồ sơ.','Khi có yêu cầu nghỉ việc'],['credential','Nhắc chứng chỉ/giấy phép','Theo dõi ngày hiệu lực và người phụ trách xác minh.','Hàng tuần'],['payroll','Kiểm tra trước khi chốt lương','Checklist công, phụ cấp, khấu trừ, BHXH, PIT và phê duyệt.','Trước kỳ chốt lương']];
 
 const workflowHandoffs=[
@@ -123,6 +123,36 @@ function planning(){
  const breakdown=panel('Bảng cân đối kịch bản',row('Nhân sự hiện tại',m.headcount,'Cơ sở')+row('Điều chỉnh nhu cầu',signed(m.growthDelta)+' người','Tăng/giảm')+row('Trừ nghỉ dự kiến','−'+m.expectedLeavers+' người','Giả định')+row('Cộng tuyển mới','+'+m.hiring+' người','Kế hoạch')+row('Định biên cuối kỳ',m.endingHeadcount,'Kết quả')+row('Chi phí tháng hiện tại',money(m.baselineMonthly),'Cơ sở')+row('Chi phí tháng dự báo',money(m.monthlyBudget),'Kịch bản'));
  return panel('Mô phỏng định biên và ngân sách đa biến',form)+grid+breakdown+'<div class="hr-intel-note">Mô hình dùng hoàn toàn số liệu giả định do HR nhập; không đọc hồ sơ nhân viên, phiếu lương hoặc dữ liệu cá nhân. Tỷ lệ nghỉ, tăng trưởng, tuyển mới và chi phí là giả định độc lập; kết quả chỉ hỗ trợ lập kế hoạch, không phải quỹ lương chính thức hoặc cam kết tuyển dụng.</div>';
 }
+
+function summarizeRecruitment(data,today){
+ const d=data&&typeof data==='object'?data:{},reqs=arr(d.requisitions),candidates=arr(d.candidates),offers=arr(d.offers),interviews=arr(d.interviews),sources=arr(d.sources),plans=arr(d.plans);
+ const day=s=>{const v=String(s||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(v)?v:''};
+ const diff=(a,b)=>{const x=day(a),y=day(b);if(!x||!y)return null;const n=(Date.parse(y+'T00:00:00Z')-Date.parse(x+'T00:00:00Z'))/86400000;return Number.isFinite(n)&&n>=0?Math.round(n):null};
+ const stageOf=c=>String(c&&c.stage||'').toLowerCase();
+ const stageKeys=['rc_new','rc_interview','rc_offer','rc_onboard','rc_reject'];
+ const pipeline=Object.fromEntries(stageKeys.map(k=>[k,candidates.filter(c=>stageOf(c)===k).length]));
+ const open=reqs.filter(r=>['approved','open'].includes(String(r&&r.status||'').toLowerCase()));
+ const closed=reqs.filter(r=>String(r&&r.status||'').toLowerCase()==='closed'&&Number(r.filled_count)>0);
+ const ttf=closed.map(r=>diff(r.opened_on,r.closed_on)).filter(v=>v!==null);
+ const accepted=offers.filter(o=>String(o&&o.status||'').toLowerCase()==='accepted');
+ const decided=offers.filter(o=>['accepted','rejected','expired'].includes(String(o&&o.status||'').toLowerCase()));
+ const tth=accepted.map(o=>{const c=candidates.find(x=>String(x&&x.id)===String(o&&o.candidate_id));return c?diff(c.created_at||c.created_on,o.sent_at):null}).filter(v=>v!==null);
+ const past=interviews.filter(i=>day(i&&i.scheduled_at)&&day(i.scheduled_at)<=day(today)&&['completed','no_show'].includes(String(i&&i.status||'').toLowerCase()));
+ const noShow=past.filter(i=>String(i.status).toLowerCase()==='no_show').length;
+ const openAging=open.map(r=>diff(r.opened_on,today)).filter(v=>v!==null);
+ const overdue=openAging.filter(v=>v>30).length;
+ const vacancies=open.reduce((n,r)=>n+Math.max(0,(Number(r.headcount)||0)-(Number(r.filled_count)||0)),0);
+ const hired=pipeline.rc_onboard||reqs.reduce((n,r)=>n+(Number(r.filled_count)||0),0);
+ const campaignCost=sources.reduce((n,s)=>n+Math.max(0,Number(s&&s.cost)||0),0);
+ const sourceMap=new Map();
+ candidates.forEach(c=>{const raw=String(c&&c.source||'').trim(),key=raw?raw.slice(0,60):'Chưa ghi nguồn';const x=sourceMap.get(key)||{candidates:0,hired:0};x.candidates++;if(stageOf(c)==='rc_onboard')x.hired++;sourceMap.set(key,x)});
+ const sourcePerformance=[...sourceMap.entries()].map(([source,x])=>({source,candidates:x.candidates,hired:x.hired,conversion:x.candidates?Math.round(x.hired/x.candidates*100):0})).sort((a,b)=>b.candidates-a.candidates).slice(0,8);
+ const completed=past.filter(i=>String(i.status).toLowerCase()==='completed');
+ const scorecards=arr(d.scorecards),missingScorecards=completed.filter(i=>!scorecards.some(s=>String(s&&s.candidate_id)===String(i&&i.candidate_id))).length;
+ const unconfirmedCampaigns=sources.filter(s=>String(s&&s.status||'')==='posted'&&!s.posting_confirmed).length;
+ const planGap=plans.reduce((n,p)=>n+Math.max(0,Number(p&&p.gap)||0),0);
+ return {requisitions:{total:reqs.length,open:open.length,closed:closed.length,vacancies,overdue},pipeline,offers:{accepted:accepted.length,decided:decided.length,acceptance:decided.length?Math.round(accepted.length/decided.length*100):null,timeToHire:tth.length?Math.round(tth.reduce((a,b)=>a+b,0)/tth.length):null},timeToFill:ttf.length?Math.round(ttf.reduce((a,b)=>a+b,0)/ttf.length):null,interviews:{past:past.length,noShow,completed:completed.length,noShowRate:past.length?Math.round(noShow/past.length*100):null,missingScorecards},hired,campaignCost,costPerHire:hired&&campaignCost?Math.round(campaignCost/hired):null,sourcePerformance,planGap,unconfirmedCampaigns};
+}
 function summarizeSkills(data,people){
  const d=data&&typeof data==='object'?data:{},ps=arr(people),comps=arr(d.competencies).filter(c=>c&&c.active!==false),reqs=arr(d.requirements),assessments=arr(d.assessments),enrollments=arr(d.enrollments);
  const latest=new Map();assessments.forEach(a=>{if(!a||a.user_id==null||a.competency_id==null)return;const k=String(a.user_id)+'|'+String(a.competency_id),old=latest.get(k);if(!old||String(a.assessed_on||'')>String(old.assessed_on||''))latest.set(k,a)});
@@ -140,6 +170,20 @@ function skills(){
  const table='<div class="hr-intel-panel"><h3>Ma trận khoảng cách năng lực</h3><div style="overflow:auto"><table class="hr-intel-table"><thead><tr><th>Năng lực</th><th>Yêu cầu</th><th>Đã đánh giá</th><th>Dưới chuẩn</th><th>Chưa đánh giá</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="hr-intel-note">Chỉ hiển thị số liệu tổng hợp theo nhóm năng lực; không hiển thị tên nhân viên, điểm cá nhân hoặc bằng chứng đánh giá.</p></div>';
  const training=panel('Hiệu quả đào tạo',row('Đăng ký hợp lệ',m.training.total,'Tổng')+row('Đã hoàn thành',m.training.completed,'Hoàn thành')+row('Đang học',m.training.ongoing,'Đang triển khai')+row('Không đạt',m.training.failed,'Cần xem xét'));
  return grid+table+training+panel('Thao tác chuyên sâu','<p>Mở các phân hệ nguồn để xem chi tiết theo đúng quyền hiện có.</p>','<div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="go(\'ldGap\')">Mở ma trận năng lực</button><button class="hr-intel-btn" onclick="go(\'ldDash\')">Mở dashboard đào tạo</button><button class="hr-intel-btn" onclick="go(\'training\')">Danh mục đào tạo</button></div>')+'<div class="hr-intel-note">Tỷ lệ bao phủ = số yêu cầu vị trí có đánh giá / tổng yêu cầu vị trí khớp hồ sơ đang hoạt động. Đây là chỉ số quản trị nội bộ, không phải kết luận về năng lực hay căn cứ tự động cho quyết định nhân sự.</div>';
+}
+
+function recruitment(){
+ let d={};try{d={requisitions:DB.recruitment_requests||[],candidates:DB.candidates||[],offers:DB.candidate_offers||[],interviews:DB.interviews||[],sources:DB.rec_sources||[],scorecards:DB.rec_scorecards||[],plans:(DB.rec_workforce_plans||[]).filter(p=>String(p.plan_year||'')===String(new Date().getFullYear()))}}catch(_){}
+ const today=typeof todayISO==='function'?todayISO():(typeof td==='string'?td:new Date().toISOString().slice(0,10));
+ const m=summarizeRecruitment(d,today),pct=v=>v===null?'—':v+'%',kpis=[['Yêu cầu đang mở',m.requisitions.open],['Vị trí còn thiếu',m.requisitions.vacancies],['Yêu cầu quá 30 ngày',m.requisitions.overdue],['Time to Fill',m.timeToFill===null?'—':m.timeToFill+' ngày'],['Time to Hire',m.offers.timeToHire===null?'—':m.offers.timeToHire+' ngày'],['Tỷ lệ nhận offer',pct(m.offers.acceptance)],['Tỷ lệ vắng phỏng vấn',pct(m.interviews.noShowRate)],['Chi phí/nhân sự tuyển',m.costPerHire===null?'—':Math.round(m.costPerHire).toLocaleString('vi-VN')+' ₫']];
+ const grid='<div class="hr-intel-grid">'+kpis.map(x=>'<div class="hr-intel-kpi"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b><small>Chỉ số tổng hợp</small></div>').join('')+'</div>';
+ const labels=[['rc_new','Mới'],['rc_interview','Phỏng vấn'],['rc_offer','Offer'],['rc_onboard','Đã nhận việc'],['rc_reject','Từ chối']];
+ const rows=labels.map(x=>'<tr><td>'+x[1]+'</td><td>'+m.pipeline[x[0]]+'</td></tr>').join('');
+ const pipeline=panel('Phễu tuyển dụng hiện tại','<div style="overflow:auto"><table class="hr-intel-table"><thead><tr><th>Giai đoạn</th><th>Số ứng viên</th></tr></thead><tbody>'+rows+'</tbody></table></div><p>Đây là phân bố trạng thái hiện tại, không phải cohort chuyển đổi theo từng thời điểm.</p>');
+ const sourceRows=m.sourcePerformance.map(x=>'<tr><td>'+esc(x.source)+'</td><td>'+x.candidates+'</td><td>'+x.hired+'</td><td>'+x.conversion+'%</td></tr>').join('')||'<tr><td colspan="4">Chưa có dữ liệu nguồn tuyển dụng.</td></tr>';
+ const source=panel('Hiệu quả nguồn tuyển','<div style="overflow:auto"><table class="hr-intel-table"><thead><tr><th>Nguồn</th><th>Ứng viên</th><th>Nhận việc</th><th>Tỷ lệ</th></tr></thead><tbody>'+sourceRows+'</tbody></table></div>');
+ const controls=panel('Kiểm soát chất lượng tuyển dụng',row('Phỏng vấn thiếu thẻ điểm',m.interviews.missingScorecards,'Cần hoàn thiện')+row('Chiến dịch chưa xác nhận đăng',m.unconfirmedCampaigns,'Cần xác minh')+row('Ngân sách chiến dịch',Math.round(m.campaignCost).toLocaleString('vi-VN')+' ₫','Tổng chi phí đã nhập')+row('Thiếu hụt theo kế hoạch',m.planGap,'Theo kế hoạch năm'),'');
+ return grid+'<div class="hr-intel-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">'+pipeline+source+'</div>'+controls+panel('Mở nghiệp vụ tuyển dụng','<p>Đi sâu vào phân hệ gốc để xử lý hồ sơ, yêu cầu, lịch phỏng vấn và thư mời theo đúng quyền hiện có.</p>','<div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="go(\'recDash\')">Dashboard tuyển dụng</button><button class="hr-intel-btn" onclick="go(\'reqs\')">Yêu cầu tuyển dụng</button><button class="hr-intel-btn" onclick="go(\'rc\')">Ứng viên</button><button class="hr-intel-btn" onclick="go(\'interviews\')">Lịch phỏng vấn</button><button class="hr-intel-btn" onclick="go(\'offers\')">Thư mời</button></div>')+'<div class="hr-intel-note">Chỉ hiển thị số liệu tổng hợp; không hiển thị tên, email, số điện thoại, ID ứng viên hoặc điểm phỏng vấn cá nhân. Tỷ lệ nguồn là số ứng viên hiện ở trạng thái đã nhận việc chia tổng ứng viên của nguồn, không thay thế phân tích cohort. Các chỉ số thời gian chỉ tính bản ghi có đủ ngày hợp lệ.</div>';
 }
 function compensation(){return panel('Phân tích đãi ngộ',row('Quỹ lương','Theo định biên, ngạch/bậc và chính sách đã duyệt.','Kế hoạch')+row('Phụ cấp/phúc lợi','Điều kiện hưởng và ngày hiệu lực.','Kế hoạch')+row('BHXH và thuế','Đối soát nghĩa vụ theo kỳ.','Kế hoạch')+row('Chốt lương','Đối chiếu nguồn, công thức và phê duyệt.','Human-in-loop'))+'<div class="hr-intel-note">Không tính lương thực tế tại đây; tiếp tục dùng phân hệ payroll hiện có.</div>'}
 function organization(){return panel('Quản trị tổ chức',row('Cơ cấu','Đơn vị, khoa/phòng, bộ phận và quan hệ báo cáo.','Thiết kế')+row('Danh mục vị trí','Mã vị trí, chức danh, mô tả và năng lực.','Thiết kế')+row('Định biên','Số lượng duyệt, sử dụng và còn trống.','Kiểm soát')+row('Lịch sử','Phiên bản sơ đồ và quyết định điều chỉnh.','Kiểm soát'))}
@@ -428,9 +472,9 @@ const bridges={
  taskcenter:[['tasklist','Danh sách công việc'],['approvals','Phê duyệt'],['leave','Nghỉ phép'],['ctFlow','Vòng đời hợp đồng'],['dossierQuality','Chất lượng hồ sơ']]
 };
 const linksFor=k=>{const a=bridges[k]||[];return a.length?'<div class="hr-intel-panel"><h3>Liên kết đến phân hệ đang có</h3><div class="hr-intel-actions">'+a.map(x=>'<button class="hr-intel-btn" onclick="go(\''+x[0]+'\')">'+esc(x[1])+'</button>').join('')+'</div></div>':''};
-const views={taskcenter:taskCenter,command,workflow,quality,cases,documents,compliance,planning,skills,compensation,organization,integrations,roadmap:roadmapView};
+const views={taskcenter:taskCenter,command,workflow,quality,cases,documents,compliance,planning,skills,recruitment,compensation,organization,integrations,roadmap:roadmapView};
 function render(){css();return '<div class="hr-intel"><div class="hr-intel-hero"><div style="font-size:10px;letter-spacing:.14em;font-weight:800;opacity:.8;margin-bottom:8px">HR INTELLIGENCE SUITE · PHASE 1</div><h2>Trung tâm điều hành nhân sự</h2><p>Điều hành, tự động hóa, kiểm soát chất lượng và hoạch định nhân lực trong một không gian thống nhất. Tác vụ nhạy cảm luôn cần HR xác nhận.</p></div><div class="hr-intel-tabs">'+tabs.map(t=>'<button class="hr-intel-tab '+(state.tab===t[0]?'active':'')+'" onclick="hx.aiTab(\''+t[0]+'\')"><i class="ti '+t[3]+'"></i> '+((typeof LANG!=='undefined'&&LANG==='en')?t[2]:t[1])+'</button>').join('')+'</div>'+views[state.tab]()+linksFor(state.tab)+'<div style="font-size:10px;color:var(--mu);text-align:right">Read-only by default · Human approval required</div></div>'}
-window.HRIntelligenceSuite={render,loadTaskCenterMetrics,loadTaskCenterWorkItems,loadTaskCenterDetails,filterTaskCenterItems,summarizeTaskCenter,summarizeSkills,summarizeWorkforceScenario};
+window.HRIntelligenceSuite={render,loadTaskCenterMetrics,loadTaskCenterWorkItems,loadTaskCenterDetails,filterTaskCenterItems,summarizeTaskCenter,summarizeSkills,summarizeWorkforceScenario,summarizeRecruitment};
 window.hx=window.hx||{};
 Object.assign(window.hx,{
  aiTab:k=>{if(views[k]){state.tab=k;if(k==='cases')startCaseCenterLoad()}draw()},

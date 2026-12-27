@@ -6,12 +6,12 @@ const vm=require('node:vm');
 const html=fs.readFileSync('index.html','utf8');
 const js=fs.readFileSync('hr-intelligence-suite.js','utf8');
 new vm.Script(js,{filename:'hr-intelligence-suite.js'});
-assert.match(html,/<meta name="hr-build" content="2026-12-26\.30">/);
-assert.match(html,/window\.HR_BUILD=['"]2026-12-26\.30['"]/);
+assert.match(html,/<meta name="hr-build" content="2026-12-26\.31">/);
+assert.match(html,/window\.HR_BUILD=['"]2026-12-26\.31['"]/);
 assert.match(html,/\["aiCommand","Trung tâm điều hành HR","HR command center"\]/);
 assert.match(html,/addView\(["']aiCommand["']/);
 assert.match(html,/src=["']\.\/hr-intelligence-suite\.js["']/);
-for(const tab of ['taskcenter','command','workflow','quality','cases','documents','compliance','planning','skills','compensation','organization','integrations','roadmap']){
+for(const tab of ['taskcenter','command','workflow','quality','cases','documents','compliance','planning','skills','recruitment','compensation','organization','integrations','roadmap']){
   assert.match(js,new RegExp("['\"]"+tab+"['\"]"),'Missing suite section: '+tab);
 }
 assert.match(js,/window\.HRIntelligenceSuite/);
@@ -76,6 +76,11 @@ assert.match(js,/aiTaskItemFilter/);
 assert.match(js,/summarizeTaskCenter/);
 assert.match(js,/select\('id',\{count:'exact',head:true\}\)/);
 assert.match(js,/HR Smart Task Center/);
+assert.ok(js.includes('function summarizeRecruitment(data,today)'));
+assert.ok(js.includes('function recruitment()'));
+assert.match(js,/Time to Fill/);
+assert.match(js,/Hiệu quả nguồn tuyển/);
+assert.match(js,/Chỉ hiển thị số liệu tổng hợp/);
 assert.match(js,/function summarizeSkills\(data,people\)/);
 assert.match(js,/function summarizeWorkforceScenario\(input\)/);
 assert.match(js,/Tỷ lệ nghỉ dự kiến/);
