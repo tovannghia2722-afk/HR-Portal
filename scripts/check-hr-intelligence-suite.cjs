@@ -76,6 +76,12 @@ assert.match(js,/aiTaskItemFilter/);
 assert.match(js,/summarizeTaskCenter/);
 assert.match(js,/select\('id',\{count:'exact',head:true\}\)/);
 assert.match(js,/HR Smart Task Center/);
+assert.match(js,/function summarizeSkills\(data,people\)/);
+assert.match(js,/Mức độ bao phủ đánh giá/);
+assert.match(js,/khoảng cách năng lực/);
+assert.match(js,/Chỉ hiển thị số liệu tổng hợp theo nhóm năng lực/);
+assert.ok(js.includes('ldGap'));
+assert.ok(js.includes('ldDash'));
 assert.match(js,/aiTaskSla/);
 assert.match(js,/aiTaskFilter/);
 
