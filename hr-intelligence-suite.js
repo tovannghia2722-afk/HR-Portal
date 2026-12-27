@@ -126,7 +126,7 @@ function planning(){
 
 function summarizeRecruitment(data,today){
  const d=data&&typeof data==='object'?data:{},reqs=arr(d.requisitions),candidates=arr(d.candidates),offers=arr(d.offers),interviews=arr(d.interviews),sources=arr(d.sources),plans=arr(d.plans);
- const day=s=>{const v=String(s||'').slice(0,10);return /^\\d{4}-\\d{2}-\\d{2}$/.test(v)?v:''};
+ const day=s=>{const v=String(s||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(v)?v:''};
  const diff=(a,b)=>{const x=day(a),y=day(b);if(!x||!y)return null;const n=(Date.parse(y+'T00:00:00Z')-Date.parse(x+'T00:00:00Z'))/86400000;return Number.isFinite(n)&&n>=0?Math.round(n):null};
  const stageOf=c=>String(c&&c.stage||'').toLowerCase();
  const stageKeys=['rc_new','rc_interview','rc_offer','rc_onboard','rc_reject'];
