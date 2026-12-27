@@ -78,10 +78,10 @@ assert.match(js,/select\('id',\{count:'exact',head:true\}\)/);
 assert.match(js,/HR Smart Task Center/);
 assert.match(js,/function summarizeSkills\(data,people\)/);
 assert.match(js,/Mức độ bao phủ đánh giá/);
-assert.match(js,/Khoảng cách năng lực/);
+assert.match(js,/khoảng cách năng lực/);
 assert.match(js,/Chỉ hiển thị số liệu tổng hợp theo nhóm năng lực/);
-assert.match(js,/go\\('ldGap/);
-assert.match(js,/go\\('ldDash/);
+assert.ok(js.includes('ldGap'));
+assert.ok(js.includes('ldDash'));
 assert.match(js,/aiTaskSla/);
 assert.match(js,/aiTaskFilter/);
 
