@@ -91,7 +91,7 @@ const profile360MustHave=[
   "Hồ sơ &amp; giấy tờ nhân sự",
   "Đã xác minh",
   "Chờ xử lý",
-  "Không mở hoặc tải tệp Storage",
+  "không mở hoặc tải tệp Storage",
 ];
 for(const fragment of profile360MustHave) assert.ok(html.includes(fragment),'Missing employee 360 enhancement: '+fragment);
 for(const fragment of mustHave) assert.ok(html.includes(fragment),'Missing employee directory contract: '+fragment);
