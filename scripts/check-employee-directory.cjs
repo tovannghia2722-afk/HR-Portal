@@ -82,5 +82,17 @@ const mustHave=[
   'slice(0,12)',
   ':focus-visible',
 ];
+const profile360MustHave=[
+  "const changeLabels={department:",
+  "h.change_type",
+  "h.reason||h.note||h.description",
+  "const docs=(typeof DB!=='undefined'&&DB.employee_documents||[])",
+  "const docCounts={verified:",
+  "Hồ sơ &amp; giấy tờ nhân sự",
+  "Đã xác minh",
+  "Chờ xử lý",
+  "Không mở hoặc tải tệp Storage",
+];
+for(const fragment of profile360MustHave) assert.ok(html.includes(fragment),'Missing employee 360 enhancement: '+fragment);
 for(const fragment of mustHave) assert.ok(html.includes(fragment),'Missing employee directory contract: '+fragment);
 console.log('Employee directory contract passed: enterprise employee table, pagination, multi-field search, department/status/role filters, existing account actions, import, role updates and responsive layout and pinned identity/action columns.');
