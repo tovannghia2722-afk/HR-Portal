@@ -11,7 +11,7 @@ assert.match(html,/window\.HR_BUILD=['"]2026-12-26\.30['"]/);
 assert.match(html,/\["aiCommand","Trung tâm điều hành HR","HR command center"\]/);
 assert.match(html,/addView\(["']aiCommand["']/);
 assert.match(html,/src=["']\.\/hr-intelligence-suite\.js["']/);
-for(const tab of ['taskcenter','command','workflow','quality','cases','documents','compliance','planning','skills','compensation','organization','integrations','roadmap']){
+for(const tab of ['taskcenter','command','workflow','quality','cases','documents','compliance','planning','skills','recruitment','compensation','organization','integrations','roadmap']){
   assert.match(js,new RegExp("['\"]"+tab+"['\"]"),'Missing suite section: '+tab);
 }
 assert.match(js,/window\.HRIntelligenceSuite/);
@@ -76,7 +76,7 @@ assert.match(js,/aiTaskItemFilter/);
 assert.match(js,/summarizeTaskCenter/);
 assert.match(js,/select\('id',\{count:'exact',head:true\}\)/);
 assert.match(js,/HR Smart Task Center/);
-assert.match(js,/function summarizeSkills\(data,people\)/);
+assert.match(js,/function summarizeRecruitment\\(data,today\\)/);\nassert.match(js,/function recruitment\\(\\)/);\nassert.match(js,/Time to Fill/);\nassert.match(js,/Hiệu quả nguồn tuyển/);\nassert.match(js,/Chỉ hiển thị số liệu tổng hợp/);\nassert.match(js,/function summarizeSkills\(data,people\)/);
 assert.match(js,/function summarizeWorkforceScenario\(input\)/);
 assert.match(js,/Tỷ lệ nghỉ dự kiến/);
 assert.match(js,/Số người dự kiến tuyển mới/);
