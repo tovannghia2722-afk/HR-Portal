@@ -44,6 +44,8 @@ jobs:
         run: node scripts/test-hr-skills-intelligence.cjs
       - name: Test multi-variable workforce planning scenarios
         run: node scripts/test-workforce-scenario.cjs
+      - name: Test aggregate Recruitment Intelligence analytics
+        run: node scripts/test-recruitment-intelligence.cjs
       - name: Check HR Agent question routing
         run: node scripts/test-agent-routing.cjs
       - name: Check HR Task Center automation and RLS contract
