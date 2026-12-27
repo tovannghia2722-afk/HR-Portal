@@ -92,6 +92,12 @@ const profile360MustHave=[
   "Đã xác minh",
   "Chờ xử lý",
   "không mở hoặc tải tệp Storage",
+  "const docToday=new Date(Date.now()+7*60*60*1000)",
+  "const docDueState=d=>",
+  "docCounts.overdue",
+  "docCounts.dueSoon",
+  "Sắp đến hạn (30 ngày)",
+  "Quá hạn",
 ];
 for(const fragment of profile360MustHave) assert.ok(html.includes(fragment),'Missing employee 360 enhancement: '+fragment);
 for(const fragment of mustHave) assert.ok(html.includes(fragment),'Missing employee directory contract: '+fragment);
