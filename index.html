@@ -9146,7 +9146,7 @@ function viewProfile(){lazy('work_items',refresh);lazy('competency_scores',refre
   const tl=hist.concat(cons).filter(x=>x.d).sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,12);
   const docs=(typeof DB!=='undefined'&&DB.employee_documents||[]).filter(d=>String(d.user_id)===String(e.id));
   const docToday=new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);
-  const docDueState=d=>{const due=String(d.due_date||'').slice(0,10);if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(due))return '';if(due<docToday)return 'overdue';const days=Math.round((Date.parse(due+'T00:00:00Z')-Date.parse(docToday+'T00:00:00Z'))/86400000);return days<=30?'dueSoon':'';};
+  const docDueState=d=>{const due=String(d.due_date||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(due))return '';if(due<docToday)return 'overdue';const days=Math.round((Date.parse(due+'T00:00:00Z')-Date.parse(docToday+'T00:00:00Z'))/86400000);return days<=30?'dueSoon':'';};
   const docCounts={verified:docs.filter(d=>d.status==='verified').length,pending:docs.filter(d=>d.status==='pending').length,missing:docs.filter(d=>d.status==='missing').length,expired:docs.filter(d=>d.status==='expired').length,overdue:docs.filter(d=>docDueState(d)==='overdue').length,dueSoon:docs.filter(d=>docDueState(d)==='dueSoon').length};
   const docTotal=docs.length,docDone=docCounts.verified,docPct=docTotal?Math.round(docDone*100/docTotal):0;
   const works=HXD.rows('work_items').filter(w=>String(w.assignee)===String(e.id)),comp=HXD.rows('competency_scores').filter(c=>String(c.user_id)===String(e.id));
