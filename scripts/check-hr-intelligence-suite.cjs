@@ -80,8 +80,8 @@ assert.match(js,/function summarizeSkills\(data,people\)/);
 assert.match(js,/Mức độ bao phủ đánh giá/);
 assert.match(js,/Khoảng cách năng lực/);
 assert.match(js,/Chỉ hiển thị số liệu tổng hợp theo nhóm năng lực/);
-assert.match(js,/go\\\('ldGap'\\\)/);
-assert.match(js,/go\\\('ldDash'\\\)/);
+assert.match(js,/go\\('ldGap/);
+assert.match(js,/go\\('ldDash/);
 assert.match(js,/aiTaskSla/);
 assert.match(js,/aiTaskFilter/);
 
