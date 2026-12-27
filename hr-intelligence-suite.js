@@ -149,7 +149,7 @@ function summarizeRecruitment(data,today){
  const sourcePerformance=[...sourceMap.entries()].map(([source,x])=>({source,candidates:x.candidates,hired:x.hired,conversion:x.candidates?Math.round(x.hired/x.candidates*100):0})).sort((a,b)=>b.candidates-a.candidates).slice(0,8);
  const completed=past.filter(i=>String(i.status).toLowerCase()==='completed');
  const scorecards=arr(d.scorecards),missingScorecards=completed.filter(i=>!scorecards.some(s=>String(s&&s.candidate_id)===String(i&&i.candidate_id))).length;
- const unconfirmedCampaigns=sources.filter(s=>String(s&&status||'')==='posted'&&!s.posting_confirmed).length;
+ const unconfirmedCampaigns=sources.filter(s=>String(s&&s.status||'')==='posted'&&!s.posting_confirmed).length;
  const planGap=plans.reduce((n,p)=>n+Math.max(0,Number(p&&p.gap)||0),0);
  return {requisitions:{total:reqs.length,open:open.length,closed:closed.length,vacancies,overdue},pipeline,offers:{accepted:accepted.length,decided:decided.length,acceptance:decided.length?Math.round(accepted.length/decided.length*100):null,timeToHire:tth.length?Math.round(tth.reduce((a,b)=>a+b,0)/tth.length):null},timeToFill:ttf.length?Math.round(ttf.reduce((a,b)=>a+b,0)/ttf.length):null,interviews:{past:past.length,noShow,completed:completed.length,noShowRate:past.length?Math.round(noShow/past.length*100):null,missingScorecards},hired,campaignCost,costPerHire:hired&&campaignCost?Math.round(campaignCost/hired):null,sourcePerformance,planGap,unconfirmedCampaigns};
 }
