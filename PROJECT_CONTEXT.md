@@ -730,3 +730,10 @@ Còn lại: tên phòng ban/loại nghỉ do người dùng tự nhập chưa c�
 - 27/12: chủ dự án xác nhận Google Form tuyển dụng đang kết nối HR Portal. Giữ quyền anon của submit_application, không chạy file 28.
 - 27/12: 29_submit_application_rate_limit.sql thêm giới hạn chống spam (5 lần/email/24h, 60/giờ), giữ nguyên cách xử lý hồ sơ. Đã thử PGlite, chờ chủ dự án chạy. Cần hỏi: hồ sơ từ form đang vào thẳng giai đoạn Offer có đúng ý không.
 - 27/12: HR Workspace (repo HR-Social) đồng bộ giao diện với Portal; hai app truyền ngôn ngữ qua ?lang=. HR-Social: chưa có quyền push, chủ dự án tự tải index.html lên.
+
+## HR Workspace dùng chung database (2026-12-28)
+- Workspace (repo `tovannghia27222-bit/HR-Social`) đăng nhập bằng tài khoản HR Portal, dùng bảng riêng `hrws_*` và bucket `hrws-media` trong cùng Supabase.
+- Cài bằng `30_hr_workspace_shared.sql` (chủ dự án chạy tay, trước khi đưa index.html mới của Workspace lên). Chưa xác nhận đã chạy.
+- Danh bạ lấy qua `hrws_directory()`: chỉ tên, email, phòng ban, chức danh. Trạng thái nghỉ việc/tạm hoãn/lưu trữ/quá `exit_date` thì mất quyền.
+- Đã thử trên Postgres giả lập (PGlite) và Supabase giả trong trình duyệt; chưa thử trên database thật.
+- Các bảng `ws_*` cũ trong database này không được dùng, chưa đụng tới.
