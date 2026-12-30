@@ -108,7 +108,47 @@ function cases(){
  '<div class="hr-intel-note">Chỉ đọc metadata tối thiểu (mã nội bộ, bộ phận, trạng thái, ngày tạo); không tải nội dung mô tả, hồ sơ nhân sự, lương hoặc giấy tờ đính kèm. Thay đổi trạng thái dùng RPC và quyền của phân hệ gốc.</div>';
 }
 function documents(){return '<div class="hr-intel-grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">'+panel('Checklist hồ sơ',row('Tính đầy đủ','Danh mục giấy tờ theo loại hồ sơ và đối tượng.','Kiểm tra')+row('Tính nhất quán','Tên trường, ngày tháng và mã tham chiếu.','Kiểm tra')+row('Tính hiệu lực','Ngày hết hạn giấy phép, chứng chỉ và văn bản.','Nhắc hạn'))+panel('Luồng tài liệu',row('Tiếp nhận','Nguồn, người gửi và ngày tiếp nhận.','Bước 1')+row('Trích xuất','OCR chỉ khi có dịch vụ được cấp quyền.','Bước 2')+row('Xác minh','HR đối chiếu bản gốc.','Bước 3')+row('Lưu trữ','Kho tài liệu đúng phân quyền.','Bước 4'))+'</div><div class="hr-intel-note">Chưa tải tài liệu lên dịch vụ OCR hoặc bên thứ ba.</div>'}
-function compliance(){return panel('Radar tuân thủ – checklist',row('Hợp đồng lao động','Ngày ký, hiệu lực, loại hợp đồng và phụ lục.','HR kiểm tra')+row('BHXH/BHYT/BHTN','Mốc tăng giảm, mức đóng và hồ sơ chế độ.','HR kiểm tra')+row('Thuế TNCN','MST, người phụ thuộc, khấu trừ và quyết toán.','HR kiểm tra')+row('Bảo vệ dữ liệu','Phân quyền, thời hạn lưu và nhật ký truy cập.','Bảo mật')+row('Văn bản pháp luật','Phiên bản, hiệu lực, văn bản thay thế và nguồn.','Xác minh'))+'<div class="hr-intel-note">Không tự kết luận tuân thủ. Cần xác minh văn bản và phạm vi áp dụng.</div>'}
+function summarizeCompliance(data,today){
+ const d=data&&typeof data==='object'?data:{},documents=arr(d.documents),contracts=arr(d.contracts);
+ const day=s=>{const v=String(s||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))?v:''};
+ const base=day(today)||new Date().toISOString().slice(0,10),stamp=Date.parse(base+'T00:00:00Z');
+ const delta=s=>{const v=day(s);return v?Math.round((Date.parse(v+'T00:00:00Z')-stamp)/86400000):null};
+ const verified=s=>['verified','approved','complete','completed','valid'].includes(String(s||'').trim().toLowerCase());
+ const missingStatus=s=>['missing','absent','required','thiếu','chưa có'].includes(String(s||'').trim().toLowerCase());
+ const pendingStatus=s=>['pending','review','submitted','chờ xác minh','đang xử lý'].includes(String(s||'').trim().toLowerCase());
+ let missing=0,expired=0,due7=0,due30=0,verifiedCount=0,pending=0,unknownDue=0;
+ documents.forEach(x=>{
+  const status=String(x&&x.status||'').trim().toLowerCase(),days=delta(x&&x.due_date);
+  if(missingStatus(status))missing++;
+  if(verified(status))verifiedCount++;
+  if(pendingStatus(status))pending++;
+  if(status==='expired'||(days!==null&&days<0&&!verified(status)))expired++;
+  if(days===null&&!verified(status)&&!missingStatus(status))unknownDue++;
+  if(days!==null&&days>=0&&days<=7&&!verified(status)&&status!=='expired'&&!missingStatus(status))due7++;
+  if(days!==null&&days>=0&&days<=30&&!verified(status)&&status!=='expired'&&!missingStatus(status))due30++;
+ });
+ let contractExpired=0,contractDue7=0,contractDue30=0,contractWithoutDate=0;
+ contracts.forEach(x=>{
+  const status=String(x&&x.status||'').trim().toLowerCase(),days=delta(x&&x.end_date);
+  if(['cancelled','terminated','inactive','đã thanh lý','đã chấm dứt'].includes(status))return;
+  if(status==='expired'||(days!==null&&days<0))contractExpired++;
+  else if(days===null)contractWithoutDate++;
+  else if(days<=7)contractDue7++;
+  else if(days<=30)contractDue30++;
+ });
+ return {documents:{total:documents.length,missing,expired,due7,due30,verified:verifiedCount,pending,unknownDue},contracts:{total:contracts.length,expired:contractExpired,due7:contractDue7,due30:contractDue30,withoutDate:contractWithoutDate}};
+}
+function compliance(){
+ let data={documents:[],contracts:[]};
+ try{data={documents:Array.isArray(DB.employee_documents)?DB.employee_documents:[],contracts:Array.isArray(DB.contracts)?DB.contracts:[]}}catch(_){}
+ const m=summarizeCompliance(data,typeof todayISO==='function'?todayISO():new Date().toISOString().slice(0,10));
+ const pct=n=>Number(n||0).toLocaleString('vi-VN');
+ const kpis=[['Hồ sơ cần bổ sung',m.documents.missing],['Hồ sơ đã hết hạn',m.documents.expired],['Hồ sơ đến hạn 7 ngày',m.documents.due7],['Hồ sơ đến hạn 30 ngày',m.documents.due30],['Hợp đồng hết hạn',m.contracts.expired],['Hợp đồng đến hạn 7 ngày',m.contracts.due7],['Hợp đồng đến hạn 30 ngày',m.contracts.due30],['Hồ sơ chờ xác minh',m.documents.pending]];
+ const grid='<div class="hr-intel-grid">'+kpis.map(x=>'<div class="hr-intel-kpi"><span>'+esc(x[0])+'</span><b>'+pct(x[1])+'</b><small>Số liệu tổng hợp</small></div>').join('')+'</div>';
+ const details=panel('Chất lượng dữ liệu tuân thủ',row('Tổng hồ sơ tài liệu',pct(m.documents.total),'Đã nạp')+row('Hồ sơ đã xác minh',pct(m.documents.verified),'Đã xác minh')+row('Thiếu ngày hạn',pct(m.documents.unknownDue),'Cần rà soát')+row('Hợp đồng thiếu ngày kết thúc',pct(m.contracts.withoutDate),'Cần rà soát'));
+ const checklist=panel('Danh mục kiểm soát bắt buộc',row('Hợp đồng lao động','Ngày ký, hiệu lực, loại hợp đồng và phụ lục.','HR kiểm tra')+row('BHXH/BHYT/BHTN','Mốc tăng giảm, mức đóng và hồ sơ chế độ.','HR kiểm tra')+row('Thuế TNCN','MST, người phụ thuộc, khấu trừ và quyết toán.','HR kiểm tra')+row('Bảo vệ dữ liệu','Phân quyền, thời hạn lưu và nhật ký truy cập.','Bảo mật')+row('Văn bản pháp luật','Phiên bản, hiệu lực, văn bản thay thế và nguồn.','Xác minh'));
+ return grid+'<div class="hr-intel-grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">'+details+checklist+'</div><div class="hr-intel-actions"><button class="hr-intel-btn primary" onclick="go(\'dossierQuality\')">Mở chất lượng hồ sơ</button><button class="hr-intel-btn" onclick="go(\'ctFlow\')">Mở vòng đời hợp đồng</button><button class="hr-intel-btn" onclick="go(\'insurance\')">Mở BHXH</button><button class="hr-intel-btn" onclick="go(\'docReg\')">Mở sổ tài liệu</button></div><div class="hr-intel-note">Radar chỉ đếm trạng thái và ngày hạn từ dữ liệu đã nạp; không hiển thị mã nhân viên, tên, giấy tờ hoặc nội dung hồ sơ. Số liệu có thể trùng giữa trạng thái và hạn; HR phải mở phân hệ gốc để xác minh trước khi kết luận tuân thủ. Không có dữ liệu được sửa hoặc tự động phê duyệt.</div>';
+}
 function summarizeWorkforceScenario(input){
  const p=input&&typeof input==='object'?input:{},headcount=Math.max(0,Math.round(Number(p.headcount)||0)),cost=Math.max(0,Number(p.cost)||0),growth=Number(p.growth)||0,attrition=Math.max(0,Number(p.attrition)||0),hiring=Math.max(0,Math.round(Number(p.hiring)||0)),costIncrease=Number(p.costIncrease)||0;
  const growthDelta=Math.round(headcount*growth/100),expectedLeavers=Math.min(headcount+growthDelta,Math.round(headcount*attrition/100)),beforeHiring=Math.max(0,headcount+growthDelta-expectedLeavers),endingHeadcount=beforeHiring+hiring,forecastUnitCost=cost*(1+costIncrease/100),baselineMonthly=headcount*cost,monthlyBudget=endingHeadcount*forecastUnitCost;
@@ -474,7 +514,7 @@ const bridges={
 const linksFor=k=>{const a=bridges[k]||[];return a.length?'<div class="hr-intel-panel"><h3>Liên kết đến phân hệ đang có</h3><div class="hr-intel-actions">'+a.map(x=>'<button class="hr-intel-btn" onclick="go(\''+x[0]+'\')">'+esc(x[1])+'</button>').join('')+'</div></div>':''};
 const views={taskcenter:taskCenter,command,workflow,quality,cases,documents,compliance,planning,skills,recruitment,compensation,organization,integrations,roadmap:roadmapView};
 function render(){css();return '<div class="hr-intel"><div class="hr-intel-hero"><div style="font-size:10px;letter-spacing:.14em;font-weight:800;opacity:.8;margin-bottom:8px">HR INTELLIGENCE SUITE · PHASE 1</div><h2>Trung tâm điều hành nhân sự</h2><p>Điều hành, tự động hóa, kiểm soát chất lượng và hoạch định nhân lực trong một không gian thống nhất. Tác vụ nhạy cảm luôn cần HR xác nhận.</p></div><div class="hr-intel-tabs">'+tabs.map(t=>'<button class="hr-intel-tab '+(state.tab===t[0]?'active':'')+'" onclick="hx.aiTab(\''+t[0]+'\')"><i class="ti '+t[3]+'"></i> '+((typeof LANG!=='undefined'&&LANG==='en')?t[2]:t[1])+'</button>').join('')+'</div>'+views[state.tab]()+linksFor(state.tab)+'<div style="font-size:10px;color:var(--mu);text-align:right">Read-only by default · Human approval required</div></div>'}
-window.HRIntelligenceSuite={render,loadTaskCenterMetrics,loadTaskCenterWorkItems,loadTaskCenterDetails,filterTaskCenterItems,summarizeTaskCenter,summarizeSkills,summarizeWorkforceScenario,summarizeRecruitment};
+window.HRIntelligenceSuite={render,loadTaskCenterMetrics,loadTaskCenterWorkItems,loadTaskCenterDetails,filterTaskCenterItems,summarizeTaskCenter,summarizeSkills,summarizeWorkforceScenario,summarizeRecruitment,summarizeCompliance};
 window.hx=window.hx||{};
 Object.assign(window.hx,{
  aiTab:k=>{if(views[k]){state.tab=k;if(k==='cases')startCaseCenterLoad()}draw()},
