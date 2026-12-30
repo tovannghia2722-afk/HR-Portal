@@ -110,7 +110,7 @@ function cases(){
 function documents(){return '<div class="hr-intel-grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))">'+panel('Checklist hồ sơ',row('Tính đầy đủ','Danh mục giấy tờ theo loại hồ sơ và đối tượng.','Kiểm tra')+row('Tính nhất quán','Tên trường, ngày tháng và mã tham chiếu.','Kiểm tra')+row('Tính hiệu lực','Ngày hết hạn giấy phép, chứng chỉ và văn bản.','Nhắc hạn'))+panel('Luồng tài liệu',row('Tiếp nhận','Nguồn, người gửi và ngày tiếp nhận.','Bước 1')+row('Trích xuất','OCR chỉ khi có dịch vụ được cấp quyền.','Bước 2')+row('Xác minh','HR đối chiếu bản gốc.','Bước 3')+row('Lưu trữ','Kho tài liệu đúng phân quyền.','Bước 4'))+'</div><div class="hr-intel-note">Chưa tải tài liệu lên dịch vụ OCR hoặc bên thứ ba.</div>'}
 function summarizeCompliance(data,today){
  const d=data&&typeof data==='object'?data:{},documents=arr(d.documents),contracts=arr(d.contracts);
- const day=s=>{const v=String(s||'').slice(0,10);return /^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))?v:''};
+ const day=s=>{const v=String(s||'').slice(0,10);return /^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))?v:''};
  const base=day(today)||new Date().toISOString().slice(0,10),stamp=Date.parse(base+'T00:00:00Z');
  const delta=s=>{const v=day(s);return v?Math.round((Date.parse(v+'T00:00:00Z')-stamp)/86400000):null};
  const verified=s=>['verified','approved','complete','completed','valid'].includes(String(s||'').trim().toLowerCase());
@@ -124,8 +124,8 @@ function summarizeCompliance(data,today){
   if(pendingStatus(status))pending++;
   if(status==='expired'||(days!==null&&days<0&&!verified(status)))expired++;
   if(days===null&&!verified(status)&&!missingStatus(status))unknownDue++;
-  if(days!==null&&days>=0&&days<=7&&!verified(status))due7++;
-  if(days!==null&&days>=0&&days<=30&&!verified(status))due30++;
+  if(days!==null&&days>=0&&days<=7&&!verified(status)&&status!=='expired'&&!missingStatus(status))due7++;
+  if(days!==null&&days>=0&&days<=30&&!verified(status)&&status!=='expired'&&!missingStatus(status))due30++;
  });
  let contractExpired=0,contractDue7=0,contractDue30=0,contractWithoutDate=0;
  contracts.forEach(x=>{
